@@ -8,7 +8,16 @@ TransitScope mengukur akses ke jaringan rel Jabodetabek dari satu atau dua lokas
 - Untuk mencari alamat, kelurahan atau area di Indonesia, pilih **Cari alamat**. Enter juga mengirim pencarian jika tidak ada stasiun yang cocok. Pilih hasil untuk memindahkan pin aktif. Peta terbang ke lokasi itu. Gunakan **Pusatkan peta** untuk menampilkan kedua pin kembali.
 - Mengikuti [kebijakan Nominatim publik](https://operations.osmfoundation.org/policies/nominatim/), aplikasi hanya mengirim teks setelah permintaan eksplisit. Hindari mengirim informasi pribadi. Ada jeda 450 ms, pembatalan saat teks berubah, interval minimal 1,05 detik per tab dan cache memori untuk 50 kueri. Pencarian mengutamakan Jabodetabek hingga Rangkasbitung, lalu Jawa. Batas tampilan mencakup 93 sampai 120 BT dan 12 LS sampai 8 LU.
 - Untuk banyak pengguna, siapkan server Nominatim sendiri atau proksi dengan cache dan batas laju bersama. Batas layanan publik berlaku untuk seluruh aplikasi. Atur `VITE_NOMINATIM_URL` sebelum build dengan URL absolut endpoint pencarian yang kompatibel. Periksa juga [ketentuan tile OSM](https://operations.osmfoundation.org/policies/tiles/) dan ketentuan CARTO sebelum distribusi.
-- **Lapisan peta** menyediakan **Bersih (CARTO)** dengan Positron sebagai pilihan awal dan **OSM (Standar)**. Penyedia menerima permintaan tile sesuai area dan zoom yang dilihat. Pilihan ini tidak mengubah skor.
+- **Lapisan peta** memakai **Bersih (CARTO)** dengan Positron jika key tersedia. Jika kosong, **OSM (Standar)** aktif dan tombol CARTO dinonaktifkan. Pilihan peta tidak mengubah skor.
+- Klik peta untuk memindahkan pin tanpa mengubah zoom. Pilih stasiun, alamat, kolom pin yang sudah terisi atau tombol pemusatan untuk berpindah tampilan. Pengaturan pengurangan gerak pada perangkat menonaktifkan animasi navigasi.
+
+## CARTO dan Vercel
+
+Untuk mengaktifkan Positron `light_all` secara lokal, salin `.env.example` ke `.env` jika file tersebut belum ada. Isi `VITE_CARTO_API_KEY`, lalu mulai ulang Vite. Nilai kosong atau spasi saja memakai OSM. Key yang terisi tetapi ditolak penyedia tetap perlu diperbaiki.
+
+Vite menyertakan nilai `VITE_*` dalam aplikasi klien. Key terlihat di browser, URL tile dan cache. Gunakan key publik dengan izin minimum dan pembatasan domain yang sesuai. Jangan memasukkan kredensial privat. Git mengabaikan `.env`.
+
+Di Vercel, gunakan preset Vite, root repositori, perintah `npm run build` dan direktori keluaran `dist`. Atur `VITE_CARTO_API_KEY` untuk lingkungan tujuan sebelum build dan deploy ulang setelah mengubahnya. Aplikasi disajikan di `/`. Konfigurasi `vercel.json` mengarahkan rute SPA ke `/index.html` dan mencegah penyimpanan HTTP untuk `/sw.js`. Sesudah deploy, periksa bahwa `/sw.js` mengembalikan JavaScript dengan `Cache-Control: no-store` dan kedua URL GeoJSON mengembalikan data.
 
 ## Membandingkan dua lokasi
 
@@ -66,8 +75,10 @@ Buka halaman saat terhubung dan tunggu service worker selesai memasang cache. Wo
 
 ## Data dan batas analisis
 
-- 121 stasiun, 4 moda, 9 koridor warna dan 11 LineString. Cikarang via Pasar Senen dan cabang Citayam ke Nambo punya ID sendiri. Di Citayam, lanjutkan lewat Bogor Line untuk melihat tetangga ke arah Depok.
-- KRL mencakup Bogor, Nambo, Cikarang, Rangkasbitung, Tangerang dan Tanjung Priok. Cakupan MRT dan kedua LRT tetap seperti Hari 2. Titik wakil stasiun mengikuti geometri rel yang disederhanakan. Data ini belum diverifikasi operator dan tidak memodelkan jadwal, arah perjalanan atau perubahan layanan sementara.
+- 125 stasiun unik, 4 moda, 9 koridor warna dan 11 LineString. Cikarang via Pasar Senen dan cabang Citayam ke Nambo punya ID sendiri.
+- LRT Jakarta Fase 1B mengikuti cakupan proyek dari Velodrome melalui Rawamangun, Pramuka BPKP, Pasar Pramuka dan Matraman LRT ke Manggarai. Manggarai memakai titik bersama KRL. Matraman KRL dan Matraman LRT memiliki lokasi berbeda.
+- [Referensi komunitas](https://github.com/iqbalShafiq/daily-route/blob/HEAD/research/data/rail-jakarta.json) memakai nama Pramuka, Matraman dan Proklamasi. Model ini mengikuti penamaan permintaan proyek. Letak Pasar Pramuka dan bentuk perpanjangan berupa perkiraan. Proklamasi belum dimodelkan sebagai pemberhentian tersendiri. Nama, lokasi, dan status layanan perlu dikonfirmasi ke operator. Skor sudah memperhitungkan semua titik dalam model.
+- KRL mencakup Bogor, Nambo, Cikarang, Rangkasbitung, Tangerang dan Tanjung Priok. Data tidak memodelkan jadwal, arah perjalanan atau perubahan layanan sementara.
 - Titik baru bertanda transit mencakup percabangan Citayam, koneksi kereta bandara di BNI City, layanan lanjutan di Cikarang dan Rangkasbitung. Karet dan Grogol tetap mengikuti data awal. Cek jadwal operator sebelum perjalanan, khususnya untuk Karet, JIS, Jatake dan cabang Nambo.
 - `src/lib/scoring.ts` memakai modul jarak dan lingkaran Turf.js. Hanya moda aktif yang masuk analisis. Jarak lurus dibulatkan ke meter, waktu dibulatkan ke atas pada 80 m/menit. Skor jarak turun secara linear per rentang hingga nol pada 3 km. Keragaman menghitung moda unik dalam 1.500 m. Satu atau lebih hub dalam radius itu memberi total 15 poin. Kategori skor memakai ambang 45, 70, dan 85.
 - Estimasi belum menghitung akses pintu, jalan memutar, penyeberangan, sungai atau tol. Skor dekat tepi data bisa lebih rendah karena stasiun di luar cakupan.
@@ -89,4 +100,4 @@ Data turunan OpenStreetMap © [OpenStreetMap contributors](https://www.openstree
 - [CARTO Positron](https://carto.com/attributions), [OpenStreetMap](https://www.openstreetmap.org/copyright) dan [Nominatim](https://nominatim.openstreetmap.org/).
 - Ikon kereta sementara memakai glif [Phosphor](public/PHOSPHOR-LICENSE.txt). DM Sans tersedia lokal melalui Fontsource.
 
-[Laporan verifikasi Fase 3, Hari 2 dan Hari 1](VERIFICATION.md)
+[Laporan verifikasi TransitScope](VERIFICATION.md)

@@ -1,9 +1,15 @@
 import L from 'leaflet'
 
+const apiKey = import.meta.env.VITE_CARTO_API_KEY?.trim()
+export const defaultBase = apiKey ? 'carto' : 'osm'
+
 export const basemaps = {
   carto: {
     label: 'Bersih (CARTO)',
-    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+    url: apiKey
+      ? 'https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key=' +
+        encodeURIComponent(apiKey)
+      : null,
   },
   osm: {
     label: 'OSM (Standar)',
@@ -13,8 +19,7 @@ export const basemaps = {
 export type Base = keyof typeof basemaps
 
 export function attachBase(map: L.Map, base: Base, unavailable: (failed: boolean) => void) {
-  const layer = L.tileLayer(basemaps[base].url, {
-    subdomains: 'abcd',
+  const layer = L.tileLayer(basemaps[base].url ?? basemaps.osm.url, {
     minZoom: 8,
     maxZoom: 19,
     crossOrigin: 'anonymous',

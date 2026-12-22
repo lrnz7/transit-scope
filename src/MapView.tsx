@@ -15,7 +15,10 @@ export const metersText = (n: number) => n.toLocaleString('id-ID') + ' m'
 const mobile = () => window.innerWidth < 760
 const homeZoom = () => (mobile() ? 14 : window.innerHeight < 700 ? 14 : 14.5)
 
-function focusPoint(map: L.Map, point: Position, zoom = homeZoom(), fly = false) {
+const motion = () => !matchMedia('(prefers-reduced-motion: reduce)').matches
+const flight = () => ({ animate: motion(), duration: 0.7, easeLinearity: 0.25 })
+
+function focusPoint(map: L.Map, point: Position, zoom = homeZoom(), fly = true) {
   const offset = mobile()
     ? [0, -Math.min(84, innerHeight * 0.095)]
     : [Math.min(160, innerWidth * 0.14), 0]
@@ -23,8 +26,7 @@ function focusPoint(map: L.Map, point: Position, zoom = homeZoom(), fly = false)
     map.project(ll(point), zoom).subtract(L.point(offset[0], offset[1])),
     zoom,
   )
-  if (fly && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-    map.flyTo(target, zoom, { duration: 0.75 })
+  if (fly) map.flyTo(target, zoom, flight())
   else map.setView(target, zoom, { animate: false })
 }
 
@@ -56,18 +58,19 @@ function focusPins(map: L.Map, reports: Reports) {
   const { A, B } = reports
   if (!A || !B) return focusPoint(map, (A ?? B)?.point ?? initialPoint)
   const short = innerHeight <= 565
-  map.fitBounds(L.latLngBounds(ll(A.point), ll(B.point)), {
+  map.flyToBounds(L.latLngBounds(ll(A.point), ll(B.point)), {
     paddingTopLeft: mobile() ? [42, short ? 106 : 145] : [innerWidth >= 990 ? 424 : 376, 90],
     paddingBottomRight: mobile() ? [80, short ? 184 : 274] : [innerWidth >= 970 ? 270 : 96, 100],
     maxZoom: homeZoom(),
-    animate: false,
+    ...flight(),
   })
 }
 
 interface Props {
   network: Network
   base: Base
-  address: Position | null
+  navigation: { point: Position; fly: boolean } | null
+  comparing: boolean
   reports: Reports
   active: Slot
   selected: Station | null
@@ -77,8 +80,9 @@ interface Props {
 }
 
 export function MapView(props: Props) {
-  const { base, address, network, reports, active, selected, modes, place } = props
-  const lastAddress = useRef<Position | null>(null)
+  const { base, navigation, comparing, network, reports, active, selected, modes, place } = props
+  const lastNavigation = useRef<Props['navigation']>(null)
+  const initialized = useRef(false)
   const element = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<L.Map>()
   const [missingTiles, setMissingTiles] = useState(false)
@@ -100,7 +104,7 @@ export function MapView(props: Props) {
       maxBounds: mapBounds,
       maxBoundsViscosity: 1,
     })
-    focusPoint(view, initialPoint)
+    focusPoint(view, initialPoint, homeZoom(), false)
     trackMarkers(view)
     view.on('moveend', () => refresh((n) => n + 1))
     L.control.scale({ imperial: false, maxWidth: 100 }).addTo(view)
@@ -126,19 +130,13 @@ export function MapView(props: Props) {
   }, [map, selected])
   useEffect(() => {
     if (!map || selected) return
-    const refit = () => {
-      if (reports.B) focusPins(map, reports)
-      else if (reports.A) focusPoint(map, reports.A.point, Math.max(homeZoom(), map.getZoom()))
-    }
-    if (address && lastAddress.current !== address) {
-      lastAddress.current = address
-      focusPoint(map, address, 15, true)
-    } else refit()
-    map.on('resize', refit)
-    return () => {
-      map.off('resize', refit)
-    }
-  }, [map, reports.A?.point, reports.B?.point, selected, address])
+    if (navigation && lastNavigation.current !== navigation) {
+      if (navigation.fly) focusPoint(map, navigation.point, 15)
+      else map.panTo(ll(navigation.point), { animate: motion(), duration: 0.45 })
+    } else if (initialized.current && (reports.A || reports.B)) focusPins(map, reports)
+    initialized.current = true
+    lastNavigation.current = navigation
+  }, [map, reports.A?.point, reports.B?.point, selected, navigation, comparing])
   const detailed = map && map.getZoom() >= 13
   useLayoutEffect(() => {
     if (!map) return
@@ -213,10 +211,10 @@ export function MapView(props: Props) {
     if (!map) return
     const points = network.stations.filter((s) => s.properties.modes.some((m) => modes.includes(m)))
     if (!points.length) return focusPoint(map, initialPoint)
-    map.fitBounds(L.latLngBounds(points.map((s) => ll(s.geometry.coordinates))), {
+    map.flyToBounds(L.latLngBounds(points.map((s) => ll(s.geometry.coordinates))), {
       paddingTopLeft: mobile() ? [24, 100] : [innerWidth >= 990 ? 398 : 362, 55],
       paddingBottomRight: mobile() ? [24, 210] : [innerWidth >= 970 ? 275 : 96, 55],
-      animate: false,
+      ...flight(),
     })
   }
   return (

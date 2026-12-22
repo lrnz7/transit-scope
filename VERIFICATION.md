@@ -1,3 +1,37 @@
+# Verifikasi TransitScope Fase 4A
+
+**PASS** untuk pengujian lokal dari `856f8d8`. Validator memeriksa 125 stasiun dan 11 lintasan. Semua 121 koordinat lama identik dengan commit awal. Dua belas tes Node lulus. Build Vite dengan dan tanpa key uji menghasilkan service worker dan 13 entri precache. JSON Vercel telah diperiksa secara lokal. Deployment, key produksi dan layanan tile langsung belum diuji.
+
+## Delivery Gate antislop untuk perubahan peta
+
+Chromium headless memuat build produksi pada 1366 × 768 dan 390 × 844. Playwright menyediakan gambar tile dan respons alamat simulasi. Leaflet dan Workbox berjalan di browser.
+
+| Pemeriksaan | Bukti |
+| --- | --- |
+| R-02 | PASS. Pesan kunci CARTO memakai kalimat ringkas tanpa tanda pisah panjang. |
+| R-03 | PASS. Kedua ukuran memuat pemilih lapisan dan tiga koridor Manggarai tanpa gulir horizontal. |
+| R-17 | PASS. Tes memeriksa bonus transit di titik Manggarai dengan filter KRL dan LRT Jakarta secara terpisah. |
+| R-23 | PASS. Positron dan OSM mengikuti pilihan penyedia dalam permintaan. |
+| R-24 | PASS. Hasil pencarian Manggarai menampilkan tetangga Matraman LRT. |
+| R-25 | PASS. Pemilih aktif mempertahankan kontras teks biru 5,73:1 pada putih. |
+| R-26 | PASS. Build berkunci membuka CARTO dan dapat beralih ke OSM. Tanpa key, hanya URL OSM yang diminta. |
+| R-27 | PASS. Pilihan CARTO nonaktif saat key kosong dan memiliki penjelasan pada atribut title. |
+| R-32 | PASS. Enter membuka hasil pencarian. Tombol lapisan tetap memakai elemen button. |
+| R-33 | PASS. Kode aplikasi diedit langsung dan diformat dengan Prettier. |
+| R-34 | PASS. Panel terang dan angka tabular dipertahankan. |
+| R-35 | PASS. Kedua build, klik A dan B, Compare, pemusatan, alamat Sukatani dan inspector diuji tanpa galat JavaScript. Cache tile awal berisi 48 entri desktop dan 12 seluler untuk masing-masing penyedia default. |
+| R-36 | PASS. README mencatat batas akurasi data LRT serta keterlihatan key di klien. |
+| R-37 | PASS. Arah awal mempertahankan tampilan peta dan membedakan gerak menurut tindakan pengguna. |
+| R-38 | PASS. File contoh memakai nilai kosong. Key uji hanya dipakai saat build terpisah. |
+| R-39 | PASS. Status pilihan dan ketersediaan memakai aria-pressed dan disabled. |
+| R-40 | PASS. URL raster memakai ukuran tile Leaflet dan cache terbatas tanpa skrip penyedia. |
+| R-19 | PASS. Klik A dan B mempertahankan zoom 13,5 di desktop dan 13 di seluler. Emulasi seluler memakai reduced motion. |
+| Liveliness | PASS. ENERGY 1 / RHYTHM 2 / MOTION 2. Pan 0,45 detik untuk pin dan penerbangan 0,7 detik untuk navigasi. |
+| C-1 sampai C-5 | PASS. Perilaku mengikuti tujuan klik, tetap berfungsi tanpa key, memakai data lokal dan diuji di dua ukuran layar. |
+| R-15, R-16, R-31 | PASS. Pesan menyebut penyebab CARTO tidak tersedia. Pemilihan OSM mencegah permintaan CARTO tanpa key. |
+
+Blok lain di luar perubahan ini tetap mengikuti pemeriksaan Fase 3.
+
 # Verifikasi TransitScope Fase 3
 
 **PASS** untuk cakupan uji lokal di atas `f74ff6f`. Cloud menolak koneksi langsung ke layanan peta dan pencarian dengan HTTP 403. Playwright memberikan respons PNG dan JSON simulasi untuk permintaan eksternal di Chromium. Leaflet, service worker, Cache Storage, IndexedDB dan GeoJSON berjalan di browser. Uji ini tidak menilai detail jalan asli, akurasi hasil Nominatim, FPS atau kinerja HP fisik.

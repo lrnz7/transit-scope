@@ -18,7 +18,7 @@ import {
 } from '@phosphor-icons/react'
 import type { Position } from 'geojson'
 import { initialPoint, MapView, metersText } from './MapView'
-import { basemaps, type Base } from './lib/basemap'
+import { basemaps, defaultBase, type Base } from './lib/basemap'
 import { searchAddress, type Address } from './lib/geocoding'
 import { loadNetwork, type Network, type Station } from './lib/network'
 import { colorFor } from './lib/railColors'
@@ -280,7 +280,13 @@ function Filters({
         <div className="layer-list">
           <div className="base-picker" role="group" aria-label="Peta dasar">
             {(Object.keys(basemaps) as Base[]).map((id) => (
-              <button key={id} aria-pressed={base === id} onClick={() => setBase(id)}>
+              <button
+                key={id}
+                disabled={!basemaps[id].url}
+                title={!basemaps[id].url ? 'Kunci CARTO belum disetel' : undefined}
+                aria-pressed={base === id}
+                onClick={() => setBase(id)}
+              >
                 {basemaps[id].label}
               </button>
             ))}
@@ -516,8 +522,8 @@ function Method({ save }: { save?: () => void }) {
 }
 
 function App({ network }: { network: Network }) {
-  const [base, setBase] = useState<Base>('carto')
-  const [address, setAddress] = useState<Position | null>(null)
+  const [base, setBase] = useState<Base>(defaultBase)
+  const [navigation, navigate] = useState<{ point: Position; fly: boolean } | null>(null)
   const [pins, setPins] = useState<Record<Slot, Position | null>>({ A: initialPoint, B: null })
   const [comparing, setComparing] = useState(false)
   const [active, setActive] = useState<Slot>('A')
@@ -539,7 +545,7 @@ function App({ network }: { network: Network }) {
   const canSave = !!pins.A && (!comparing || !!pins.B) && !!modes.length && !selected
   const place = useCallback(
     (pt: Position, fly = false) => {
-      setAddress(fly ? pt : null)
+      navigate({ point: pt, fly })
       select(null)
       setPins((prev) => ({ ...prev, [active]: pt }))
       const other = active === 'A' ? 'B' : 'A'
@@ -552,11 +558,13 @@ function App({ network }: { network: Network }) {
   function changeMode(pair: boolean) {
     if (comparing === pair) return
     setComparing(pair)
+    navigate(null)
     setActive(pair && pins.A ? 'B' : 'A')
     expand(false)
     select(null)
   }
   function restore(item: Favorite) {
+    navigate(null)
     setPins({ A: item.a, B: item.b })
     setComparing(item.b !== null)
     setActive('A')
@@ -663,6 +671,8 @@ function App({ network }: { network: Network }) {
                 active={active}
                 choose={(slot) => {
                   setActive(slot)
+                  const point = pins[slot]
+                  if (point) navigate({ point, fly: true })
                   expand(false)
                 }}
                 swap={() => setPins({ A: pins.B, B: pins.A })}
@@ -712,7 +722,8 @@ function App({ network }: { network: Network }) {
       )}
       <Filters network={network} modes={modes} toggle={toggle} base={base} setBase={setBase} />
       <MapView
-        address={address}
+        navigation={navigation}
+        comparing={comparing}
         network={network}
         reports={reports}
         active={active}

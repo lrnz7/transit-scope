@@ -1,9 +1,15 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  base: '/',
+  define: {
+    'import.meta.env.VITE_CARTO_API_KEY': JSON.stringify(
+      loadEnv(mode, process.cwd(), 'VITE_CARTO_API_KEY').VITE_CARTO_API_KEY?.trim() ?? '',
+    ),
+  },
   plugins: [
     react(),
     tailwindcss(),
@@ -28,7 +34,7 @@ export default defineConfig({
         runtimeCaching: [
           {
             urlPattern:
-              /^https:\/\/(?:[a-d]\.basemaps\.cartocdn\.com\/light_all|tile\.openstreetmap\.org)\/\d+\/\d+\/\d+(?:@2x)?\.png$/,
+              /^https:\/\/(?:basemaps\.cartocdn\.com\/rastertiles\/light_all\/\d+\/\d+\/\d+\.png\?key=[^&]+|tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png)$/,
             handler: 'CacheFirst',
             options: {
               cacheName: 'transitscope-tiles',
@@ -41,4 +47,4 @@ export default defineConfig({
       },
     }),
   ],
-})
+}))

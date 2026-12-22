@@ -126,3 +126,24 @@ test('cakupan lima lin KRL, cabang dan urutan stasiun perpanjangan', () => {
     assert.equal(report.nearest[0].meters, 0)
   }
 })
+
+test('LRT Jakarta 1B terhubung ke KRL di Manggarai dan terpisah dari Matraman KRL', () => {
+  const line = lines.features.find((l) => l.properties.id === 'lrt-jakarta')
+  assert.deepEqual(line.properties.stations.slice(0, 6), [
+    'manggarai',
+    'matraman-lrt',
+    'pasar-pramuka',
+    'pramuka-bpkp',
+    'rawamangun',
+    'velodrome',
+  ])
+  const station = (id) => points.features.find((s) => s.properties.id === id)
+  assert.deepEqual(station('matraman').properties.modes, ['KRL'])
+  const hub = station('manggarai')
+  assert.equal(hub.properties.is_hub, true)
+  for (const mode of ['KRL', 'LRT Jakarta']) {
+    const report = analyze(hub.geometry.coordinates, points.features, [mode])
+    assert.equal(report.nearest[0].station, hub)
+    assert.equal(report.bonus, 15)
+  }
+})
