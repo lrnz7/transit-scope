@@ -85,28 +85,29 @@ export function BusLayer({ map, enabled, reset }: Props) {
   const brt = useFeed(busCategories[0], enabled.includes('brt'))
   const transjabo = useFeed(busCategories[1], enabled.includes('transjabo'))
   const nonbrt = useFeed(feeder, enabled.includes('brt') && enabled.includes('nonbrt'))
-  const [showFeeder, setShowFeeder] = useState(map.getZoom() >= 13)
-  useEffect(() => {
-    const update = () => setShowFeeder(map.getZoom() >= 13)
-    map.on('zoomend', update)
-    return () => { map.off('zoomend', update) }
-  }, [map])
-  const visibleFeeder = showFeeder ? nonbrt : undefined
   const [selection, select] = useState<Selection>()
   const [content] = useState(() => document.createElement('div'))
 
   useEffect(() => {
-    const feeds = [brt, transjabo, visibleFeeder].filter((feed): feed is Feed => !!feed)
+    const feeds = [brt, transjabo, nonbrt].filter((feed): feed is Feed => !!feed)
     const paths = L.layerGroup().addTo(map)
     const markers = L.layerGroup().addTo(map)
     const index = new Map<string, Route>()
-    const lines: { line: L.Polyline; routes: Route[]; weight: number }[] = []
+    const lines: { line: L.Polyline; hitbox: L.Polyline; routes: Route[]; weight: number }[] = []
     let pinned: Route[] = []
 
     function focus(active: Route[]) {
       const ids = new Set(active.map((route) => route.route_id))
-      for (const { line, routes, weight } of lines) {
+      for (const { line, hitbox, routes, weight } of lines) {
         const match = routes.some((r) => ids.has(r.route_id))
+        if (line.options.className === 'nonbrt') {
+          const visible = map.getZoom() >= 13 || (pinned.length > 0 && match)
+          if (visible !== paths.hasLayer(line)) {
+            if (visible) paths.addLayer(hitbox).addLayer(line)
+            else paths.removeLayer(hitbox).removeLayer(line)
+          }
+          if (!visible) continue
+        }
         const opacity = match ? 1 : ids.size ? 0.15 : 0.45
         if (line.options.opacity !== opacity) {
           line.setStyle({
@@ -139,7 +140,7 @@ export function BusLayer({ map, enabled, reset }: Props) {
         },
         { sticky: true, className: 'bus-tooltip' },
       )
-      path.on('mouseover', () => focus(routes))
+      path.on('mouseover', () => focus(pinned.length ? pinned : routes))
       path.on('mouseout', () => focus(pinned))
       path.on('click', (e) => {
         L.DomEvent.stopPropagation(e)
@@ -161,13 +162,14 @@ export function BusLayer({ map, enabled, reset }: Props) {
           color: category.key === 'nonbrt' ? feeder.color : color(properties),
           bubblingMouseEvents: false,
         }
-        const hitbox = L.polyline(coords, { ...options, weight: 14, opacity: 0 }).addTo(paths)
+        const hitbox = L.polyline(coords, { ...options, weight: 14, opacity: 0 })
         const line = L.polyline(coords, {
           ...options,
           weight: category.weight,
           opacity: 0.45,
-        }).addTo(paths)
-        lines.push({ line, routes, weight: category.weight })
+        })
+        if (category.key !== 'nonbrt') paths.addLayer(hitbox).addLayer(line)
+        lines.push({ line, hitbox, routes, weight: category.weight })
         bind(hitbox, routes)
         bind(line, routes)
       }
@@ -176,10 +178,10 @@ export function BusLayer({ map, enabled, reset }: Props) {
     let visible = -1
     function updateStops() {
       const current = feeds.filter(({ category }) => map.getZoom() >= category.minZoom)
+      focus(pinned)
       if (visible === current.length) return
       visible = current.length
       markers.clearLayers()
-      focus(pinned)
       const stops = new Map<string, Selection>()
       for (const feed of current) {
         for (const { geometry, properties } of feed.stops) {
@@ -218,7 +220,7 @@ export function BusLayer({ map, enabled, reset }: Props) {
       reset.current = null
       select(undefined)
     }
-  }, [map, brt, transjabo, visibleFeeder, reset])
+  }, [map, brt, transjabo, nonbrt, reset])
 
   useLayoutEffect(() => {
     if (!selection) return

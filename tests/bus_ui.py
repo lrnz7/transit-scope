@@ -145,6 +145,11 @@ def check(browser, url, folder, width, available):
     page.mouse.click(width / 2, 376)
     page.locator(".leaflet-popup-content").filter(has_text="1A").wait_for()
     assert page.evaluate("clicks.at(-1)") == [14, True]
+    page.evaluate("view.setZoom(12, {animate:false}); void 0")
+    assert page.evaluate("styles()[2]") == [5, 1]
+    assert page.evaluate("lines()[2].options.color") == "#006aff"
+    page.locator(".leaflet-popup-close-button").click()
+    page.wait_for_function("lines().length === 2")
     page.get_by_role("button", name="Lapisan peta").click()
     brt.click()
     assert not feeder.count()

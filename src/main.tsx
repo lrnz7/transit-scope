@@ -26,6 +26,9 @@ import { analyze, metersPerMinute, type Report, type Slot } from './lib/scoring'
 import { busCategories, type BusCategory } from './BusLayer'
 import { ModeIcon } from './ModeIcon'
 import { Favorites } from './Favorites'
+import { AccessIndex, type IndexTab } from './AccessIndex'
+import { nearestGates } from './lib/saw'
+import { useRoadData } from './Roads'
 import { Comparison } from './Comparison'
 import { SheetHandle, type SheetState } from './SheetHandle'
 import type { Favorite } from './lib/storage'
@@ -33,6 +36,8 @@ import '@fontsource-variable/dm-sans'
 import 'leaflet/dist/leaflet.css'
 import './styles.css'
 import './analysis.css'
+
+const favoriteNote = 'Favorit tersimpan di browser ini (IndexedDB) selama data situs tidak dihapus.'
 
 type Inspect = (s: Station) => void
 
@@ -226,7 +231,15 @@ function Search({
   )
 }
 
+const roadLabels = { gates: 'Gerbang Tol', roads: 'Jalan Arteri' }
+type RoadKey = keyof typeof roadLabels
+const noModes: string[] = []
+
 function Filters({
+  visibility,
+  unavailable,
+  toggleRoad,
+  roadsOnly,
   network,
   modes,
   toggle,
@@ -239,6 +252,10 @@ function Filters({
   base,
   setBase,
 }: {
+  visibility: Record<RoadKey, boolean>
+  unavailable: Record<RoadKey, boolean>
+  toggleRoad: (key: RoadKey) => void
+  roadsOnly: () => void
   network: Network
   modes: string[]
   toggle: (mode: string) => void
@@ -306,75 +323,116 @@ function Filters({
               </button>
             ))}
           </div>
-          <button role="switch" aria-checked={hotspot} onClick={toggleHotspot}>
-            <span className="hotspot-sample" aria-hidden />
-            Hotspot Akses
-            <span className="switch" aria-hidden><i /></span>
-          </button>
-          {network.modes.map((mode) => {
-            const on = modes.includes(mode)
-            const colors = new Set(
-              network.lines
-                .filter((l) => l.properties.mode === mode)
-                .map((l) => colorFor(l.properties)),
-            )
-            return (
-              <button role="switch" aria-checked={on} key={mode} onClick={() => toggle(mode)}>
-                <span className="swatch" aria-hidden>
-                  {[...colors].map((c) => (
-                    <i key={c} style={{ background: c }} />
-                  ))}
-                </span>
-                {mode}
-                <span className="switch" aria-hidden>
-                  <i />
-                </span>
+          <div className="layer-scroll">
+            <h3>Angkutan Umum</h3>
+            <button role="switch" aria-checked={hotspot} onClick={toggleHotspot}>
+              <span className="hotspot-sample" aria-hidden />
+              Hotspot Akses
+              <span className="switch" aria-hidden>
+                <i />
+              </span>
+            </button>
+            {network.modes.map((mode) => {
+              const on = modes.includes(mode)
+              const colors = new Set(
+                network.lines
+                  .filter((l) => l.properties.mode === mode)
+                  .map((l) => colorFor(l.properties)),
+              )
+              return (
+                <button role="switch" aria-checked={on} key={mode} onClick={() => toggle(mode)}>
+                  <span className="swatch" aria-hidden>
+                    {[...colors].map((c) => (
+                      <i key={c} style={{ background: c }} />
+                    ))}
+                  </span>
+                  {mode}
+                  <span className="switch" aria-hidden>
+                    <i />
+                  </span>
+                </button>
+              )
+            })}
+            {busCategories.map(({ key, label, color }) => (
+              <div key={key}>
+                <button
+                  role="switch"
+                  aria-checked={bus.includes(key)}
+                  disabled={!import.meta.env.BUS_CATEGORIES.includes(key)}
+                  onClick={() => toggleBus(key)}
+                >
+                  <ModeIcon line={{ id: 'bus', mode: 'bus', color }} />
+                  {label}
+                  <span className="switch" aria-hidden>
+                    <i />
+                  </span>
+                </button>
+                {key === 'brt' && bus.includes('brt') && (
+                  <div className="feeder">
+                    <button
+                      role="switch"
+                      aria-checked={bus.includes('nonbrt')}
+                      disabled={!import.meta.env.BUS_CATEGORIES.includes('nonbrt')}
+                      onClick={() => toggleBus('nonbrt')}
+                    >
+                      Rute Non-BRT
+                      <span className="switch" aria-hidden>
+                        <i />
+                      </span>
+                    </button>
+                    {!import.meta.env.BUS_CATEGORIES.includes('nonbrt') && (
+                      <p className="bus-note">Data Non-BRT belum tersedia.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+            {busCategories.some(({ key }) => !import.meta.env.BUS_CATEGORIES.includes(key)) && (
+              <p className="bus-note">GTFS belum diimpor untuk kategori yang dinonaktifkan.</p>
+            )}
+            <div className="road-heading">
+              <h3>Jalan &amp; Tol</h3>
+              <button onClick={roadsOnly} aria-label="Hanya ini, Jalan dan Tol">
+                Hanya ini
               </button>
-            )
-          })}
-          {busCategories.map(({ key, label, color }) => (
-            <div key={key}>
-              <button
-                role="switch"
-                aria-checked={bus.includes(key)}
-                disabled={!import.meta.env.BUS_CATEGORIES.includes(key)}
-                onClick={() => toggleBus(key)}
-              >
-                <ModeIcon line={{ id: 'bus', mode: 'bus', color }} />
-                {label}
-                <span className="switch" aria-hidden>
-                  <i />
-                </span>
-              </button>
-              {key === 'brt' && bus.includes('brt') && (
-                <div className="feeder">
-                  <button
-                    role="switch"
-                    aria-checked={bus.includes('nonbrt')}
-                    disabled={!import.meta.env.BUS_CATEGORIES.includes('nonbrt')}
-                    onClick={() => toggleBus('nonbrt')}
-                  >
-                    Rute Non-BRT
-                    <span className="switch" aria-hidden><i /></span>
-                  </button>
-                  {!import.meta.env.BUS_CATEGORIES.includes('nonbrt') && (
-                    <p className="bus-note">Data Non-BRT belum tersedia.</p>
-                  )}
-                </div>
-              )}
             </div>
-          ))}
-          {busCategories.some(({ key }) => !import.meta.env.BUS_CATEGORIES.includes(key)) && (
-            <p className="bus-note">GTFS belum diimpor untuk kategori yang dinonaktifkan.</p>
-          )}
-          <button className="planned-toggle" role="switch" aria-checked={planned} onClick={togglePlanned}>
-            <span className="planned-sample" aria-hidden />
-            <span>
-              Rencana jaringan perkeretaapian Jabodetabek 2045
-              <small>Berdasarkan visi JUTPI-3 · tidak memengaruhi skor akses</small>
-            </span>
-            <span className="switch" aria-hidden><i /></span>
-          </button>
+            {(Object.keys(roadLabels) as RoadKey[]).map((key) => (
+              <div key={key}>
+                <button
+                  role="switch"
+                  aria-checked={visibility[key]}
+                  onClick={() => toggleRoad(key)}
+                >
+                  <span className={'sample-' + key} aria-hidden />
+                  {roadLabels[key]}
+                  <span className="switch" aria-hidden>
+                    <i />
+                  </span>
+                </button>
+                {visibility[key] && unavailable[key] && (
+                  <p role="status" className="bus-note">
+                    Data {roadLabels[key].toLowerCase()} belum tersedia.
+                  </p>
+                )}
+              </div>
+            ))}
+            <h3>Rencana 2045</h3>
+            <button
+              className="planned-toggle"
+              role="switch"
+              aria-checked={planned}
+              onClick={togglePlanned}
+            >
+              <span className="planned-sample" aria-hidden />
+              <span>
+                Rencana jaringan perkeretaapian Jabodetabek 2045
+                <small>Berdasarkan visi JUTPI-3 · tidak memengaruhi skor akses</small>
+              </span>
+              <span className="switch" aria-hidden>
+                <i />
+              </span>
+            </button>
+          </div>
         </div>
       )}
     </section>
@@ -382,7 +440,10 @@ function Filters({
 }
 
 function Score({
-  report, inspect, network, modes,
+  report,
+  inspect,
+  network,
+  modes,
 }: {
   report: Report
   inspect: Inspect
@@ -550,42 +611,63 @@ function Method({ save }: { save?: () => void }) {
             </button>
           </div>
           <p>
-            TransitScope mengukur jarak lurus dari tiap pin. Estimasi waktu jalan kaki memakai kecepatan{' '}
-            {metersPerMinute} m/menit dan pembulatan ke atas. Jalan memutar, kali, tol, dan hambatan
-            fisik lain belum masuk hitungan.
+            TransitScope mengukur jarak lurus dari tiap pin. Estimasi waktu jalan kaki memakai
+            kecepatan {metersPerMinute} m/menit dan pembulatan ke atas. Jalan memutar, kali, tol,
+            dan hambatan fisik lain belum masuk hitungan.
           </p>
           <h3>Skor Akses Transit</h3>
           <p>
-            Hanya moda aktif yang masuk hitungan. Lingkaran menunjukkan radius 400 m, 800 m, dan 1.500
-            m.
+            Hanya moda aktif yang masuk hitungan. Lingkaran menunjukkan radius 400 m, 800 m, dan
+            1.500 m.
           </p>
           <p>
-            <b>Jarak terdekat.</b> Hingga 400 m mendapat 60 poin. Dari 401 sampai 800 m, poin turun dari
-            59 ke 45. Dari 801 sampai 1.500 m, poin turun dari 44 ke 20. Setelah itu, poin turun dari 19
-            ke 0 pada 3 km. Penurunan di tiap rentang bersifat linear.
+            <b>Jarak terdekat.</b> Hingga 400 m mendapat 60 poin. Dari 401 sampai 800 m, poin turun
+            dari 59 ke 45. Dari 801 sampai 1.500 m, poin turun dari 44 ke 20. Setelah itu, poin
+            turun dari 19 ke 0 pada 3 km. Penurunan di tiap rentang bersifat linear.
           </p>
           <p>
-            <b>Keragaman moda.</b> Dalam 1.500 m, satu moda memberi 10 poin, dua moda 18 poin, dan tiga
-            moda atau lebih 25 poin.
+            <b>Keragaman moda.</b> Dalam 1.500 m, satu moda memberi 10 poin, dua moda 18 poin, dan
+            tiga moda atau lebih 25 poin.
           </p>
           <p>
             <b>Transit.</b> Setidaknya satu stasiun transit dalam 1.500 m memberi 15 poin.
           </p>
           <p>Skor 85–100 berarti sangat baik, 70–84 baik, 45–69 cukup, dan di bawah 45 terbatas.</p>
           <p>
-            Compare memakai filter moda yang sama untuk kedua pin. Skor tertinggi menang. Jika skornya
-            sama, hasilnya seri.
+            Compare memakai filter moda yang sama untuk kedua pin. Skor tertinggi menang. Jika
+            skornya sama, hasilnya seri.
           </p>
+          <h3>Akses tol dan SAW</h3>
+          <p>
+            Jarak garis lurus ke gerbang terdekat menjadi proksi akses kendaraan regional. Kemacetan
+            dan arah jalan satu jalur belum masuk hitungan. Skor turun linear dari 100 di gerbang
+            hingga 0 pada jarak 5 km. Jalan Arteri hanya tampil di peta dan tidak memengaruhi skor.
+          </p>
+          <p>
+            Simple Additive Weighting (SAW) menjumlahkan skor Transit dan Tol setelah dikalikan
+            bobot masing-masing. Kedua pin memakai bobot yang sama.
+          </p>
+          <p>
+            Jika kedua skor di bawah 40, wilayah tergolong Terisolasi. Selain itu, keunggulan
+            minimal 20 poin untuk Transit berarti Transit-Oriented dan untuk Tol berarti Bergantung
+            Mobil. Selisih yang lebih kecil berarti Akses Seimbang. Batas ini merupakan asumsi
+            analisis.
+          </p>
+          <h3>Favorit</h3>
+          <p>{favoriteNote} Ekspor cadangan sebelum berganti perangkat.</p>
           <h3>Cakupan data</h3>
           <p>
-            Jaringan KRL mencakup Bogor, Nambo, Cikarang, Rangkasbitung, Tangerang dan Tanjung Priok.
-            Skor hanya menghitung stasiun dalam data. Peta jalan mencakup wilayah yang lebih luas.
+            Jaringan KRL mencakup Bogor, Nambo, Cikarang, Rangkasbitung, Tangerang dan Tanjung
+            Priok. Skor hanya menghitung stasiun dalam data. Peta jalan mencakup wilayah yang lebih
+            luas.
           </p>
           <p>
             Data rel dan jalan © OpenStreetMap contributors (ODbL). Peta terang © CARTO. Pencarian
             alamat mengirim teks ke Nominatim. Pencarian stasiun dan kota berjalan di perangkat.
           </p>
-          <p><small>© 2026 Lorenzo Calvin</small></p>
+          <p>
+            <small>© 2026 Lorenzo Calvin</small>
+          </p>
         </article>
       </dialog>
     </footer>
@@ -604,6 +686,14 @@ function App({ network }: { network: Network }) {
   const [hotspot, setHotspot] = useState(false)
   const [planned, setPlanned] = useState(false)
   const [modes, setModes] = useState(network.modes)
+  const [tab, setTab] = useState<IndexTab>('Transit')
+  const [percent, setPercent] = useState(50)
+  const [focus, setFocus] = useState(false)
+  const [hideRail, setHideRail] = useState(false)
+  const [visibility, setVisibility] = useState({ gates: false, roads: false })
+  const gates = useRoadData('toll-gates', visibility.gates || tab !== 'Transit')
+  const roads = useRoadData('arterial-roads', visibility.roads)
+  const visibleModes = hideRail || focus ? noModes : modes
   const [sheet, setSheet] = useState<SheetState>('half')
   const expanded = sheet === 'full'
   const expand = (full: boolean) => setSheet(full ? 'full' : 'half')
@@ -614,6 +704,14 @@ function App({ network }: { network: Network }) {
       B: comparing && pins.B ? analyze(pins.B, network.stations, modes) : null,
     }),
     [network, pins, modes, comparing],
+  )
+  const showAccess = tab !== 'Transit' && !selected
+  const nearest = useMemo(
+    () => ({
+      A: showAccess && reports.A ? nearestGates(reports.A.point, gates) : [],
+      B: showAccess && reports.B ? nearestGates(reports.B.point, gates) : [],
+    }),
+    [showAccess, reports, gates],
   )
   const report = reports.A
   const canSave = !!pins.A && (!comparing || !!pins.B) && !!modes.length && !selected
@@ -629,6 +727,12 @@ function App({ network }: { network: Network }) {
     },
     [active, comparing, pins],
   )
+  function choose(slot: Slot) {
+    setActive(slot)
+    const point = pins[slot]
+    if (point) navigate({ point, fly: true })
+    expand(false)
+  }
   function changeMode(pair: boolean) {
     if (comparing === pair) return
     setComparing(pair)
@@ -643,12 +747,16 @@ function App({ network }: { network: Network }) {
     setComparing(item.b !== null)
     setActive('A')
     const enabled = network.modes.filter((m) => item.modes.includes(m))
+    setHideRail(false)
+    setFocus(false)
     setModes(enabled.length ? enabled : network.modes)
     expand(false)
     collapse(false)
     select(null)
   }
   const inspect = (station: Station) => {
+    setFocus(false)
+    setHideRail(false)
     if (!station.properties.modes.some((m) => modes.includes(m)))
       setModes([...modes, ...station.properties.modes])
     select(station)
@@ -656,7 +764,13 @@ function App({ network }: { network: Network }) {
     collapse(false)
   }
   function toggle(mode: string) {
-    setModes(modes.includes(mode) ? modes.filter((m) => m !== mode) : [...modes, mode])
+    setFocus(false)
+    setHideRail(false)
+    setModes(
+      visibleModes.includes(mode)
+        ? visibleModes.filter((m) => m !== mode)
+        : [...visibleModes, mode],
+    )
     select(null)
     expand(false)
   }
@@ -675,7 +789,7 @@ function App({ network }: { network: Network }) {
         (collapsed ? ' collapsed' : '')
       }
       onKeyDown={(e) => {
-        if (e.key === 'Escape' && !document.querySelector('dialog[open]')) close()
+        if (e.key === 'Escape' && !document.querySelector('dialog[open], :popover-open')) close()
       }}
     >
       <div className="panel surface">
@@ -685,7 +799,12 @@ function App({ network }: { network: Network }) {
               <Train aria-hidden weight="fill" size={26} />
             </div>
             <h1>TransitScope</h1>
-            <button className="bookmarks" aria-label="Favorit" onClick={() => setFavorites('list')}>
+            <button
+              className="bookmarks"
+              aria-label="Favorit"
+              title={favoriteNote}
+              onClick={() => setFavorites('list')}
+            >
               <BookmarksSimple aria-hidden size={19} />
               <span>Favorit</span>
             </button>
@@ -714,20 +833,52 @@ function App({ network }: { network: Network }) {
                 </button>
               </div>
             )}
+            {!selected && (
+              <div className="index-tabs" role="group" aria-label="Indeks akses">
+                {(['Transit', 'Tol', 'Gabungan'] as const).map((name) => (
+                  <button
+                    key={name}
+                    aria-pressed={tab === name}
+                    onClick={() => {
+                      setTab(name)
+                      setFocus(false)
+                      expand(true)
+                    }}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
             {selected ? (
               <Inspector station={selected} network={network} inspect={inspect} close={close} />
+            ) : tab !== 'Transit' ? (
+              <AccessIndex
+                percent={percent}
+                setPercent={setPercent}
+                tab={tab}
+                nearest={nearest}
+                removePin={(slot) => {
+                  setPins({ ...pins, [slot]: null })
+                  setActive(slot)
+                  expand(false)
+                }}
+                gateStatus={gates ? 'ready' : gates === null ? 'missing' : 'loading'}
+                reports={reports}
+                comparing={comparing}
+                active={active}
+                choose={choose}
+                transitEnabled={!!modes.length}
+                focus={focus}
+                toggleFocus={() => setFocus(!focus)}
+              />
             ) : !modes.length ? (
               <p className="empty">Aktifkan moda di Lapisan peta untuk menghitung skor.</p>
             ) : comparing ? (
               <Comparison
                 reports={reports}
                 active={active}
-                choose={(slot) => {
-                  setActive(slot)
-                  const point = pins[slot]
-                  if (point) navigate({ point, fly: true })
-                  expand(false)
-                }}
+                choose={choose}
                 swap={() => setPins({ A: pins.B, B: pins.A })}
                 reset={() => {
                   setPins({ A: null, B: null })
@@ -775,31 +926,58 @@ function App({ network }: { network: Network }) {
       )}
       <Filters
         network={network}
-        modes={modes}
+        modes={visibleModes}
         toggle={toggle}
-        planned={planned}
-        togglePlanned={() => setPlanned((on) => !on)}
-        hotspot={hotspot}
-        toggleHotspot={() => setHotspot((on) => !on)}
-        bus={bus}
-        toggleBus={(key) =>
-          setBus((keys) => keys.includes(key)
-            ? keys.filter((k) => k !== key && !(key === 'brt' && k === 'nonbrt'))
-            : [...keys, key])
-        }
+        visibility={focus ? { gates: true, roads: false } : visibility}
+        unavailable={{ gates: gates === null, roads: roads === null }}
+        toggleRoad={(key) => {
+          setFocus(false)
+          setVisibility({ ...visibility, [key]: !(focus ? key === 'gates' : visibility[key]) })
+        }}
+        roadsOnly={() => {
+          setFocus(false)
+          setVisibility({ gates: true, roads: true })
+          setHideRail(true)
+          setBus([])
+          setHotspot(false)
+          setPlanned(false)
+          select(null)
+        }}
+        planned={!focus && planned}
+        togglePlanned={() => {
+          setPlanned(focus || !planned)
+          setFocus(false)
+        }}
+        hotspot={!focus && hotspot}
+        toggleHotspot={() => {
+          setHotspot(focus || !hotspot)
+          setFocus(false)
+        }}
+        bus={focus ? [] : bus}
+        toggleBus={(key) => {
+          setFocus(false)
+          setBus((keys) =>
+            !focus && keys.includes(key)
+              ? keys.filter((k) => k !== key && !(key === 'brt' && k === 'nonbrt'))
+              : [...new Set([...keys, key])],
+          )
+        }}
         base={base}
         setBase={setBase}
       />
       <MapView
-        hotspot={hotspot}
-        bus={bus}
-        planned={planned}
+        nearest={nearest}
+        gates={focus || visibility.gates ? gates : undefined}
+        roads={!focus && visibility.roads ? roads : undefined}
+        hotspot={!focus && hotspot}
+        bus={focus ? [] : bus}
+        planned={!focus && planned}
         navigation={navigation}
         comparing={comparing}
         network={network}
         reports={reports}
         active={active}
-        modes={modes}
+        modes={visibleModes}
         selected={selected}
         place={place}
         inspect={inspect}
