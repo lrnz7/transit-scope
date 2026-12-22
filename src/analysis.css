@@ -37,8 +37,24 @@ header h1 {
   border-radius: 11px;
   padding: 3px;
   margin: 12px 0 6px;
-  grid-template-columns: 2fr 3fr;
-  gap: 4px;
+  position: relative;
+  isolation: isolate;
+  gap: 0;
+}
+.mode-picker::before {
+  content: '';
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc(50% - 3px);
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 1px 4px #11224424;
+  z-index: -1;
+  transform: translateX(0);
+  transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.comparing .mode-picker::before {
+  transform: translateX(100%);
 }
 .mode-picker button {
   font-size: 13px;
@@ -48,8 +64,9 @@ header h1 {
 }
 .mode-picker button[aria-pressed='true'] {
   color: #134fc9;
-  background: white;
-  box-shadow: 0 1px 4px #11224424;
+}
+.mode-picker button:hover {
+  background: transparent;
 }
 .mode-picker button:hover,
 .slot-pair button:hover {
@@ -339,10 +356,11 @@ footer:has(.save) > .save {
 }
 @media (width < 760px) {
   main {
-    --sheet: calc(236px + env(safe-area-inset-bottom));
+    --peek: 236px;
+    --sheet: calc(var(--peek) + env(safe-area-inset-bottom));
   }
   main.comparing {
-    --sheet: calc(216px + env(safe-area-inset-bottom));
+    --peek: 216px;
   }
   .panel header .row {
     display: contents;
@@ -358,6 +376,10 @@ footer:has(.save) > .save {
   }
   .panel .search {
     min-width: 0;
+  }
+  .panel .results {
+    left: -44px;
+    width: calc(100% + 92px);
   }
   .mode-picker {
     margin: 4px 0;
@@ -378,9 +400,6 @@ footer:has(.save) > .save {
   .verdict {
     min-height: 38px;
   }
-  main:not(.expanded) .sheet-body:has(.comparison) :is(.comparison-details, footer) {
-    display: none;
-  }
   .favorites.list {
     width: 100%;
     margin: auto 0 0;
@@ -395,9 +414,6 @@ footer:has(.save) > .save {
   }
   .favorites li .open-favorite {
     min-width: 44px;
-  }
-  .results {
-    width: calc(100% + 86px);
   }
 }
 @media (width < 365px) {
@@ -417,7 +433,7 @@ footer:has(.save) > .save {
 @media (width < 760px) and (height < 565px) {
   main,
   main.comparing {
-    --sheet: calc(164px + env(safe-area-inset-bottom));
+    --peek: 164px;
   }
   main:not(.expanded) .score {
     padding-block: 2px;
@@ -453,5 +469,15 @@ footer:has(.save) > .save {
   }
   main:not(.expanded) .grab {
     margin-bottom: -16px;
+  }
+}
+@media (width < 760px) {
+  main[data-sheet='closed'] {
+    --sheet: calc(44px + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  main .sheet, .sheet *, .mode-picker::before {
+    transition: none !important;
   }
 }

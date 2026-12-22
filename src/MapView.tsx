@@ -5,6 +5,7 @@ import L from 'leaflet'
 import type { Position } from 'geojson'
 import { attachBase, type Base } from './lib/basemap'
 import { mapBounds } from './lib/geocoding'
+import { LocateButton } from './LocateButton'
 import type { Network, Station } from './lib/network'
 import { colorFor } from './lib/railColors'
 import { radii, type Reports, type Slot } from './lib/scoring'
@@ -75,7 +76,7 @@ interface Props {
   active: Slot
   selected: Station | null
   modes: string[]
-  place: (point: Position) => void
+  place: (point: Position, fly?: boolean) => void
   inspect: (station: Station) => void
 }
 
@@ -263,6 +264,7 @@ export function MapView(props: Props) {
         >
           <Crosshair />
         </button>
+        <LocateButton place={place} />
         <div className="surface">
           <button
             aria-label="Perbesar"

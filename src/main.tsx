@@ -25,6 +25,7 @@ import { colorFor } from './lib/railColors'
 import { analyze, metersPerMinute, type Report, type Slot } from './lib/scoring'
 import { Favorites } from './Favorites'
 import { Comparison } from './Comparison'
+import { SheetHandle, type SheetState } from './SheetHandle'
 import type { Favorite } from './lib/storage'
 import '@fontsource-variable/dm-sans'
 import 'leaflet/dist/leaflet.css'
@@ -43,6 +44,7 @@ function Search({
   locate: (point: Position) => void
 }) {
   const input = useRef<HTMLInputElement>(null)
+  const list = useRef<HTMLDivElement>(null)
   const pending = useRef<AbortController | null>(null)
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
@@ -68,6 +70,7 @@ function Search({
     )
   })
   function edit(value: string) {
+    list.current?.scrollTo(0, 0)
     pending.current?.abort()
     setQuery(value)
     setAddresses([])
@@ -79,7 +82,9 @@ function Search({
     input.current?.blur()
   }
   async function submit() {
-    if (!online || !term) return
+    setOpen(true)
+    list.current?.scrollTo(0, 0)
+    if (!online || !query.trim()) return
     pending.current?.abort()
     const request = new AbortController()
     pending.current = request
@@ -159,64 +164,60 @@ function Search({
           onClick={() => setOpen(true)}
           onKeyDown={(e) => {
             if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
-            if (addresses.length) {
-              locate(addresses[0].point)
-              finish()
-            } else if (results.length) {
-              inspect(results[0])
-              finish()
-            } else void submit()
+            e.preventDefault()
+            void submit()
           }}
         />
         <kbd>/</kbd>
       </label>
       {open && (
         <div className="results surface" onMouseDown={(e) => e.preventDefault()}>
-          {term && online && (
+          <div className="result-list" ref={list}>
+            <div role="status">
+              {!online
+                ? 'Offline. Pencarian stasiun dan kota tetap tersedia.'
+                : status === 'loading'
+                  ? 'Mencari alamat…'
+                  : status === 'error'
+                    ? 'Alamat gagal dimuat. Coba lagi nanti.'
+                    : status === 'empty'
+                      ? 'Alamat tidak ditemukan. Tambahkan nama kota.'
+                      : !results.length && !addresses.length
+                        ? 'Tidak ada stasiun yang cocok.'
+                        : ''}
+            </div>
+            {addresses.map(({ name, point }, i) => (
+              <button
+                key={i}
+                onClick={() => {
+                  locate(point)
+                  finish()
+                }}
+              >
+                <strong>{name}</strong>
+                <small>Taruh pin di sini · © OpenStreetMap</small>
+              </button>
+            ))}
+            {results.map((s) => (
+              <button
+                key={s.properties.id}
+                onClick={() => {
+                  inspect(s)
+                  finish()
+                }}
+              >
+                <strong>{s.properties.name}</strong>
+                <small>
+                  {s.properties.city} · {s.properties.modes.join(', ')}
+                </small>
+              </button>
+            ))}
+          </div>
+          {query.trim() && (
             <button className="address-search" onClick={submit}>
-              <strong>Cari alamat</strong>
-              <small>Kelurahan atau area · Nominatim OSM</small>
+              <strong>Cari alamat "{query.trim()}" di peta</strong>
             </button>
           )}
-          <div role="status">
-            {!online
-              ? 'Offline. Pencarian stasiun dan kota tetap tersedia.'
-              : status === 'loading'
-                ? 'Mencari alamat…'
-                : status === 'error'
-                  ? 'Alamat gagal dimuat. Coba lagi nanti.'
-                  : status === 'empty'
-                    ? 'Alamat tidak ditemukan. Tambahkan nama kota.'
-                    : !results.length && !addresses.length
-                      ? 'Tidak ada stasiun yang cocok.'
-                      : ''}
-          </div>
-          {addresses.map(({ name, point }, i) => (
-            <button
-              key={i}
-              onClick={() => {
-                locate(point)
-                finish()
-              }}
-            >
-              <strong>{name}</strong>
-              <small>Taruh pin di sini · © OpenStreetMap</small>
-            </button>
-          ))}
-          {results.map((s) => (
-            <button
-              key={s.properties.id}
-              onClick={() => {
-                inspect(s)
-                finish()
-              }}
-            >
-              <strong>{s.properties.name}</strong>
-              <small>
-                {s.properties.city} · {s.properties.modes.join(', ')}
-              </small>
-            </button>
-          ))}
         </div>
       )}
     </div>
@@ -530,10 +531,10 @@ function App({ network }: { network: Network }) {
   const [favorites, setFavorites] = useState<'list' | 'save' | null>(null)
   const [selected, select] = useState<Station | null>(null)
   const [modes, setModes] = useState(network.modes)
-  const [expanded, expand] = useState(false)
+  const [sheet, setSheet] = useState<SheetState>('half')
+  const expanded = sheet === 'full'
+  const expand = (full: boolean) => setSheet(full ? 'full' : 'half')
   const [collapsed, collapse] = useState(false)
-  const drag = useRef(0)
-  const moved = useRef(false)
   const reports = useMemo(
     () => ({
       A: pins.A && analyze(pins.A, network.stations, modes),
@@ -593,6 +594,7 @@ function App({ network }: { network: Network }) {
   }
   return (
     <main
+      data-sheet={sheet}
       className={
         'tabular-nums' +
         (comparing ? ' comparing' : '') +
@@ -625,29 +627,7 @@ function App({ network }: { network: Network }) {
           <Search network={network} inspect={inspect} locate={(point) => place([...point], true)} />
         </header>
         <aside className="sheet" aria-label="Analisis akses">
-          <button
-            className="grab"
-            aria-expanded={expanded}
-            aria-label={expanded ? 'Ringkas laporan' : 'Buka laporan'}
-            onPointerDown={(e) => {
-              drag.current = e.clientY
-              moved.current = false
-              e.currentTarget.setPointerCapture(e.pointerId)
-            }}
-            onPointerMove={(e) => {
-              if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
-              const delta = drag.current - e.clientY
-              if (Math.abs(delta) > 24) {
-                moved.current = true
-                expand(delta > 0)
-              }
-            }}
-            onClick={(e) => {
-              if (!moved.current || !e.detail) expand(!expanded)
-            }}
-          >
-            <i />
-          </button>
+          <SheetHandle state={sheet} snap={setSheet} />
           <div className="sheet-body" key={selected?.properties.id}>
             {!selected && (
               <div className="mode-picker" role="group" aria-label="Mode analisis">

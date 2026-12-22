@@ -1,11 +1,15 @@
 # TransitScope
 
+[Riwayat versi](CHANGELOG.md) · [Arsitektur teknis](ARCHITECTURE.md) · [Lisensi MIT](LICENSE)
+
 TransitScope mengukur akses ke jaringan rel Jabodetabek dari satu atau dua lokasi. Pilih lokasi di peta atau pilih penanda stasiun untuk melihat koridor dan tetangganya. Pin A awal menampilkan contoh di Jakarta. Saat peta mendapat fokus, gunakan tombol panah untuk menggeser peta dan Enter untuk menaruh pin aktif di tengah.
 
 ## Peta dan pencarian
 
-- Tekan `/` atau pilih kolom pencarian. Hasil stasiun dan kota muncul seketika dari GeoJSON lokal, termasuk saat offline. Enter membuka stasiun pertama jika ada kecocokan lokal.
-- Untuk mencari alamat, kelurahan atau area di Indonesia, pilih **Cari alamat**. Enter juga mengirim pencarian jika tidak ada stasiun yang cocok. Pilih hasil untuk memindahkan pin aktif. Peta terbang ke lokasi itu. Gunakan **Pusatkan peta** untuk menampilkan kedua pin kembali.
+- Tekan `/` atau pilih kolom pencarian. Hasil stasiun dan kota muncul seketika dari GeoJSON lokal, termasuk saat offline. Pilih stasiun untuk membuka rinciannya.
+- Untuk mencari alamat, kelurahan atau area di Indonesia, tekan Enter di kolom pencarian atau pilih **Cari alamat** di bawah daftar, termasuk saat ada hasil lokal. Pilih alamat untuk memindahkan pin aktif. Gunakan **Pusatkan peta** untuk menampilkan kedua pin kembali.
+- Pilih tombol panah **Posisi Saat Ini** untuk meminta lokasi perangkat. Browser memerlukan izin dan HTTPS atau localhost. Periksa perkiraan akurasi, terutama di desktop. Jika permintaan gagal, posisi pin tidak berubah. Pin A awal hanya contoh.
+- Pada ponsel, geser gagang laporan ke posisi tertutup, setengah atau penuh. Ketuk gagang untuk membuka atau meringkas laporan. Saat gagang mendapat fokus, gunakan tombol panah atas atau bawah.
 - Mengikuti [kebijakan Nominatim publik](https://operations.osmfoundation.org/policies/nominatim/), aplikasi hanya mengirim teks setelah permintaan eksplisit. Hindari mengirim informasi pribadi. Ada jeda 450 ms, pembatalan saat teks berubah, interval minimal 1,05 detik per tab dan cache memori untuk 50 kueri. Pencarian mengutamakan Jabodetabek hingga Rangkasbitung, lalu Jawa. Batas tampilan mencakup 93 sampai 120 BT dan 12 LS sampai 8 LU.
 - Untuk banyak pengguna, siapkan server Nominatim sendiri atau proksi dengan cache dan batas laju bersama. Batas layanan publik berlaku untuk seluruh aplikasi. Atur `VITE_NOMINATIM_URL` sebelum build dengan URL absolut endpoint pencarian yang kompatibel. Periksa juga [ketentuan tile OSM](https://operations.osmfoundation.org/policies/tiles/) dan ketentuan CARTO sebelum distribusi.
 - **Lapisan peta** memakai **Bersih (CARTO)** dengan Positron jika key tersedia. Jika kosong, **OSM (Standar)** aktif dan tombol CARTO dinonaktifkan. Pilihan peta tidak mengubah skor.
@@ -101,3 +105,7 @@ Data turunan OpenStreetMap © [OpenStreetMap contributors](https://www.openstree
 - Ikon kereta sementara memakai glif [Phosphor](public/PHOSPHOR-LICENSE.txt). DM Sans tersedia lokal melalui Fontsource.
 
 [Laporan verifikasi TransitScope](VERIFICATION.md)
+
+## Lisensi & Copyright
+
+© 2026 Lorenzo Calvin. Kode dan dokumentasi proyek tersedia di bawah [Lisensi MIT](LICENSE). Data turunan OpenStreetMap tetap tunduk pada ODbL. Aset pihak ketiga dan layanan peta mengikuti lisensi serta ketentuan masing-masing.

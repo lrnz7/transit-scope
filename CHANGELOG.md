@@ -1,0 +1,31 @@
+# Riwayat TransitScope
+
+## v4.1.1 · Penyempurnaan UI dan dokumentasi
+
+- Menyelaraskan logo dan kolom pencarian pada ponsel. Tombol pencarian alamat tetap terlihat saat daftar digulir. Enter mengirim kueri alamat.
+- Menambahkan tiga posisi lembar laporan, gerakan mengikuti jari dan indikator mode yang bergeser. Animasi mengikuti preferensi pengurangan gerak.
+- Menambahkan Posisi Saat Ini beserta informasi akurasi dan alasan kegagalan. Pin lama tetap di tempat jika pencarian lokasi gagal.
+- Menambahkan lisensi MIT, [arsitektur](ARCHITECTURE.md), riwayat versi dan aturan pemeliharaan dokumentasi. Koordinat rel tetap sama.
+
+## v4.1.0 · Fase 4A
+
+- Mengaktifkan CARTO Positron melalui API key dan memakai OSM saat key kosong.
+- Memisahkan panTo untuk penempatan pin dari flyTo dan flyToBounds untuk navigasi.
+- Memperpanjang LRT Jakarta Fase 1B hingga Manggarai sehingga data memuat 125 stasiun. Menambahkan vercel.json untuk rute SPA dan pembaruan service worker.
+
+## v3.0.0 · Fase 3
+
+- Menghapus base.bin, beralih ke peta raster, mengoptimalkan zoom, dan menambahkan pencarian alamat Nominatim.
+- Memperluas jaringan KRL hingga jumlah keseluruhan mencapai 121 stasiun.
+
+## v2.0.0 · Fase 2
+
+- Menambahkan Compare A vs B, favorit IndexedDB, serta ekspor dan pemulihan backup JSON.
+
+## v1.0.0 · Fase 1
+
+- Menginisialisasi PWA, peta Leaflet, 96 stasiun dan perhitungan dasar Skor Akses Transit.
+
+## Roadmap v4.2.0 · Fase 4B
+
+Overlay Rencana 2045 JUTPI-3 akan memisahkan tampilan jaringan rencana dari layanan eksisting. Fitur ini belum tersedia.

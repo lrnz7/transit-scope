@@ -1,3 +1,37 @@
+# Verifikasi TransitScope v4.1.1
+
+**PASS** untuk perubahan dari `7a6ab1a`. Kedua GeoJSON identik dengan commit tersebut. Validator melaporkan 125 stasiun dan 11 lintasan. Semua 12 tes Node lulus. Build TypeScript dan PWA menghasilkan 13 entri precache. Pengujian browser memakai Chromium headless, tile serta hasil Nominatim simulasi dan lokasi emulasi.
+
+## Delivery Gate antislop untuk patch UI dan dokumentasi
+
+| Pemeriksaan | Bukti |
+| --- | --- |
+| R-02 | PASS. Teks kontrol menggunakan nama tindakan dan alasan kegagalan yang singkat. |
+| R-03 | PASS. Pada 360 × 740, 390 × 844 dan 430 × 932, logo 36 × 36 berada 8 piksel dari atas, bawah dan kiri header setinggi 52 piksel. Gagang memiliki sasaran 44 piksel. |
+| R-17 | PASS. Akurasi 35 m dari lokasi uji tampil sesuai angka yang diberikan browser. Rumus analisis tidak berubah. |
+| R-23 | PASS. Tombol lokasi menggunakan ikon panah dari Phosphor yang sudah dipakai proyek. |
+| R-24 | PASS. Pemusatan pin dan permintaan lokasi memiliki kontrol terpisah. |
+| R-25 | PASS. Teks aksi alamat memakai biru pada putih dengan kontras 5,73:1. |
+| R-26 | PASS. Mengetik Jakarta selama 600 ms tidak mengirim permintaan. Enter mengirim satu kueri walau ada hasil lokal. Tombol alamat berfungsi ketika tidak ada kecocokan. |
+| R-27 | PASS. Izin ditolak dan timeout menampilkan pesan berbeda. Timeout mempertahankan koordinat. Pencarian Manggarai masih membuka inspector saat offline. |
+| R-28 | PASS. Panduan pencarian dan izin lokasi masuk ke petunjuk penggunaan di README. |
+| R-32 | PASS. Tombol panah atas dan bawah pada gagang mencapai ketiga posisi. Enter bekerja dari kolom pencarian. |
+| R-33 | PASS. CSS dan komponen diedit langsung. Prettier merapikan format. |
+| R-34 | PASS. Header, hasil pencarian, indikator mode dan laporan mempertahankan tema terang. |
+| R-35 | PASS. Build produksi diuji melalui klik, drag, emulasi sentuhan dan keyboard. Tidak ada galat konsol pada alur normal. |
+| R-36 | PASS. Satu pengukuran emulasi sentuhan 390 × 844 mencatat 79 callback requestAnimationFrame dalam 1,30 detik. Kinerja HP fisik belum diukur. |
+| R-37 | PASS. Arahan awal mempertahankan peta dan memusatkan gerak pada dua kontrol. |
+| R-38 | PASS. Saat geolokasi gagal, aplikasi tidak memasukkan lokasi pengganti. |
+| R-39 | PASS. Tombol Posisi Saat Ini memiliki nama aksesibel, status dibacakan melalui role=status dan tombol mode memakai aria-pressed. |
+| R-40 | PASS. Ukuran logo dan ikon ditetapkan lewat CSS tanpa permintaan aset baru. |
+| R-01, R-12 | PASS. Latar putih dan bayangan tipis membedakan mode aktif di atas rel abu-abu. |
+| R-19 | PASS. Gerakan pointer 98 piksel menggeser lembar 98 piksel. Preferensi pengurangan gerak menghasilkan durasi transisi 0 detik pada lembar dan indikator. |
+| Liveliness | PASS. ENERGY 1 / RHYTHM 2 / MOTION 2. Indikator bergerak 300 ms dan lembar menetap dalam 420 ms. |
+| C-1 sampai C-5 | PASS. Aksi alamat tetap terlihat di bawah daftar, lokasi memakai pin aktif, tiga posisi lembar dapat dicapai dan hasil uji tercatat. |
+| R-15, R-16, R-31 | PASS. Teks tombol menampilkan kueri dan tujuan. Dokumentasi memisahkan koordinat contoh dari posisi perangkat. |
+
+Blok lain di luar patch mengikuti pemeriksaan versi sebelumnya.
+
 # Verifikasi TransitScope Fase 4A
 
 **PASS** untuk pengujian lokal dari `856f8d8`. Validator memeriksa 125 stasiun dan 11 lintasan. Semua 121 koordinat lama identik dengan commit awal. Dua belas tes Node lulus. Build Vite dengan dan tanpa key uji menghasilkan service worker dan 13 entri precache. JSON Vercel telah diperiksa secara lokal. Deployment, key produksi dan layanan tile langsung belum diuji.

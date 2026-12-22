@@ -58,5 +58,6 @@ Offline-first PWA to measure rail transit accessibility in Jabodetabek.
    - Use `tabular-nums` for all scores, distances, and walking times.
    - Keep main UI labels human-readable (put technical notes like "straight-line estimate, excludes rivers/tolls/barriers" inside a concise Methodology modal).
 4. **Workflow:**
+   - Every feature or architecture change must update both `ARCHITECTURE.md` and `CHANGELOG.md` in the same change.
    - Do not suggest or perform PR creation or pushing.
    - Always run `node scripts/validate-geojson.mjs` and `npm run build` to verify changes before finishing a task.
