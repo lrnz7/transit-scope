@@ -27,6 +27,7 @@ import { busCategories, type BusCategory } from './BusLayer'
 import { ModeIcon } from './ModeIcon'
 import { Favorites } from './Favorites'
 import { AccessIndex, type IndexTab } from './AccessIndex'
+import { nearestGate } from './lib/saw'
 import { useRoadData } from './Roads'
 import { Comparison } from './Comparison'
 import { SheetHandle, type SheetState } from './SheetHandle'
@@ -35,6 +36,8 @@ import '@fontsource-variable/dm-sans'
 import 'leaflet/dist/leaflet.css'
 import './styles.css'
 import './analysis.css'
+
+const favoriteNote = 'Favorit tersimpan di browser ini (IndexedDB) selama data situs tidak dihapus.'
 
 type Inspect = (s: Station) => void
 
@@ -650,6 +653,8 @@ function Method({ save }: { save?: () => void }) {
             Mobil. Selisih yang lebih kecil berarti Akses Seimbang. Batas ini merupakan asumsi
             analisis.
           </p>
+          <h3>Favorit</h3>
+          <p>{favoriteNote} Ekspor cadangan sebelum berganti perangkat.</p>
           <h3>Cakupan data</h3>
           <p>
             Jaringan KRL mencakup Bogor, Nambo, Cikarang, Rangkasbitung, Tangerang dan Tanjung
@@ -699,6 +704,14 @@ function App({ network }: { network: Network }) {
       B: comparing && pins.B ? analyze(pins.B, network.stations, modes) : null,
     }),
     [network, pins, modes, comparing],
+  )
+  const showAccess = tab !== 'Transit' && !selected
+  const nearest = useMemo(
+    () => ({
+      A: showAccess && reports.A ? nearestGate(reports.A.point, gates) : null,
+      B: showAccess && reports.B ? nearestGate(reports.B.point, gates) : null,
+    }),
+    [showAccess, reports, gates],
   )
   const report = reports.A
   const canSave = !!pins.A && (!comparing || !!pins.B) && !!modes.length && !selected
@@ -776,7 +789,7 @@ function App({ network }: { network: Network }) {
         (collapsed ? ' collapsed' : '')
       }
       onKeyDown={(e) => {
-        if (e.key === 'Escape' && !document.querySelector('dialog[open]')) close()
+        if (e.key === 'Escape' && !document.querySelector('dialog[open], :popover-open')) close()
       }}
     >
       <div className="panel surface">
@@ -786,7 +799,12 @@ function App({ network }: { network: Network }) {
               <Train aria-hidden weight="fill" size={26} />
             </div>
             <h1>TransitScope</h1>
-            <button className="bookmarks" aria-label="Favorit" onClick={() => setFavorites('list')}>
+            <button
+              className="bookmarks"
+              aria-label="Favorit"
+              title={favoriteNote}
+              onClick={() => setFavorites('list')}
+            >
               <BookmarksSimple aria-hidden size={19} />
               <span>Favorit</span>
             </button>
@@ -817,7 +835,7 @@ function App({ network }: { network: Network }) {
             )}
             {!selected && (
               <div className="index-tabs" role="group" aria-label="Indeks akses">
-                {(['Transit', 'Tol', 'SAW'] as const).map((name) => (
+                {(['Transit', 'Tol', 'Gabungan'] as const).map((name) => (
                   <button
                     key={name}
                     aria-pressed={tab === name}
@@ -839,7 +857,8 @@ function App({ network }: { network: Network }) {
                 percent={percent}
                 setPercent={setPercent}
                 tab={tab}
-                gates={gates}
+                nearest={nearest}
+                gateStatus={gates ? 'ready' : gates === null ? 'missing' : 'loading'}
                 reports={reports}
                 comparing={comparing}
                 active={active}
@@ -942,6 +961,7 @@ function App({ network }: { network: Network }) {
         setBase={setBase}
       />
       <MapView
+        nearest={nearest}
         gates={focus || visibility.gates ? gates : undefined}
         roads={!focus && visibility.roads ? roads : undefined}
         hotspot={!focus && hotspot}

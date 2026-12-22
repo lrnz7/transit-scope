@@ -36,7 +36,7 @@ test('klasifikasi mengutamakan isolasi sebelum selisih', () => {
 test('jarak Euclidean lokal dan penurunan skor tol', () => {
   const gate = (name, coordinates) => ({ properties: { name }, geometry: { coordinates } })
   const nearest = nearestGate([0, 0], [gate('A', [0.08, 0]), gate('B', [0.003, 0.004])])
-  assert.deepEqual(nearest, { name: 'B', meters: 556, score: 89 })
+  assert.deepEqual(nearest, { name: 'B', coordinates: [0.003, 0.004], meters: 556, score: 89 })
   assert.deepEqual([0, 1000, 2500, 5000, 8000].map(tollScore), [100, 80, 50, 0, 0])
 })
 

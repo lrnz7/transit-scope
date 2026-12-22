@@ -30,7 +30,7 @@ export function attachBase(map: L.Map, base: Base, unavailable: (failed: boolean
     crossOrigin: 'anonymous',
     updateWhenIdle: true,
     updateWhenZooming: false,
-    keepBuffer: 2,
+    keepBuffer: 4,
   })
   let missing = false
   layer.on('load', () => {

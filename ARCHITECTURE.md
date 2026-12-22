@@ -1,8 +1,8 @@
 # Arsitektur TransitScope
 
-TransitScope adalah aplikasi satu halaman yang menjalankan analisis rel di browser. Vite membangun React dan TypeScript, Tailwind CSS dan CSS aplikasi mengatur antarmuka. Leaflet menampilkan peta. Turf.js menangani geometri analisis.
+TransitScope adalah aplikasi satu halaman yang menghitung akses rel, akses tol dan skor gabungan di browser. Vite membangun React dan TypeScript, Tailwind CSS dan CSS aplikasi mengatur antarmuka. Leaflet menampilkan peta. Turf.js menangani geometri analisis.
 
-## Alur data
+## Jaringan rel dan alur laporan
 
 1. Saat aplikasi dibuka, `src/lib/network.ts` mengambil dua FeatureCollection dari `public/data/`. Point stasiun menyimpan koordinat [lon, lat], ID, nama, kota, wilayah, moda, koridor, status hub dan tetangga per koridor. LineString menyimpan urutan ID stasiun dan geometri rel.
 2. Aplikasi mengindeks stasiun dan lintasan menurut ID. `scripts/validate-geojson.mjs` memeriksa skema, keunikan, batas geografis, urutan titik pada garis, hubungan dua arah, moda dan tetangga. Jalankan validator sebelum build.
@@ -11,19 +11,35 @@ TransitScope adalah aplikasi satu halaman yang menjalankan analisis rel di brows
 5. Skor menggabungkan kedekatan (60), jumlah moda unik dalam 1.500 meter (25) dan akses hub dalam radius itu (15). Fungsi compare menentukan pemenang dan selisih. Estimasi tidak memperhitungkan hambatan fisik.
 6. Leaflet mengubah urutan koordinat untuk tampilan dan memakai preferCanvas untuk jalur, lingkaran dan garis penghubung. `src/lib/railColors.ts` memetakan koridor dan cabang ke warna operator.
 
-## Hotspot akses rel
+### Skor Transit
+
+`src/lib/scoring.ts` menerima koordinat GeoJSON dalam urutan [bujur, lintang]. Filter memilih stasiun yang memiliki setidaknya satu moda aktif. Hanya moda aktif yang menambah keragaman. Jarak Turf dibulatkan ke meter terdekat sebelum pengurutan dan penilaian.
+
+| Komponen | Perhitungan |
+| --- | --- |
+| Kedekatan | 60 poin hingga 400 m. Dari 401–800 m nilainya 59–45, dari 801–1.500 m nilainya 44–20, lalu dari 1.501–3.000 m nilainya 19–0. Interpolasi linear dengan pembulatan di setiap rentang. |
+| Keragaman | 0, 10, 18 atau 25 poin untuk 0, 1, 2 atau minimal 3 moda dalam 1.500 m. |
+| Simpul transit | 15 poin sekali jika ada stasiun dengan `is_hub` dalam 1.500 m. |
+
+Skor 85–100 berarti Sangat baik, 70–84 Baik, 45–69 Cukup dan sisanya Terbatas. `compare` mengembalikan selisih absolut dan pin pemenang, atau pemenang kosong jika seri. Perbandingan memerlukan dua laporan dengan stasiun terdekat. Tanpa moda aktif, panel meminta pengguna mengaktifkan moda rel dan skor gabungan tidak dihitung.
+
+## Hotspot akses rel pada canvas radial
 
 Hotspot Akses awalnya mati. `Hotspot.tsx` menggambar gradasi radial di sekitar stasiun yang jangkauannya memotong layar. Canvas memakai seperempat resolusi tiap sumbu dan cadangan 96 px untuk pergeseran kecil. `src/lib/hotspot.ts` melewati skor nol dan membatasi radius pada jarak terakhir dengan `distanceScore` positif.
 
-Warna menunjukkan perkiraan akses dari skor di stasiun. Saat pengguna mengarahkan kursor, `analyze` menghitung skor di titik itu untuk seluruh moda rel aktif. Pin tetap mengikuti filter pengguna. Canvas meneruskan klik ke peta. React mengubah atribut `data-hotspot` agar kelas bawaan Leaflet tetap utuh. Filter hanya berlaku pada `.osm-tiles` dan efek `multiply` hanya pada canvas hotspot.
+Warna menunjukkan perkiraan akses dari skor di stasiun. Saat pengguna mengarahkan kursor, `analyze` menghitung skor di titik itu untuk semua moda di `network.modes`. Hanya laporan pin yang mengikuti filter pengguna. Intensitas warna berasal dari gradasi yang dapat bertumpuk, sehingga warna saja tidak memberikan skor numerik. Canvas meneruskan klik ke peta. React mengubah atribut `data-hotspot` agar kelas bawaan Leaflet tetap utuh. Filter hanya berlaku pada `.osm-tiles` dan efek `multiply` hanya pada canvas hotspot.
 
-Pada desktop tanpa layar sentuh, `edgePan.ts` memakai `requestAnimationFrame` dan `panBy` di tepi 32 px. Gerakan berhenti saat kursor meninggalkan peta, masuk panel, membuka dialog atau mulai menyeret.
+Skor di stasiun disimpan sementara berdasarkan ID. `moveend` dan `resize` memicu pemeriksaan batas. Bila zoom tetap dan layar masih di dalam area yang sudah dilukis, Leaflet cukup memindahkan canvas. Jika tidak, komponen menghitung ulang skala meter per piksel dan menggambar ulang. Menonaktifkan hotspot melepas canvas, tooltip dan pendengar peristiwa.
+
+## Edge Auto-Pan
+
+Pada desktop tanpa layar sentuh, `edgePan.ts` memakai `requestAnimationFrame` dan `panBy` di tepi 32 px. Gerakan berhenti saat kursor meninggalkan peta, masuk panel, membuka dialog atau mulai menyeret. Fitur membutuhkan lebar minimal 760 px, kemampuan hover dan pointer presisi. Kecepatan tiap sumbu meningkat dari 60 hingga 300 px/detik saat kursor mendekati batas. Setiap frame membatasi interval waktu hingga 40 ms dan menyimpan sisa perpindahan subpiksel. Saat `data-edge-pan` aktif, `MapView` menunda pembaruan marker 80 ms untuk mengurangi render berulang.
 
 ## Lapisan bus opsional
 
 1. [Konverter GTFS](docs/GTFS.md) memisahkan BRT, Non-BRT dan Transjabodetabek, melewati JAK, memeriksa batas koordinat lalu membulatkannya ke lima desimal. Tiap kategori menyimpan bentuk dan relasi halte sendiri.
-2. Vite mendeteksi setiap pasangan GeoJSON saat mulai. Sakelar awalnya mati dan hanya tersedia jika kedua berkas ada. Workbox mengecualikan bus dari precache. Setelah pengguna mengaktifkan kategori, `useFeed` memuat pasangan itu dan Workbox menyimpan respons dengan strategi NetworkFirst. Mematikan kategori membatalkan permintaan yang masih berlangsung.
-3. `BusLayer` mengelola garis dan area interaksi transparan 14 piksel. Saat zoom melintasi 13 atau 15, grup halte diperbarui dan halte bersama digabung menurut `stop_id`. Sorotan lintas kategori mengikuti `route_id`. Saat kursor keluar, pilihan klik sebelumnya kembali disorot.
+2. Setiap kategori (`brt`, `transjabo`, `nonbrt`) memiliki `bus-{kategori}-routes.geojson` berisi LineString dan `bus-{kategori}-stops.geojson` berisi Point. `route_ids` pada halte merujuk ke `route_id` pada rute atau `other_routes` untuk lintasan bersama. Vite mendeteksi setiap pasangan GeoJSON saat mulai. Sakelar awalnya mati dan hanya tersedia jika kedua berkas ada. Workbox mengecualikan bus dari precache. Setelah pengguna mengaktifkan kategori, `useFeed` memuat pasangan itu dan Workbox menyimpan respons dengan strategi NetworkFirst. Mematikan kategori membatalkan permintaan yang masih berlangsung.
+3. `BusLayer` mengelola garis dan area interaksi transparan 14 piksel. Saat zoom melintasi 13 atau 15, grup halte diperbarui dan halte bersama digabung menurut `stop_id`. Sorotan lintas kategori mengikuti `route_id`. Pilihan klik tetap disorot saat kursor melewati rute lain. Halte BRT muncul mulai zoom 13 dan Transjabodetabek mulai zoom 15.
 4. Garis, area interaksi dan halte menghentikan propagasi klik. `MapView` memakai klik kosong pertama untuk menghapus pilihan aktif. Data bus tetap di luar `loadNetwork()`, filter moda rel dan `analyze()`.
 5. Rute Non-BRT hanya tersedia saat BRT aktif. Mematikan BRT juga mematikan submenu. Garis Non-BRT muncul mulai zoom 13 dan halte mulai zoom 15. Di bawah zoom 13 hanya garis dan area klik rute terpilih yang bertahan hingga pengguna menutup pilihan.
 
@@ -33,9 +49,27 @@ Pada desktop tanpa layar sentuh, `edgePan.ts` memakai `requestAnimationFrame` da
 - `App` memisahkan sakelar `planned` (awalnya `false`) dari `modes`. Saat aktif, efek di `MapView` meminta kedua berkas melalui `src/lib/planned.ts` dan memasang satu Leaflet LayerGroup. Workbox memasukkan keempat GeoJSON ke precache. Kegagalan memuat usulan hanya menampilkan peringatan pada peta. Saat dinonaktifkan, efek membatalkan permintaan dan melepas grup beserta popup.
 - Klik pada fitur usulan membuka popup tanpa meneruskan klik ke penempatan pin. Data usulan tidak masuk ke `loadNetwork()`, indeks pencarian, favorit atau dependensi memo laporan A/B. `analyze()` di `src/lib/scoring.ts` hanya menerima koordinat pin, `network.stations` dan filter moda aktif.
 
+## Gerbang tol, arteri dan indeks Gabungan
+
+Vite membentuk `ROAD_FILES` dari keberadaan `public/data/toll-gates.geojson` dan `public/data/arterial-roads.geojson` saat server mulai atau saat build. Setelah perubahan ketersediaan berkas, mulai ulang Vite atau buat build baru. Lihat [panduan persiapan data](docs/TOLL_AND_ARTERIAL.md) untuk skema, kueri dan pemeriksaan QGIS.
+
+* Kedua sakelar awalnya mati. `useRoadData` di `src/Roads.tsx` meminta Point gerbang saat sakelar aktif atau tab Tol atau Gabungan terbuka. Sakelar arteri memuat LineString dan MultiLineString untuk lapisan tipis tanpa interaksi. Arteri tidak masuk indeks.
+* Berkas yang absen tidak memicu permintaan. Permintaan yang tidak diperlukan lagi dibatalkan dengan AbortController. Hasil yang berhasil dimuat tetap tersedia dalam memori komponen. Selama pemuatan, panel menampilkan status. Data kosong atau gagal dimuat menghasilkan pemberitahuan dan nilai kosong, sehingga ketiadaan data tidak berubah menjadi skor nol.
+* `src/main.tsx` menghitung gerbang terdekat untuk setiap laporan yang tampil. Pin B hanya memiliki laporan dalam Compare. `src/AccessIndex.tsx` dan `src/MapView.tsx` menerima hasil yang sama, termasuk nama, koordinat, jarak dan skor. Perubahan bobot tidak memicu pencarian ulang.
+* Leaflet membalik koordinat untuk tampilan. Satu LayerGroup berisi garis putus-putus noninteraktif dari tiap pin dan satu cincin per gerbang tujuan. Dua pin yang memilih fitur yang sama berbagi cincin. Grup dilepas saat hasil berubah, inspector terbuka atau pengguna kembali ke Transit. Sakelar Gerbang Tol mengatur semua titik gerbang secara terpisah.
+* Fokus gerbang menyembunyikan lapisan lain sementara. Aksi Hanya ini mengaktifkan jalan dan tol, mematikan bus, hotspot serta rencana dan menyembunyikan rel dengan mempertahankan filter skor. Pemilih peta dasar berada di luar daftar yang bergulir.
+
+### Perhitungan di `src/lib/saw.ts`
+
+`nearestGate` mencari minimum jarak Euclidean pada bidang lokal. Selisih bujur dikalikan kosinus lintang rata-rata. Panjang vektor sudut dalam radian dikalikan radius bumi 6.371.008,8 m. Panel membulatkan jarak ke meter. `tollScore` memakai jarak sebelum pembulatan dan menghitung `round(100 × max(0, 1 − jarak / 5000))`. Proksi ini mengabaikan jaringan jalan, arah akses dan kemacetan.
+
+`weights` membulatkan dan membatasi persentase Transit pada 0–100. Persentase Tol adalah sisanya. Pro-Transit memakai 70/30, Seimbang 50/50 (awal) dan Fokus Akses Tol 30/70. Kedua pin memakai bobot yang sama. `saw` membulatkan jumlah dua skor kali bobotnya setelah dibagi 100. Kedua indeks harus tersedia, termasuk saat salah satu bobot nol.
+
+`classify` memakai skor asli agar perubahan prioritas tidak mengubah kategori wilayah. Jika kedua skor di bawah 40, hasilnya Terisolasi. Jika tidak, keunggulan minimal 20 poin untuk rel berarti Transit-Oriented dan untuk tol berarti Bergantung Mobil. Hasil lainnya Akses Seimbang. Panel Gabungan menampilkan arti kategori dan dua batang skor asli. Ambang klasifikasi dan jarak 5 km merupakan asumsi analisis.
+
 ## Antarmuka dan lokasi
 
-`ModeIcon.tsx` memakai SVG sesuai moda dan warna dari `colorFor`. Daftar terdekat memakai koridor aktif pertama per stasiun. Inspector menampilkan ikon setiap koridor. Hak cipta aplikasi tercantum di akhir Metodologi.
+`ModeIcon.tsx` memakai SVG sesuai moda dan warna dari `colorFor`. Daftar terdekat memakai koridor aktif pertama per stasiun. Inspector menampilkan ikon setiap koridor. Hak cipta aplikasi tampil di Metodologi dan di kiri bawah peta di samping skala Leaflet. Pada lebar di bawah 460 px, skala disembunyikan untuk memberi ruang bagi atribusi penyedia peta.
 
 - `src/main.tsx` mengelola pencarian, inspector dan laporan tunggal. `src/Comparison.tsx` menampilkan pasangan laporan. `src/styles.css` dan `src/analysis.css` mengatur panel desktop dan lembar seluler di bawah 760 piksel.
 - `src/SheetHandle.tsx` menangkap pointer dan menggeser lembar lewat transform. React menyimpan posisi akhir closed, half atau full. Media query prefers-reduced-motion mematikan transisi.
@@ -46,17 +80,29 @@ Pada desktop tanpa layar sentuh, `edgePan.ts` memakai `requestAnimationFrame` da
 
 `src/lib/basemap.ts` memilih CARTO Positron jika VITE_CARTO_API_KEY terisi saat build. Selain itu OSM menjadi satu-satunya pilihan aktif. Nilai VITE_* terlihat di klien. Penyedia menerima permintaan tile sesuai area peta. Pada zoom 19, Leaflet memperbesar tile CARTO level 18 dan meminta tile OSM level 19 sesuai `maxNativeZoom` masing-masing.
 
+`attachBase` memakai satu TileLayer untuk penyedia terpilih. `keepBuffer: 4` mempertahankan tile di sekitar layar saat Leaflet memangkas tile lama. `updateWhenIdle: true` menunggu pan selesai dan `updateWhenZooming: false` menunda pembaruan selama animasi zoom. Pengaturan ini mengurangi kedipan, tetapi area baru tetap memerlukan jaringan atau cache. Pergantian penyedia melepas layer dan listener lama. Bila semua tile gagal, peta menampilkan peringatan dan mencoba menggambar ulang saat peristiwa `online`. Pemilihan otomatis OSM berlaku saat kunci CARTO kosong. Kegagalan jaringan tidak memindahkan penyedia secara otomatis.
+
 Nama stasiun dan kota dicari lokal. Tombol alamat dan Enter mengirim teks ke Nominatim melalui `src/lib/geocoding.ts` dengan batas negara Indonesia, prioritas Jabodetabek dan Jawa, jeda 450 ms, pembatalan kueri lama, pembatasan laju per tab dan cache memori. VITE_NOMINATIM_URL dapat menunjuk proksi sendiri. Lihat [README](README.md) untuk ketentuan penyedia.
 
-## Penyimpanan dan distribusi
+## Favorit di IndexedDB
 
-- `src/Favorites.tsx` memakai `src/lib/storage.ts` untuk IndexedDB transitscope versi 1. Store favorites memakai id sebagai kunci. Rekaman menyimpan id, name, a, b, modes dan updatedAt. Nilai b kosong untuk Single. Saat dibuka, skor dihitung ulang. Backup JSON berversi divalidasi sebelum transaksi impor. ID yang sudah ada dipertahankan.
-- `vite.config.ts` memakai vite-plugin-pwa dan Workbox dengan autoUpdate. Precache menyimpan aplikasi, font, ikon dan GeoJSON. CacheFirst menyimpan hingga 600 tile sukses selama maksimal 14 hari di transitscope-tiles. Area tanpa cache dapat kehilangan detail jalan. Analisis lokal dan favorit tetap tersedia setelah instalasi.
-- `vercel.json` mengarahkan rute SPA ke index.html dan mencegah cache HTTP lama untuk sw.js. Vite menghasilkan dist untuk root /.
-- `tests/` berisi tes Node untuk data, skor, perbandingan, geocoding dan penyimpanan. Jalankan `node scripts/validate-geojson.mjs`, `npm test` dan `npm run build`. Bukti interaksi browser dicatat di [VERIFICATION.md](VERIFICATION.md).
+`src/Favorites.tsx` memanggil `src/lib/storage.ts`. Database `transitscope` versi 1 memiliki object store `favorites` dengan kunci `id` berupa UUID. Rekaman menyimpan `name`, `a`, `b`, `modes` dan `updatedAt`. Pin B bernilai null pada Single. Daftar diurutkan dari perubahan terbaru. Saat pemulihan, aplikasi mencocokkan moda dengan jaringan saat ini dan menghitung ulang laporan. Skor, geometri gerbang, bobot dan tile tidak disalin ke favorit.
 
-## Indeks Tol dan SAW
+Setiap operasi menunggu transaksi selesai sebelum menutup koneksi. Ekspor menghasilkan JSON berformat TransitScope versi 1. Impor memeriksa format, versi, isi setiap rekaman serta ID ganda sebelum menulis. Transaksi menambahkan ID baru dan melewati ID yang sudah tersimpan. Favorit bertahan antar-sesi pada profil browser dan origin yang sama selama data situs tersedia. Penghapusan data situs menghapus favorit lokal. Gunakan ekspor untuk cadangan dan perpindahan perangkat.
 
-Vite mendeteksi [dua GeoJSON opsional](docs/TOLL_AND_ARTERIAL.md) saat server mulai atau saat build. `src/Roads.tsx` memuat gerbang saat lapisannya aktif atau pengguna membuka Tol atau SAW. Arteri dimuat hanya untuk peta. Workbox memakai NetworkFirst setelah permintaan pertama dan mengecualikan kedua berkas dari precache. Berkas yang absen tidak memicu permintaan jaringan.
+## PWA dan distribusi
 
-`src/lib/saw.ts` menghitung jarak lokal, skor tol, normalisasi bobot, skor gabungan dan klasifikasi. `src/AccessIndex.tsx` memakai laporan transit yang sama untuk pin A dan B dan membagikan satu bobot antar-pin. Fokus gerbang bersifat sementara. Aksi Hanya ini menyembunyikan rel tanpa menghapus filter analisis, mematikan bus, hotspot dan rencana, lalu mengaktifkan kedua lapisan jalan. Pemilih peta dasar berada di luar area gulir daftar lapisan.
+`vite.config.ts` memakai vite-plugin-pwa dengan `autoUpdate`. Workbox membersihkan precache lama saat aktivasi. Penyimpanan respons HTTP terpisah dari IndexedDB Favorit.
+
+| Sumber | Strategi | Perilaku saat offline |
+| --- | --- | --- |
+| HTML, JS, CSS, font, PNG, GeoJSON rel aktif dan rencana | Precache saat instalasi | Aplikasi dan analisis rel dapat dibuka setelah instalasi berhasil. |
+| Pasangan rute dan halte bus | NetworkFirst di `transitscope-bus` | Tiap kategori memerlukan kedua berkas yang pernah dimuat. |
+| Gerbang dan arteri | NetworkFirst di `transitscope-roads` | Hanya berkas yang sudah dimuat dan masih tersimpan dapat digunakan. |
+| Tile CARTO dan OSM | CacheFirst di `transitscope-tiles`, maksimal 600 entri selama 14 hari | Detail jalan dapat kosong di lokasi atau zoom yang belum tersimpan. |
+
+Ketiga cache runtime menyimpan respons HTTP 200. Bus, tol dan arteri dikecualikan dari precache. Pencarian alamat eksternal membutuhkan jaringan untuk kueri baru. Vite menghasilkan `dist/` untuk root `/`. `vercel.json` menangani rute SPA dan mencegah penggunaan salinan HTTP lama untuk `sw.js`.
+
+## Verifikasi
+
+Jalankan `node scripts/validate-geojson.mjs` untuk jaringan rel dan berkas jalan opsional, `npm test` untuk tes Node termasuk konverter GTFS, lalu `npm run build` untuk TypeScript dan produksi PWA. Uji browser bus dan hotspot tersedia di `tests/bus_ui.py` dan `tests/hotspot_ui.py`. Untuk Tol dan Gabungan, periksa satu dan dua pin, gerbang yang sama, pergantian tab, kondisi berkas absen dan lebar layar kecil.

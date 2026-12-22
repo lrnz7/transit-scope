@@ -1,68 +1,21 @@
 # Riwayat TransitScope
 
-## Fase 7 · Belum dirilis
+## [Unreleased] / Fase 7
 
-* Panel skor menambahkan Tol dan SAW, tiga preset bobot, slider dan klasifikasi untuk satu atau dua pin.
-* Panel lapisan mengelompokkan jaringan dan menyediakan aksi Hanya ini untuk Jalan & Tol. Peta dasar tetap terlihat saat daftar bergulir.
-* Gerbang tol dan jalan arteri memakai data opsional yang divalidasi saat tersedia. Rute Non-BRT terpilih tetap tersorot di bawah zoom 13.
-* Versi paket diselaraskan dengan tag v4.3.0.
+* Panel skor menyediakan tab Transit, Tol dan Gabungan untuk satu pin maupun perbandingan A/B. Tab Gabungan menampilkan ringkasan akses, dua batang skor, tiga preset dan pengaturan bobot manual. Tombol bantuan menjelaskan metode SAW.
+* Tab Tol menampilkan nama gerbang terdekat dan jaraknya. Tab Tol dan Gabungan menghubungkan setiap pin ke gerbangnya dengan garis putus-putus dan cincin penanda.
+* Gerbang tol dan jalan arteri memakai [GeoJSON opsional](docs/TOLL_AND_ARTERIAL.md). Aplikasi memeriksa ketersediaan berkas sebelum meminta data. Validator memeriksa geometri dan properti saat berkas tersedia.
+* Lapisan peta mengelompokkan angkutan umum, jalan dan tol, serta rencana 2045. Pemilih peta dasar tetap terlihat saat daftar bergulir. Aksi Hanya ini menampilkan kelompok Jalan & Tol. Rute Non-BRT terpilih tetap tersorot di bawah zoom 13.
+* CARTO dan OSM mempertahankan empat baris dan kolom tile di luar tampilan untuk mengurangi kedipan saat zoom. Hak cipta aplikasi kini tampil di kiri bawah peta.
+* Metodologi dan petunjuk Favorit menjelaskan penyimpanan lokal di IndexedDB. Versi paket mengikuti tag v4.3.0 sampai rilis berikutnya.
 
-## Fase 6 · v4.3.0
+## v4.3.0 · Fase 5 dan 6
 
-* Pergantian CARTO dan OSM mempertahankan kelas Leaflet saat hotspot aktif. Hotspot Akses kini memakai gradasi radial pada canvas dan menghitung skor di posisi kursor.
-* Di desktop tanpa layar sentuh, kursor di tepi peta menggeser tampilan. Panel dan dialog menghentikan pergeseran.
-* BRT memiliki submenu Rute Non-BRT. Konverter GTFS mengekspor pasangan berkas tambahan untuk rute ini. Rencana 2045 di akhir daftar mencantumkan JUTPI-3 dan menjelaskan bahwa rencana tidak memengaruhi skor.
-
-### Implementasi awal Fase 6
-
-* Hotspot Akses (Hexbin) menampilkan skor rel dan stasiun terdekat secara offline. Saat lapisan aktif, warna OSM lebih lembut dan CARTO tetap seperti biasa.
-* Tooltip rute dan halte bus membungkus teks per kata. Setiap rute mendapat baris sendiri.
-* Panel dan kontrol mengikuti [panduan desain](DESIGN.md) untuk area sentuh, ruang aman layar, kontras dan umpan balik saat ditekan.
-
-## 5.0.0-alpha / Unreleased · Fase 5
-
-* [Impor GTFS](docs/GTFS.md) memisahkan BRT 1–14 dan Transjabodetabek B/D/S/T/P, mengecualikan JAK dan membulatkan koordinat ke lima desimal.
-* Kedua lapisan dimuat saat diaktifkan. Halte muncul mulai zoom 13 dan 15. Sorotan rute dan tooltip memudahkan pemilihan tanpa memindahkan pin. Skor tetap memakai jaringan rel.
-
-
-
-\## \[4.3.0] - 2026-12-22
-
-
-
-\### Added
-
-\- \*\*GTFS Bus Network Integration (Phase 5):\*\* Pipeline `scripts/gtfs\_to\_geojson.py` mode `--split-categories` untuk ekspor rute \& halte BRT (Koridor 1–14), Transjabodetabek (B/D/S/T/P), dan Non-BRT/Feeder (pembulatan koordinat 5 desimal).
-
-\- \*\*Submenu Rute Non-BRT:\*\* Nested submenu di bawah toggle BRT (default OFF, lazy-load) dengan ambang tampil mulai zoom `>= 13` dan hitbox klik/hover `14 px`.
-
-\- \*\*Desktop Edge Auto-Pan:\*\* Auto-pan halus (`requestAnimationFrame` + `map.panBy`) saat kursor berada di tepi viewport (`<= 32 px`) pada perangkat desktop, dikecualikan saat berada di atas panel UI.
-
-
-
-\### Changed
-
-\- \*\*Hotspot Akses (Phase 6):\*\* Mengganti 10.176 hexbin persegi panjang dengan radial canvas lembut berwarna Royal Blue (`#334EAC`) — waktu aktivasi turun ke \~22–32 ms dan menghilangkan kotak kosong di luar jangkauan stasiun.
-
-\- \*\*Reorganisasi Panel `Lapisan peta`:\*\* Layer visi dipindahkan ke paling bawah dengan label \*\*`Rencana jaringan perkeretaapian Jabodetabek 2045`\*\* dan keterangan sumber JUTPI-3.
-
-\- \*\*Apple HIG Polish:\*\* Penyesuaian spasi dan hierarki visual ringan tanpa mengubah logika skor di `scoring.ts`.
-
-
-
-\### Fixed
-
-\- \*\*Basemap Disappearance Bug:\*\* Mengganti basemap `CARTO ↔ OSM` saat Hotspot aktif tidak lagi menghilangkan tile layer secara permanen.
-
-
-
-\### Removed
-
-\- `hotspot.worker.ts` (tidak lagi diperlukan setelah beralih ke render radial canvas).
-
-
-
-
+* [Konverter GTFS](docs/GTFS.md) memisahkan BRT 1–14, Transjabodetabek B/D/S/T/P dan Non-BRT, mengecualikan JAK dan membulatkan koordinat ke lima desimal. Peta memuat setiap kategori saat diaktifkan. Halte muncul mulai zoom 13 atau 15 sesuai kategori.
+* Submenu Non-BRT mengikuti sakelar BRT. Area klik selebar 14 piksel, sorotan rute dan keterangan per baris memudahkan pemeriksaan perjalanan tanpa memindahkan pin.
+* Hotspot Akses memakai gradasi radial pada canvas untuk menggantikan hexbin dan worker. Pengguna dapat melihat skor di posisi kursor. Pergantian CARTO dan OSM mempertahankan tampilan tile saat hotspot aktif.
+* Pada desktop tanpa layar sentuh, peta bergeser saat kursor mendekati tepi. Panel dan dialog menghentikan gerakan.
+* Panel dan kontrol mengikuti [panduan desain](DESIGN.md) untuk area sentuh, ruang aman, kontras dan umpan balik. Rencana 2045 berada di akhir daftar dengan sumber JUTPI-3 dan penjelasan pengaruhnya terhadap skor.
 
 ## v4.2.1 · Zoom dan ikon moda
 

@@ -674,24 +674,61 @@ article p {
   display: none;
 }
 .credit {
-  right: 0;
+  left: env(safe-area-inset-left);
+  right: env(safe-area-inset-right);
+  pointer-events: none;
   bottom: var(--sheet);
   max-width: 100%;
   justify-content: end;
   flex-wrap: wrap;
-  padding: 2px 6px;
   font-size: 10.5px;
-  background: #fffffff2;
   color: #34445a;
   display: flex;
   align-items: center;
   gap: 4px;
 }
+.credit > * {
+  padding-inline: 4px;
+  background: #fffffff2;
+}
+.map-author {
+  display: flex;
+  align-items: center;
+  margin-right: auto;
+  gap: 8px;
+  white-space: nowrap;
+  line-height: 20px;
+}
 .credit a {
+  pointer-events: auto;
   position: relative;
   text-decoration: underline;
   text-underline-offset: 2px;
   min-width: 44px;
+}
+@media (width < 365px) {
+  .credit {
+    font-size: 10px;
+    padding-inline: 4px;
+    background: #fffffff2;
+  }
+  .credit > * {
+    padding-inline: 0;
+  }
+}
+@media (width < 460px) {
+  .scale-bar {
+    display: none;
+  }
+  .map-author {
+    gap: 0;
+  }
+}
+@media (width >= 760px) {
+  .credit {
+    bottom: env(safe-area-inset-bottom);
+    padding-inline: var(--edge);
+  }
 }
 .credit a::before {
   content: '';
@@ -717,10 +754,7 @@ article p {
 .map.leaflet-dragging {
   cursor: grabbing;
 }
-.map .leaflet-control-scale {
-  margin: 0 0 calc(var(--sheet) + 22px) 14px;
-}
-.map .leaflet-control-scale-line {
+.scale-bar .leaflet-control-scale-line {
   background: #fff9;
   text-align: center;
   border-color: #536070;
@@ -945,9 +979,7 @@ article p {
   .map-tools button:first-child.surface {
     display: none;
   }
-  .map .leaflet-control-scale {
-    display: none;
-  }
+
   main:not(.expanded) .sheet-body {
     overflow: hidden;
   }
@@ -996,6 +1028,11 @@ article p {
   .credit {
     bottom: var(--sheet);
   }
+  .credit :is([role='alert'], [role='status']) {
+    position: absolute;
+    bottom: 100%;
+    left: 4px;
+  }
 }
 @media (width < 760px) and (height < 565px) {
   :root {
@@ -1032,7 +1069,7 @@ article p {
     width: 320px;
     display: flex;
     flex-direction: column;
-    max-height: calc(100dvh - 2 * var(--edge));
+    max-height: calc(100dvh - var(--edge) - 28px - env(safe-area-inset-bottom));
     border-radius: 16px;
   }
   header {
@@ -1094,9 +1131,7 @@ article p {
   .hint svg {
     color: var(--blue);
   }
-  .map .leaflet-control-scale {
-    margin: 0 0 12px 360px;
-  }
+
   .pin-info {
     margin-top: 6px;
   }
@@ -1126,9 +1161,7 @@ article p {
   .hint {
     left: calc(50% + 155px);
   }
-  .map .leaflet-control-scale {
-    margin: 0 0 14px 392px;
-  }
+
 }
 @media (width >= 760px) and (width < 900px) {
   .hint {

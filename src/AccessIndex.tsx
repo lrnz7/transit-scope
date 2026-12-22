@@ -1,15 +1,16 @@
-import { useMemo, useState } from 'react'
-import { nearestGate, presets, saw, weights, type Gate } from './lib/saw'
+import { useState } from 'react'
+import { presets, saw, weights, type NearestGates } from './lib/saw'
 import type { Reports, Slot } from './lib/scoring'
 import { metersText } from './MapView'
 
-export type IndexTab = 'Transit' | 'Tol' | 'SAW'
+export type IndexTab = 'Transit' | 'Tol' | 'Gabungan'
 
 type Props = {
   percent: number
   setPercent: (percent: number) => void
-  tab: 'Tol' | 'SAW'
-  gates?: Gate[] | null
+  tab: 'Tol' | 'Gabungan'
+  nearest: NearestGates
+  gateStatus: 'loading' | 'ready' | 'missing'
   reports: Reports
   comparing: boolean
   active: Slot
@@ -19,11 +20,54 @@ type Props = {
   toggleFocus: () => void
 }
 
+const descriptions = {
+  'Transit-Oriented': 'Akses rel unggul.',
+  'Akses Seimbang': 'Rel dan tol seimbang.',
+  'Bergantung Mobil': 'Akses tol unggul.',
+  Terisolasi: 'Akses keduanya minim.',
+}
+
+function ScoreBar({ label, value }: { label: string; value: number | null }) {
+  return (
+    <label className="score-bar">
+      {label}
+      <span>{value ?? '—'}</span>
+      {value !== null && <progress max={100} value={value} />}
+    </label>
+  )
+}
+
+function PriorityHelp() {
+  return (
+    <div className="priority">
+      <h3>Prioritas perhitungan</h3>
+      <button popoverTarget="priority-help" aria-label="Tentang prioritas perhitungan">
+        <span aria-hidden>?</span>
+      </button>
+      <span className="weight-order">Transit / Tol</span>
+      <div id="priority-help" popover="auto">
+        <b>Metode SAW</b>
+        <p>
+          Skor gabungan menjumlahkan skor Transit dan Tol setelah masing-masing dikalikan bobotnya.
+        </p>
+        <p>
+          <b>Pro-Transit</b> memberi bobot 70% pada rel. <b>Seimbang</b> memberi masing-masing 50%.{' '}
+          <b>Fokus Akses Tol</b> memberi bobot 70% pada tol.
+        </p>
+        <button popoverTarget="priority-help" popoverTargetAction="hide">
+          Tutup
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function AccessIndex({
   percent,
   setPercent,
   tab,
-  gates,
+  nearest,
+  gateStatus,
   reports,
   comparing,
   active,
@@ -34,23 +78,16 @@ export function AccessIndex({
 }: Props) {
   const [manual, setManual] = useState(false)
   const w = weights(percent)
-  const nearest = useMemo(
-    () => ({
-      A: reports.A && nearestGate(reports.A.point, gates),
-      B: reports.B && nearestGate(reports.B.point, gates),
-    }),
-    [reports, gates],
-  )
   const slots: Slot[] = comparing ? ['A', 'B'] : ['A']
-  const combined = tab === 'SAW'
+  const combined = tab === 'Gabungan'
   return (
     <section
       className="access-index"
       aria-label={combined ? 'Simple Additive Weighting' : 'Akses gerbang tol'}
     >
-      {!gates && (
+      {gateStatus !== 'ready' && (
         <p role="status">
-          {gates === null ? 'Data gerbang tol belum tersedia.' : 'Memuat gerbang tol…'}
+          {gateStatus === 'missing' ? 'Data gerbang tol belum tersedia.' : 'Memuat gerbang tol…'}
         </p>
       )}
       {combined && !transitEnabled && <p>Aktifkan moda rel untuk menghitung SAW.</p>}
@@ -73,20 +110,22 @@ export function AccessIndex({
                 <p>Pilih titik di peta.</p>
               ) : (
                 <>
-                  <strong>{score == null ? '—' : score + '/100'}</strong>
+                  <div className="index-score">
+                    <strong>{score == null ? '—' : score + '/100'}</strong>
+                    {!combined && gate && <span>· {metersText(gate.meters)}</span>}
+                  </div>
                   {combined ? (
                     <>
-                      <b>{result?.label}</b>
-                      <p>
-                        Transit {transit ?? '—'} · Tol {gate?.score ?? '—'}
-                      </p>
+                      {result && (
+                        <p className="access-summary" title={result.label}>
+                          {descriptions[result.label]}
+                        </p>
+                      )}
+                      <ScoreBar label="Transit" value={transit} />
+                      <ScoreBar label="Tol" value={gate?.score ?? null} />
                     </>
                   ) : (
-                    gate && (
-                      <p>
-                        {gate.name} · {metersText(gate.meters)}
-                      </p>
-                    )
+                    gate && <p>{gate.name}</p>
                   )}
                 </>
               )}
@@ -96,7 +135,7 @@ export function AccessIndex({
       </div>
       {combined ? (
         <>
-          <h3>Bobot Transit / Tol</h3>
+          <PriorityHelp />
           {presets.map((p) => (
             <button
               key={p.name}
@@ -129,7 +168,7 @@ export function AccessIndex({
           )}
         </>
       ) : (
-        gates && (
+        gateStatus === 'ready' && (
           <button aria-pressed={focus} onClick={toggleFocus}>
             {focus ? 'Pulihkan lapisan peta' : 'Fokus gerbang tol'}
           </button>

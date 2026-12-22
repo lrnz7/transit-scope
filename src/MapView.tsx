@@ -6,6 +6,7 @@ import type { Position } from 'geojson'
 import { attachBase, type Base } from './lib/basemap'
 import { mapBounds } from './lib/geocoding'
 import { BusLayer, type BusCategory } from './BusLayer'
+import type { NearestGates } from './lib/saw'
 import { RoadLayer, type RoadLayers } from './Roads'
 import { LocateButton } from './LocateButton'
 import { Hotspot } from './Hotspot'
@@ -81,6 +82,7 @@ function focusPins(map: L.Map, reports: Reports) {
 }
 
 interface Props extends RoadLayers {
+  nearest: NearestGates
   hotspot: boolean
   bus: BusCategory[]
   planned: boolean
@@ -101,6 +103,7 @@ export function MapView(props: Props) {
   const lastNavigation = useRef<Props['navigation']>(null)
   const initialized = useRef(false)
   const element = useRef<HTMLDivElement>(null)
+  const scale = useRef<HTMLSpanElement>(null)
   const resetBus = useRef<(() => void) | null>(null)
   const [map, setMap] = useState<L.Map>()
   const [plannedError, setPlannedError] = useState(false)
@@ -133,7 +136,8 @@ export function MapView(props: Props) {
         pending = window.setTimeout(updateMarkers, 80)
       else updateMarkers()
     })
-    L.control.scale({ imperial: false, maxWidth: 100 }).addTo(view)
+    const bar = L.control.scale({ imperial: false, maxWidth: 100 }).addTo(view)
+    scale.current?.append(bar.getContainer()!)
     setMap(view)
     return () => {
       clearTimeout(pending)
@@ -296,6 +300,25 @@ export function MapView(props: Props) {
       group.remove()
     }
   }, [map, network, reports, active, modes, detailed])
+  useEffect(() => {
+    if (!map || (!props.nearest.A && !props.nearest.B)) return
+    const group = L.layerGroup().addTo(map)
+    const targets = new Set<Position>()
+    for (const slot of ['A', 'B'] as const) {
+      const gate = props.nearest[slot]
+      const pin = reports[slot]
+      if (!gate || !pin) continue
+      const end = ll(gate.coordinates)
+      const style = { color: '#334EAC', interactive: false, weight: 1.5 }
+      L.polyline([ll(pin.point), end], { ...style, dashArray: '4 5' }).addTo(group)
+      if (targets.has(gate.coordinates)) continue
+      targets.add(gate.coordinates)
+      L.circleMarker(end, { ...style, radius: 10, opacity: 0.7, fillOpacity: 0.12 }).addTo(group)
+    }
+    return () => {
+      group.remove()
+    }
+  }, [map, props.nearest, reports])
   const overview = () => {
     if (!map) return
     const points = network.stations.filter((s) => s.properties.modes.some((m) => modes.includes(m)))
@@ -330,6 +353,10 @@ export function MapView(props: Props) {
       )}
       {map && createPortal(<Markers {...props} map={map} />, map.getPane('markerPane')!)}
       <div className="credit">
+        <span className="map-author">
+          <span className="scale-bar" ref={scale} />
+          © Lorenzo Calvin (2026)
+        </span>
         {map && <Hotspot map={map} network={network} enabled={props.hotspot} />}
         {props.planned && plannedError && <span role="alert">Rencana 2045 gagal dimuat</span>}
         {missingTiles && <span role="status">Peta jalan tidak tersedia</span>}
@@ -386,6 +413,7 @@ function Markers({
   reports,
   active,
   network,
+  nearest,
   selected,
   modes,
   inspect,
@@ -442,6 +470,11 @@ function Markers({
         Number(b.station.properties.is_hub) - Number(a.station.properties.is_hub),
     )
   const boxes = stops.map(({ pt }) => L.bounds(pt.subtract([8, 8]), pt.add([8, 8])))
+  for (const gate of Object.values(nearest)) {
+    if (!gate) continue
+    const pt = pos(gate.coordinates)
+    boxes.push(L.bounds(pt.subtract([12, 12]), pt.add([12, 12])))
+  }
   const toLayer = (x: number, y: number) => map.containerPointToLayerPoint([x, y])
   const { x: w, y: h } = map.getSize()
   const frame = mobile()

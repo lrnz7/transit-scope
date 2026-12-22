@@ -31,9 +31,16 @@ export function nearestGate([lon, lat]: Position, gates?: Gate[] | null) {
     }
   }
   return closest
-    ? { name: closest.properties.name, meters: Math.round(meters), score: tollScore(meters) }
+    ? {
+        name: closest.properties.name,
+        coordinates: closest.geometry.coordinates,
+        meters: Math.round(meters),
+        score: tollScore(meters),
+      }
     : null
 }
+
+export type NearestGates = Record<'A' | 'B', ReturnType<typeof nearestGate>>
 
 export function classify(transit: number, toll: number) {
   if (Math.max(transit, toll) < 40) return 'Terisolasi'
@@ -48,5 +55,5 @@ export function saw(transit: number | null, toll: number | null, percent: number
   return {
     score: Math.round((transit * w.transit + toll * w.toll) / 100),
     label: classify(transit, toll),
-  }
+  } as const
 }
