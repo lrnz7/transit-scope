@@ -8,6 +8,7 @@ import { mapBounds } from './lib/geocoding'
 import { BusLayer, type BusCategory } from './BusLayer'
 import { LocateButton } from './LocateButton'
 import { Hotspot } from './Hotspot'
+import { edgePan } from './lib/edgePan'
 import type { Network, Station } from './lib/network'
 import { loadPlanned } from './lib/planned'
 import { colorFor } from './lib/railColors'
@@ -123,10 +124,18 @@ export function MapView(props: Props) {
     })
     focusPoint(view, initialPoint, homeZoom(), false)
     trackMarkers(view)
-    view.on('moveend', () => refresh((n) => n + 1))
+    let pending = 0
+    const updateMarkers = () => refresh((n) => n + 1)
+    view.on('moveend', () => {
+      clearTimeout(pending)
+      if (view.getContainer().hasAttribute('data-edge-pan'))
+        pending = window.setTimeout(updateMarkers, 80)
+      else updateMarkers()
+    })
     L.control.scale({ imperial: false, maxWidth: 100 }).addTo(view)
     setMap(view)
     return () => {
+      clearTimeout(pending)
       view.remove()
     }
   }, [])
@@ -186,9 +195,12 @@ export function MapView(props: Props) {
       group.remove()
     }
   }, [map, props.planned])
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (map) return attachBase(map, base, setMissingTiles)
   }, [map, base])
+  useEffect(() => {
+    if (map) return edgePan(map)
+  }, [map])
   useEffect(() => {
     if (!map) return
     const drop = (e: L.LeafletMouseEvent) => {
@@ -297,7 +309,8 @@ export function MapView(props: Props) {
     <>
       <div
         ref={element}
-        className={props.hotspot && base === 'osm' ? 'map mute-osm' : 'map'}
+        className="map"
+        data-hotspot={props.hotspot}
         aria-label={
           'Peta jaringan rel. Gunakan panah, lalu Enter untuk menaruh Pin ' +
           active +

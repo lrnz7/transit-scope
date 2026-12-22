@@ -2,6 +2,12 @@
 
 ## Fase 6 · Belum dirilis
 
+- Pergantian CARTO dan OSM mempertahankan kelas Leaflet saat hotspot aktif. Hotspot Akses kini memakai gradasi radial pada canvas dan menghitung skor di posisi kursor.
+- Di desktop tanpa layar sentuh, kursor di tepi peta menggeser tampilan. Panel dan dialog menghentikan pergeseran.
+- BRT memiliki submenu Rute Non-BRT. Konverter GTFS mengekspor pasangan berkas tambahan untuk rute ini. Rencana 2045 di akhir daftar mencantumkan JUTPI-3 dan menjelaskan bahwa rencana tidak memengaruhi skor.
+
+### Implementasi awal Fase 6
+
 - Hotspot Akses (Hexbin) menampilkan skor rel dan stasiun terdekat secara offline. Saat lapisan aktif, warna OSM lebih lembut dan CARTO tetap seperti biasa.
 - Tooltip rute dan halte bus membungkus teks per kata. Setiap rute mendapat baris sendiri.
 - Panel dan kontrol mengikuti [panduan desain](DESIGN.md) untuk area sentuh, ruang aman layar, kontras dan umpan balik saat ditekan.

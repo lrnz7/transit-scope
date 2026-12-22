@@ -36,7 +36,8 @@ export const busCategories = [
     weight: 3,
   },
 ] as const
-type Category = (typeof busCategories)[number]
+const feeder = { key: 'nonbrt', color: '#64748b', minZoom: 15, weight: 2 } as const
+type Category = (typeof busCategories)[number] | typeof feeder
 export type BusCategory = Category['key']
 type Feed = {
   category: Category
@@ -83,11 +84,19 @@ type Props = {
 export function BusLayer({ map, enabled, reset }: Props) {
   const brt = useFeed(busCategories[0], enabled.includes('brt'))
   const transjabo = useFeed(busCategories[1], enabled.includes('transjabo'))
+  const nonbrt = useFeed(feeder, enabled.includes('brt') && enabled.includes('nonbrt'))
+  const [showFeeder, setShowFeeder] = useState(map.getZoom() >= 13)
+  useEffect(() => {
+    const update = () => setShowFeeder(map.getZoom() >= 13)
+    map.on('zoomend', update)
+    return () => { map.off('zoomend', update) }
+  }, [map])
+  const visibleFeeder = showFeeder ? nonbrt : undefined
   const [selection, select] = useState<Selection>()
   const [content] = useState(() => document.createElement('div'))
 
   useEffect(() => {
-    const feeds = [brt, transjabo].filter((feed): feed is Feed => !!feed)
+    const feeds = [brt, transjabo, visibleFeeder].filter((feed): feed is Feed => !!feed)
     const paths = L.layerGroup().addTo(map)
     const markers = L.layerGroup().addTo(map)
     const index = new Map<string, Route>()
@@ -100,7 +109,11 @@ export function BusLayer({ map, enabled, reset }: Props) {
         const match = routes.some((r) => ids.has(r.route_id))
         const opacity = match ? 1 : ids.size ? 0.15 : 0.45
         if (line.options.opacity !== opacity) {
-          line.setStyle({ opacity, weight: match ? weight + 3 : weight })
+          line.setStyle({
+            opacity,
+            weight: match ? weight + 3 : weight,
+            ...(line.options.className === 'nonbrt' && { color: match ? '#006aff' : feeder.color }),
+          })
         }
       }
     }
@@ -143,7 +156,11 @@ export function BusLayer({ map, enabled, reset }: Props) {
         const routes = [properties, ...(properties.other_routes ?? [])]
         for (const route of routes) index.set(route.route_id, route)
         const coords = L.GeoJSON.coordsToLatLngs(geometry.coordinates)
-        const options = { color: color(properties), bubblingMouseEvents: false }
+        const options = {
+          className: category.key,
+          color: category.key === 'nonbrt' ? feeder.color : color(properties),
+          bubblingMouseEvents: false,
+        }
         const hitbox = L.polyline(coords, { ...options, weight: 14, opacity: 0 }).addTo(paths)
         const line = L.polyline(coords, {
           ...options,
@@ -201,7 +218,7 @@ export function BusLayer({ map, enabled, reset }: Props) {
       reset.current = null
       select(undefined)
     }
-  }, [map, brt, transjabo, reset])
+  }, [map, brt, transjabo, visibleFeeder, reset])
 
   useLayoutEffect(() => {
     if (!selection) return
@@ -224,7 +241,7 @@ export function BusLayer({ map, enabled, reset }: Props) {
     }
   }, [map, selection, content, reset])
 
-  if (!selection && (brt === null || transjabo === null))
+  if (!selection && (brt === null || transjabo === null || nonbrt === null))
     return (
       <div className="credit" role="alert">
         Data bus gagal dimuat.

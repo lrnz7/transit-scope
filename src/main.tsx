@@ -307,8 +307,8 @@ function Filters({
             ))}
           </div>
           <button role="switch" aria-checked={hotspot} onClick={toggleHotspot}>
-            <span className="hex-sample" aria-hidden />
-            Hotspot Akses (Hexbin)
+            <span className="hotspot-sample" aria-hidden />
+            Hotspot Akses
             <span className="switch" aria-hidden><i /></span>
           </button>
           {network.modes.map((mode) => {
@@ -332,31 +332,49 @@ function Filters({
               </button>
             )
           })}
-          <button role="switch" aria-checked={planned} onClick={togglePlanned}>
-            <span className="planned-sample" aria-hidden />
-            Rencana 2045 (JUTPI-3)
-            <span className="switch" aria-hidden>
-              <i />
-            </span>
-          </button>
           {busCategories.map(({ key, label, color }) => (
-            <button
-              key={key}
-              role="switch"
-              aria-checked={bus.includes(key)}
-              disabled={!import.meta.env.BUS_CATEGORIES.includes(key)}
-              onClick={() => toggleBus(key)}
-            >
-              <ModeIcon line={{ id: 'bus', mode: 'bus', color }} />
-              {label}
-              <span className="switch" aria-hidden>
-                <i />
-              </span>
-            </button>
+            <div key={key}>
+              <button
+                role="switch"
+                aria-checked={bus.includes(key)}
+                disabled={!import.meta.env.BUS_CATEGORIES.includes(key)}
+                onClick={() => toggleBus(key)}
+              >
+                <ModeIcon line={{ id: 'bus', mode: 'bus', color }} />
+                {label}
+                <span className="switch" aria-hidden>
+                  <i />
+                </span>
+              </button>
+              {key === 'brt' && bus.includes('brt') && (
+                <div className="feeder">
+                  <button
+                    role="switch"
+                    aria-checked={bus.includes('nonbrt')}
+                    disabled={!import.meta.env.BUS_CATEGORIES.includes('nonbrt')}
+                    onClick={() => toggleBus('nonbrt')}
+                  >
+                    Rute Non-BRT
+                    <span className="switch" aria-hidden><i /></span>
+                  </button>
+                  {!import.meta.env.BUS_CATEGORIES.includes('nonbrt') && (
+                    <p className="bus-note">Data Non-BRT belum tersedia.</p>
+                  )}
+                </div>
+              )}
+            </div>
           ))}
-          {import.meta.env.BUS_CATEGORIES.length < busCategories.length && (
+          {busCategories.some(({ key }) => !import.meta.env.BUS_CATEGORIES.includes(key)) && (
             <p className="bus-note">GTFS belum diimpor untuk kategori yang dinonaktifkan.</p>
           )}
+          <button className="planned-toggle" role="switch" aria-checked={planned} onClick={togglePlanned}>
+            <span className="planned-sample" aria-hidden />
+            <span>
+              Rencana jaringan perkeretaapian Jabodetabek 2045
+              <small>Berdasarkan visi JUTPI-3 · tidak memengaruhi skor akses</small>
+            </span>
+            <span className="switch" aria-hidden><i /></span>
+          </button>
         </div>
       )}
     </section>
@@ -765,7 +783,9 @@ function App({ network }: { network: Network }) {
         toggleHotspot={() => setHotspot((on) => !on)}
         bus={bus}
         toggleBus={(key) =>
-          setBus((keys) => keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key])
+          setBus((keys) => keys.includes(key)
+            ? keys.filter((k) => k !== key && !(key === 'brt' && k === 'nonbrt'))
+            : [...keys, key])
         }
         base={base}
         setBase={setBase}

@@ -1,36 +1,29 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { buildGrid, cellAt, opacity } from '../src/lib/hotspot.ts'
-import { analyze } from '../src/lib/scoring.ts'
+import { paintStation, radiusMeters } from '../src/lib/hotspot.ts'
+import { distanceScore } from '../src/lib/scoring.ts'
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
 
-test('skor dan jarak hexbin sesuai analisis di pusat segienam', () => {
-  const stations = JSON.parse(read('../public/data/stations.geojson')).features
-  const modes = [...new Set(stations.flatMap(s => s.properties.modes))]
-  const grid = buildGrid({ stations, modes }, [106.79, -6.23, 106.85, -6.18])
-  assert.ok(grid.length > 1)
-  for (const { geometry, bbox: [w, s, e, n], score, name, meters } of grid) {
-    const ring = geometry.coordinates[0]
-    assert.equal(ring.length, 7)
-    assert.deepEqual(ring[0], ring[6])
-    const center = [(w + e) / 2, (s + n) / 2]
-    assert.equal(cellAt(grid, center).geometry, geometry)
-    assert.equal(cellAt([{ geometry, bbox: [w, s, e, n] }], [w, n]), undefined)
-    const report = analyze(center, stations, modes)
-    assert.equal(score, report.score)
-    assert.equal(meters, report.nearest[0].meters)
-    assert.equal(name, report.nearest[0].station.properties.name)
-  }
+test('hotspot berhenti sebelum zona skor nol', () => {
+  assert.ok(distanceScore(radiusMeters) > 0)
+  assert.equal(distanceScore(radiusMeters + 1), 0)
+  paintStation({}, 1, 1, 10, 0)
 })
 
-test('opasitas meningkat seiring skor', () => {
-  assert.ok(opacity(0) >= 0.06 && opacity(0) <= 0.12)
-  assert.ok(opacity(50) >= 0.25 && opacity(50) <= 0.35)
-  assert.ok(opacity(80) >= 0.55)
-  assert.ok(opacity(100) >= 0.55 && opacity(100) <= 0.65)
-  for (let score = 1; score <= 100; score++) assert.ok(opacity(score) > opacity(score - 1))
+test('canvas memakai gradasi radial konsentris dengan tepi transparan', () => {
+  const stops = []
+  const ctx = {
+    createRadialGradient(...args) {
+      assert.deepEqual(args, [50, 60, 0, 50, 60, 20])
+      return { addColorStop: (...stop) => stops.push(stop) }
+    },
+    fillRect(...args) { assert.deepEqual(args, [30, 40, 40, 40]) },
+  }
+  paintStation(ctx, 50, 60, 20, 100)
+  assert.deepEqual(stops[0], [0, 'rgb(51 78 172 / 0.5)'])
+  assert.deepEqual(stops.at(-1), [1, '#334EAC00'])
 })
 
 test('tooltip bus membungkus kata secara horizontal', () => {

@@ -133,6 +133,7 @@ test('Split memisahkan halte bersama, melewati JAK dan membulatkan garis serta t
   assert.equal(result.status, 0, result.stderr)
   for (const [key, id, stops] of [
     ['brt', 'test-a', ['a', 'b']],
+    ['nonbrt', 'branch', ['b']],
     ['transjabo', 'test-b', ['b', 'c']],
   ]) {
     const lines = read(key + '-routes')
@@ -148,6 +149,7 @@ test('Split memisahkan halte bersama, melewati JAK dan membulatkan garis serta t
   }
   const xy = [106.81, -6.21001]
   assert.deepEqual(read('brt-routes')[0].geometry.coordinates[0], xy)
+  assert.deepEqual(read('nonbrt-routes')[0].geometry.coordinates[0], xy)
   assert.deepEqual(read('brt-stops')[0].geometry.coordinates, xy)
   assert.equal(run(input, '--routes', 'JAK10,JAK20').status, 2)
   assert.equal(run(input, '--split-categories', '--routes', 'D11').status, 0)
@@ -182,5 +184,6 @@ test('Split mencakup koridor 14 dan semua awalan Transjabodetabek', (t) => {
       .sort()
   }
   assert.deepEqual(ids('brt'), ['14', 'test-a'])
+  assert.deepEqual(ids('nonbrt'), ['15', 'K1'])
   assert.deepEqual(ids('transjabo'), ['B1', 'P1', 'S1', 'T1', 'test-b'])
 })

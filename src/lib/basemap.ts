@@ -23,6 +23,7 @@ export type Base = keyof typeof basemaps
 export function attachBase(map: L.Map, base: Base, unavailable: (failed: boolean) => void) {
   const { url, maxNativeZoom } = basemaps[base]
   const layer = L.tileLayer(url ?? basemaps.osm.url, {
+    className: base === 'osm' ? 'osm-tiles' : 'carto-tiles',
     maxNativeZoom: url ? maxNativeZoom : basemaps.osm.maxNativeZoom,
     minZoom: 8,
     maxZoom: 19,

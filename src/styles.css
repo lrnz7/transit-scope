@@ -533,19 +533,20 @@ article p {
 .bus-tooltip > span > span {
   display: block;
 }
-.hex-sample {
+.hotspot-sample {
   width: 20px;
-  height: 18px;
+  height: 20px;
   margin-inline: 4px;
-  background: var(--blue);
-  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  background: radial-gradient(circle, var(--blue), transparent 72%);
 }
 .leaflet-hotspot-pane {
   z-index: 300;
-  mix-blend-mode: multiply;
   pointer-events: none;
 }
-.mute-osm .leaflet-tile-pane > .leaflet-layer {
+.leaflet-hotspot-pane canvas {
+  mix-blend-mode: multiply;
+}
+.map[data-hotspot='true'] .osm-tiles {
   filter: grayscale(80%) brightness(1.05);
 }
 .bus-note {
@@ -563,7 +564,33 @@ article p {
 .layer-list .switch {
   flex-shrink: 0;
 }
+.feeder {
+  position: relative;
+  margin-left: 36px;
+}
+.feeder::before {
+  content: '';
+  position: absolute;
+  left: -16px;
+  top: -8px;
+  height: 30px;
+  width: 16px;
+  border-left: 1px solid #94a3b8;
+  border-bottom: 1px solid #94a3b8;
+  border-radius: 0 0 0 8px;
+}
+.layer-list .planned-toggle {
+  text-align: left;
+  padding-block: 8px;
+  line-height: 1.35;
+}
+.planned-toggle small {
+  display: block;
+  margin-top: 4px;
+  font-weight: 400;
+}
 .planned-sample {
+  flex-shrink: 0;
   width: 27px;
   border-top: 3px dashed #64748b;
 }

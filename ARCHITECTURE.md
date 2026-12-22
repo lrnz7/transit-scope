@@ -13,16 +13,19 @@ TransitScope adalah aplikasi satu halaman yang menjalankan analisis rel di brows
 
 ## Hotspot akses rel
 
-Sakelar Hotspot Akses (Hexbin) awalnya mati. Saat pertama diaktifkan, `hotspot.worker.ts` menjalankan `buildGrid` di `src/lib/hotspot.ts`. Turf membentuk 10.176 segienam bersisi 600 m dalam batas [106.2, -6.75, 107.25, -6]. Fungsi `analyze` menghitung skor dan jarak di pusat tiap sel memakai semua moda rel aktif dalam data. Filter tampilan, rencana dan bus tidak memengaruhi grid. Laporan pin tetap mengikuti lokasi tepat dan filter moda pengguna.
+Hotspot Akses awalnya mati. `Hotspot.tsx` menggambar gradasi radial di sekitar stasiun yang jangkauannya memotong layar. Canvas memakai seperempat resolusi tiap sumbu dan cadangan 96 px untuk pergeseran kecil. `src/lib/hotspot.ts` melewati skor nol dan membatasi radius pada jarak terakhir dengan `distanceScore` positif.
 
-Workbox menyimpan skrip worker dan data rel untuk penggunaan offline. `Hotspot.tsx` menyimpan hasil di memori selama sesi dan menggambar sel di sekitar layar pada canvas terpisah di bawah jalur. Pane memakai `multiply` dan meneruskan klik ke peta. Saat pointer bergerak, `cellAt` menguji batas lalu poligon. CSS meredam tile OSM hanya selama hotspot aktif. Lihat [panduan tampilan](DESIGN.md).
+Warna menunjukkan perkiraan akses dari skor di stasiun. Saat pengguna mengarahkan kursor, `analyze` menghitung skor di titik itu untuk seluruh moda rel aktif. Pin tetap mengikuti filter pengguna. Canvas meneruskan klik ke peta. React mengubah atribut `data-hotspot` agar kelas bawaan Leaflet tetap utuh. Filter hanya berlaku pada `.osm-tiles` dan efek `multiply` hanya pada canvas hotspot.
+
+Pada desktop tanpa layar sentuh, `edgePan.ts` memakai `requestAnimationFrame` dan `panBy` di tepi 32 px. Gerakan berhenti saat kursor meninggalkan peta, masuk panel, membuka dialog atau mulai menyeret.
 
 ## Lapisan bus opsional
 
-1. [Konverter GTFS](docs/GTFS.md) memisahkan BRT dan Transjabodetabek, melewati JAK, memeriksa batas koordinat lalu membulatkannya ke lima desimal. Tiap kategori menyimpan bentuk dan relasi halte sendiri.
+1. [Konverter GTFS](docs/GTFS.md) memisahkan BRT, Non-BRT dan Transjabodetabek, melewati JAK, memeriksa batas koordinat lalu membulatkannya ke lima desimal. Tiap kategori menyimpan bentuk dan relasi halte sendiri.
 2. Vite mendeteksi setiap pasangan GeoJSON saat mulai. Sakelar awalnya mati dan hanya tersedia jika kedua berkas ada. Workbox mengecualikan bus dari precache. Setelah pengguna mengaktifkan kategori, `useFeed` memuat pasangan itu dan Workbox menyimpan respons dengan strategi NetworkFirst. Mematikan kategori membatalkan permintaan yang masih berlangsung.
 3. `BusLayer` mengelola garis dan area interaksi transparan 14 piksel. Saat zoom melintasi 13 atau 15, grup halte diperbarui dan halte bersama digabung menurut `stop_id`. Sorotan lintas kategori mengikuti `route_id`. Saat kursor keluar, pilihan klik sebelumnya kembali disorot.
 4. Garis, area interaksi dan halte menghentikan propagasi klik. `MapView` memakai klik kosong pertama untuk menghapus pilihan aktif. Data bus tetap di luar `loadNetwork()`, filter moda rel dan `analyze()`.
+5. Rute Non-BRT hanya tersedia saat BRT aktif. Mematikan BRT juga mematikan submenu. Garis Non-BRT muncul mulai zoom 13 dan halte mulai zoom 15.
 
 ## Overlay Rencana 2045
 

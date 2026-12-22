@@ -9,38 +9,58 @@ def check(browser, url):
     page = browser.new_page(viewport={"width": 1366, "height": 768}, reduced_motion="reduce")
     errors, workers = [], []
     page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
     page.on("worker", lambda worker: workers.append(worker.url))
-    page.route("https://**", lambda route: route.fulfill(
+    page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(url) else route.fulfill(
         content_type="image/svg+xml", headers={"access-control-allow-origin": "*"},
-        body='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>'))
+        body='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#dce6da"/></svg>'))
     page.goto(url)
-    switch = page.get_by_role("switch", name="Hotspot Akses (Hexbin)")
+    switch = page.get_by_role("switch", name="Hotspot Akses", exact=True)
     osm = page.get_by_role("button", name="OSM (Standar)")
     carto = page.get_by_role("button", name="Bersih (CARTO)")
     tile = page.locator(".leaflet-tile-pane > .leaflet-layer")
     canvas = page.locator(".leaflet-hotspot-pane canvas")
 
     def filtered():
+        page.wait_for_function("""() => {
+          const layers = document.querySelectorAll('.map.leaflet-container .leaflet-tile-pane > .leaflet-layer')
+          return layers.length === 1 && [...layers[0].querySelectorAll('img.leaflet-tile-loaded')]
+            .some(img => img.naturalWidth && img.getBoundingClientRect().width > 100)
+        }""", timeout=5000)
         return tile.evaluate("el => getComputedStyle(el).filter")
 
     osm.click()
     assert switch.get_attribute("aria-checked") == "false" and not workers
     assert filtered() == "none"
-    switch.press("Space")
+    duration = switch.evaluate("""button => new Promise(resolve => {
+      const start = performance.now()
+      button.click()
+      function check() {
+        const canvas = document.querySelector('.leaflet-hotspot-pane canvas')
+        if (canvas && canvas.getContext('2d').getImageData(canvas.width/2,canvas.height/2,1,1).data[3])
+          resolve(performance.now()-start)
+        else if (performance.now()-start > 3000) resolve(-1)
+        else requestAnimationFrame(check)
+      }
+      requestAnimationFrame(check)
+    })""")
+    print(f"First radial canvas: {duration:.1f} ms", flush=True)
+    assert 0 < duration < 200
     canvas.wait_for()
     assert filtered() == "grayscale(0.8) brightness(1.05)"
-    assert canvas.evaluate("el => getComputedStyle(el.parentNode).mixBlendMode") == "multiply"
+    assert canvas.evaluate("el => getComputedStyle(el).mixBlendMode") == "multiply"
     assert canvas.evaluate("el => getComputedStyle(el).filter") == "none"
-    carto.click()
-    assert filtered() == "none"
-    osm.click()
-    assert filtered() != "none"
+    for _ in range(3):
+        carto.click()
+        assert filtered() == "none"
+        osm.click()
+        assert filtered() != "none"
     switch.click()
     canvas.wait_for(state="detached")
     assert filtered() == "none"
     switch.click()
     canvas.wait_for()
-    assert len(workers) == 1
+    assert not workers
     page.mouse.move(538, 318)
     tip = page.locator(".hotspot-tooltip")
     assert "Stasiun terdekat" in tip.inner_text()
@@ -71,6 +91,28 @@ def check(browser, url):
     print(route.inner_text(), box, flush=True)
     assert 180 < box["width"] <= 280 and box["height"] <= 50
     assert not tip.count()
+    page.mouse.move(1360, 400)
+    page.wait_for_function("view.getCenter().lng > 106.8822", timeout=3000)
+    page.mouse.move(680, 400)
+    page.get_by_role("button", name="Lapisan peta").click()
+    page.mouse.move(1338, 45)
+    center = page.evaluate("view.getCenter()")
+    page.wait_for_timeout(180)
+    assert center == page.evaluate("view.getCenter()")
+    brt = page.get_by_role("switch", name="BRT (Koridor 1–14)")
+    brt.click()
+    assert page.get_by_role("switch", name="Rute Non-BRT").is_disabled()
+    assert page.get_by_text("Data Non-BRT belum tersedia.").is_visible()
+    brt.click()
+    assert not page.locator(".feeder").count()
+    plan = page.get_by_role("switch").last
+    assert "JUTPI-3" in plan.inner_text()
+    score = page.locator(".gauge").inner_text()
+    plan.click()
+    assert plan.get_attribute("aria-checked") == "true"
+    assert page.locator(".gauge").inner_text() == score
+    plan.click()
+    plan.press("Escape")
 
     for width in (1366, 768, 360, 320):
         page.set_viewport_size({"width": width, "height": 740})
@@ -95,7 +137,10 @@ def check(browser, url):
 if __name__ == "__main__":
     server = subprocess.Popen(["node", "--input-type=module", "-e", """
         import { createServer } from 'vite'
-        const server = await createServer({logLevel:'error',server:{host:'127.0.0.1',port:0}})
+        const server = await createServer({
+          logLevel:'error', server:{host:'127.0.0.1',port:0},
+          define: { 'import.meta.env.BUS_CATEGORIES': JSON.stringify(['brt','transjabo']) },
+        })
         await server.listen()
         console.log(server.resolvedUrls.local[0])
     """], env={**os.environ, "VITE_CARTO_API_KEY": "test"}, stdout=subprocess.PIPE, text=True)

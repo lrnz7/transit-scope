@@ -1,33 +1,16 @@
-import { hexGrid } from '@turf/hex-grid'
-import { booleanPointInPolygon } from '@turf/boolean-point-in-polygon'
-import type { BBox, Position } from 'geojson'
-import type { Network } from './network.ts'
-import { analyze } from './scoring.ts'
+import { distanceScore } from './scoring.ts'
 
-export type RailData = Pick<Network, 'stations' | 'modes'>
+// Stop the gradient at the last whole metre with a positive distance score.
+let limit = 3000
+while (limit > 0 && !distanceScore(limit)) limit--
+export const radiusMeters = limit
 
-export function buildGrid({ stations, modes }: RailData, bounds: BBox = [106.2, -6.75, 107.25, -6]) {
-  return hexGrid(bounds, 0.6, { units: 'kilometers' }).features.map(({ geometry }) => {
-    const [east, ne, , west, sw] = geometry.coordinates[0]
-    const center: Position = [(east[0] + west[0]) / 2, east[1]]
-    const { score, nearest: [nearest] } = analyze(center, stations, modes)
-    const bbox: BBox = [west[0], sw[1], east[0], ne[1]]
-    return { geometry, bbox, score, name: nearest.station.properties.name, meters: nearest.meters }
-  })
-}
-
-export type Grid = ReturnType<typeof buildGrid>
-
-export function cellAt(cells: Iterable<Grid[number]>, point: Position) {
-  const [lng, lat] = point
-  for (const cell of cells) {
-    const [w, s, e, n] = cell.bbox
-    if (lng < w || lng > e || lat < s || lat > n) continue
-    if (booleanPointInPolygon(point, cell.geometry)) return cell
-  }
-}
-
-export function opacity(score: number) {
-  const t = score / 100
-  return 0.07 + 0.54 * t * t * (3 - 2 * t)
+export function paintStation(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, score: number) {
+  if (score <= 0) return
+  const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius)
+  gradient.addColorStop(0, `rgb(51 78 172 / ${score * 0.005})`)
+  gradient.addColorStop(0.5, `rgb(51 78 172 / ${score * 0.0015})`)
+  gradient.addColorStop(1, '#334EAC00')
+  ctx.fillStyle = gradient
+  ctx.fillRect(x - radius, y - radius, 2 * radius, 2 * radius)
 }
