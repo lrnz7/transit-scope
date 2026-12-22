@@ -515,6 +515,11 @@ article p {
   opacity: 1;
   color: #536278;
 }
+.bus-tooltip {
+  white-space: pre-line;
+  max-width: min(280px, 75vw);
+  overflow-wrap: anywhere;
+}
 .bus-note {
   margin: 0 9px 6px;
   color: #475569;
@@ -535,7 +540,7 @@ article p {
   border-top: 3px dashed #64748b;
 }
 .layer-list {
-  width: min(308px, calc(100vw - 24px));
+  width: min(328px, calc(100vw - 24px));
 }
 .base-picker {
   display: flex;

@@ -8,23 +8,28 @@
 
 ## Konversi
 
-Gunakan Python 3.11+ dari direktori proyek. Skrip hanya memakai pustaka standar.
+Jalankan dari direktori proyek dengan Python 3.11+ dan pustaka standar.
 
 ```sh
-python3 scripts/gtfs_to_geojson.py ~/Downloads/transjakarta.zip \
-  --routes 1,2,3,4,5,6,7,8,9,10,11,12,13,14,D11,D41,K1
+python3 scripts/gtfs_to_geojson.py ~/Downloads/transjakarta.zip --split-categories
 ```
 
-Ganti jalur ZIP dengan folder berisi berkas TXT untuk membaca hasil ekstraksi. Filter mencocokkan `route_id` atau `route_short_name` secara persis. Tanpa filter, semua rute dalam feed diproses. Gunakan feed khusus bus. Setiap impor mengganti kedua berkas keluaran. Gunakan `--output ~/Downloads/cek-gtfs` untuk memeriksa data terlebih dahulu.
+Input juga bisa berupa folder TXT. Gunakan `--output ~/Downloads/cek-gtfs` untuk meninjau hasil sebelum mengganti berkas di `public/data/`. Kategori mengikuti `route_short_name` atau `route_id` saat nama pendek kosong. Semua mode melewati ID atau kode berawalan JAK.
 
-- `public/data/bus-routes.geojson` memuat satu garis per `shape_id`. Jika beberapa rute memakai bentuk yang sama, rute lain tercatat di `other_routes`.
-- `public/data/bus-stops.geojson` memuat satu titik per `stop_id`. Dengan `stop_times.txt`, hanya halte yang terkait perjalanan terpilih yang masuk. Tanpa berkas ini, impor tanpa filter menghasilkan `route_ids: []`. Impor berfilter hanya menghasilkan garis dan koleksi halte kosong untuk menghindari dugaan layanan.
-- Koordinat keluaran mengikuti urutan bujur dan lintang. Impor berhenti jika koordinat terpilih berada di luar 106,2–107,35 BT atau −6,95 hingga −5,85 lintang. Periksa feed sumber bila validasi gagal. Skrip tidak menggeser titik ke jalan.
+| Kategori | Kode | Berkas |
+| --- | --- | --- |
+| BRT | Tepat 1 sampai 14 | `bus-brt-routes.geojson`, `bus-brt-stops.geojson` |
+| Transjabodetabek | Awalan B, D, S, T atau P | `bus-transjabo-routes.geojson`, `bus-transjabo-stops.geojson` |
+
+Tambahkan `--routes 1,14,D11,D41` untuk membatasi ID atau kode. Tanpa `--split-categories`, skrip tetap menghasilkan `bus-routes.geojson` dan `bus-stops.geojson` untuk penggunaan terpisah. Aplikasi membaca empat berkas kategori saja.
+
+- Satu garis mewakili satu `shape_id` per kategori. Rute tambahan tersimpan di `other_routes`. Satu titik mewakili satu `stop_id` dengan `route_ids` dalam kategori tersebut. Tanpa `stop_times.txt`, impor kategori atau berfilter menghasilkan koleksi halte kosong.
+- Skrip memeriksa bujur 106,2–107,35 dan lintang −6,95 hingga −5,85 sebelum membulatkan koordinat ke lima desimal. Geometri mengikuti urutan titik GTFS.
 
 ## Periksa hasil
 
-**QGIS.** Seret kedua GeoJSON ke proyek, gunakan WGS 84 (EPSG:4326), lalu pilih Zoom to Layer. Cocokkan beberapa `shape_id` dengan urutan `shape_pt_sequence` serta `route_ids` halte dengan perjalanan di `stop_times.txt` dan `trips.txt`.
+Di QGIS, tambahkan keempat GeoJSON dengan WGS 84 (EPSG:4326). Periksa urutan `shape_pt_sequence` dan cocokkan rute di satu halte bersama dengan `stop_times.txt` serta `trips.txt`.
 
-**TransitScope.** Sesudah impor ke `public/data/`, mulai ulang `npm run dev` atau jalankan `npm run build && npm run preview`. Buka alamat lokal dari Vite, lalu aktifkan **Lapisan peta → Bus (TransJakarta / BisKita)**. Ketuk garis dan halte. Bandingkan skor pin sebelum dan sesudah. Jika salah satu berkas belum ada saat Vite dimulai, sakelar nonaktif. Jika ukuran GeoJSON melampaui batas precache Workbox, kurangi jumlah rute dan bangun ulang.
+Mulai ulang `npm run dev` setelah impor atau jalankan `npm run build && npm run preview`. Aktifkan tiap kategori di **Lapisan peta**. Berkas diunduh saat pertama diaktifkan. Halte BRT muncul mulai zoom 13, Transjabodetabek mulai zoom 15. Arahkan kursor untuk melihat rute atau klik untuk mempertahankan sorotan. Klik peta kosong sekali untuk membatalkan pilihan sebelum memindahkan pin.
 
-**Tes.** Jalankan `npm test`. Tes membuat keluaran sementara dari `tests/fixtures/gtfs/`. Data uji tidak boleh disalin ke `public/data/`.
+Jalankan `npm test` untuk menguji konversi. Untuk uji interaksi, siapkan Playwright Python dan Chromium (`python3 -m pip install playwright`, `python3 -m playwright install chromium`), lalu jalankan `python3 tests/bus_ui.py`. Tes memakai direktori sementara dan menyimulasikan respons lokal tanpa menyalin fixture ke `public/data/`.

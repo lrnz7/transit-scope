@@ -23,6 +23,7 @@ import { searchAddress, type Address } from './lib/geocoding'
 import { loadNetwork, type Network, type Station } from './lib/network'
 import { colorFor } from './lib/railColors'
 import { analyze, metersPerMinute, type Report, type Slot } from './lib/scoring'
+import { busCategories, type BusCategory } from './BusLayer'
 import { ModeIcon } from './ModeIcon'
 import { Favorites } from './Favorites'
 import { Comparison } from './Comparison'
@@ -241,8 +242,8 @@ function Filters({
   toggle: (mode: string) => void
   planned: boolean
   togglePlanned: () => void
-  bus: boolean
-  toggleBus: () => void
+  bus: BusCategory[]
+  toggleBus: (key: BusCategory) => void
   base: Base
   setBase: (base: Base) => void
 }) {
@@ -329,20 +330,23 @@ function Filters({
               <i />
             </span>
           </button>
-          <button
-            role="switch"
-            aria-checked={bus}
-            disabled={!import.meta.env.HAS_BUS_DATA}
-            onClick={toggleBus}
-          >
-            <ModeIcon line={{ id: 'bus', mode: 'bus', color: '#176b78' }} />
-            Bus (TransJakarta / BisKita)
-            <span className="switch" aria-hidden>
-              <i />
-            </span>
-          </button>
-          {!import.meta.env.HAS_BUS_DATA && (
-            <p className="bus-note">Data GTFS bus belum diimpor.</p>
+          {busCategories.map(({ key, label, color }) => (
+            <button
+              key={key}
+              role="switch"
+              aria-checked={bus.includes(key)}
+              disabled={!import.meta.env.BUS_CATEGORIES.includes(key)}
+              onClick={() => toggleBus(key)}
+            >
+              <ModeIcon line={{ id: 'bus', mode: 'bus', color }} />
+              {label}
+              <span className="switch" aria-hidden>
+                <i />
+              </span>
+            </button>
+          ))}
+          {import.meta.env.BUS_CATEGORIES.length < busCategories.length && (
+            <p className="bus-note">GTFS belum diimpor untuk kategori yang dinonaktifkan.</p>
           )}
         </div>
       )}
@@ -569,7 +573,7 @@ function App({ network }: { network: Network }) {
   const [active, setActive] = useState<Slot>('A')
   const [favorites, setFavorites] = useState<'list' | 'save' | null>(null)
   const [selected, select] = useState<Station | null>(null)
-  const [bus, setBus] = useState(false)
+  const [bus, setBus] = useState<BusCategory[]>([])
   const [planned, setPlanned] = useState(false)
   const [modes, setModes] = useState(network.modes)
   const [sheet, setSheet] = useState<SheetState>('half')
@@ -748,7 +752,9 @@ function App({ network }: { network: Network }) {
         planned={planned}
         togglePlanned={() => setPlanned((on) => !on)}
         bus={bus}
-        toggleBus={() => setBus((on) => !on)}
+        toggleBus={(key) =>
+          setBus((keys) => keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key])
+        }
         base={base}
         setBase={setBase}
       />

@@ -30,7 +30,7 @@ def position(row, prefix, key):
         raise ValueError(f"{key}: koordinat tidak valid") from exc
     if not (106.2 <= xy[0] <= 107.35 and -6.95 <= xy[1] <= -5.85):
         raise ValueError(f"{key}: koordinat di luar Jabodetabek {xy}")
-    return xy
+    return [round(value, 5) for value in xy]
 
 
 def feature(kind, coords, props):
@@ -41,19 +41,42 @@ def feature(kind, coords, props):
     }
 
 
-def convert(files, selected):
+BRT_CODES = {str(i) for i in range(1, 15)}
+
+
+def category(code):
+    if code in BRT_CODES:
+        return "brt"
+    if code.startswith(("B", "D", "S", "T", "P")):
+        return "transjabo"
+    return None
+
+
+def convert(files, selected, split):
     for name in ("routes.txt", "trips.txt", "shapes.txt", "stops.txt"):
         if name not in files:
             raise ValueError(f"{name} tidak ditemukan")
 
+    groups = ("brt", "transjabo") if split else ("",)
+    outputs = {group: {"routes": [], "stops": []} for group in groups}
     routes = {}
+    group_of = {}
+    filtered = bool(selected or split)
     for row in rows(files, "routes.txt", "route_id"):
         rid = row["route_id"]
         short = row.get("route_short_name", "")
+        code = (short.strip() or rid.strip()).upper()
+        if code.startswith("JAK") or rid.strip().upper().startswith("JAK"):
+            filtered = True
+            continue
+        group = category(code) if split else ""
+        if group is None:
+            continue
         if selected and rid not in selected and short not in selected:
             continue
         if rid in routes:
             raise ValueError(f"route_id duplikat {rid}")
+        group_of[rid] = group
         routes[rid] = dict(
             route_id=rid,
             route_short_name=short,
@@ -84,14 +107,15 @@ def convert(files, selected):
             raise ValueError(f"{sid}: shape_pt_sequence tidak valid {seq}")
         shapes[sid][seq] = position(row, "shape_pt", sid)
 
-    lines = []
     for sid, points in shapes.items():
         coords = [points[i] for i in sorted(points)]
         if len(coords) < 2 or all(xy == coords[0] for xy in coords):
             raise ValueError(f"{sid}: perlu minimal dua titik berbeda")
-        primary, *others = sorted(shape_routes[sid])
-        props = dict(routes[primary], shape_id=sid, other_routes=[routes[r] for r in others])
-        lines.append(feature("LineString", coords, props))
+        for group, output in outputs.items():
+            ids = sorted(r for r in shape_routes[sid] if group_of[r] == group)
+            if ids:
+                props = dict(routes[ids[0]], shape_id=sid, other_routes=[routes[r] for r in ids[1:]])
+                output["routes"].append(feature("LineString", coords, props))
 
     stop_routes = {}
     mapped = "stop_times.txt" in files
@@ -105,7 +129,7 @@ def convert(files, selected):
         key = row["stop_id"]
         if mapped and key not in stop_routes:
             continue
-        if not mapped and (selected or row.get("location_type", "") not in ("", "0")):
+        if not mapped and (filtered or row.get("location_type", "") not in ("", "0")):
             continue
         props = dict(
             stop_id=key,
@@ -120,13 +144,24 @@ def convert(files, selected):
         raise ValueError(f"stop_id tidak ditemukan: {min(missing)}")
     if not mapped:
         print("Tanpa stop_times.txt, relasi rute tidak diketahui." +
-              (" Filter aktif, halte dilewati." if selected else ""))
-    return lines, list(stops.values())
+              (" Filter aktif, halte dilewati." if filtered else ""))
+    for stop in stops.values():
+        props = stop["properties"]
+        for group, output in outputs.items():
+            ids = [r for r in props["route_ids"] if group_of[r] == group]
+            if ids or not mapped:
+                output["stops"].append(dict(stop, properties=dict(props, route_ids=ids)))
+    return {
+        "-".join(filter(None, ("bus", group, name))): data
+        for group, output in outputs.items()
+        for name, data in output.items()
+    }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="Folder atau ZIP GTFS")
+    parser.add_argument("--split-categories", action="store_true", help="Pisahkan BRT dan Transjabodetabek")
     parser.add_argument("--routes", help="route_id atau route_short_name, dipisahkan koma")
     parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parents[1] / "public/data")
     args = parser.parse_args()
@@ -135,7 +170,7 @@ def main():
         parser.error("--routes kosong")
     try:
         if args.input.is_dir():
-            lines, stops = convert({p.name: p for p in args.input.glob("*.txt")}, selected)
+            outputs = convert({p.name: p for p in args.input.glob("*.txt")}, selected, args.split_categories)
         else:
             with ZipFile(args.input) as archive:
                 roots = [
@@ -150,9 +185,9 @@ def main():
                     for n in archive.namelist()
                     if n == roots[0] + Path(n).name
                 }
-                lines, stops = convert(files, selected)
+                outputs = convert(files, selected, args.split_categories)
         args.output.mkdir(parents=True, exist_ok=True)
-        for name, data in [("bus-routes", lines), ("bus-stops", stops)]:
+        for name, data in outputs.items():
             path = args.output / (name + ".geojson")
             with path.open("w", encoding="utf-8") as out:
                 json.dump(dict(type="FeatureCollection", features=data), out,

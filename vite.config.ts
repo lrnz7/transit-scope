@@ -7,8 +7,10 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig(({ mode }) => ({
   base: '/',
   define: {
-    'import.meta.env.HAS_BUS_DATA': JSON.stringify(
-      ['routes', 'stops'].every((name) => existsSync(`public/data/bus-${name}.geojson`)),
+    'import.meta.env.BUS_CATEGORIES': JSON.stringify(
+      ['brt', 'transjabo'].filter((key) =>
+        ['routes', 'stops'].every((name) => existsSync(`public/data/bus-${key}-${name}.geojson`)),
+      ),
     ),
     'import.meta.env.VITE_CARTO_API_KEY': JSON.stringify(
       loadEnv(mode, process.cwd(), 'VITE_CARTO_API_KEY').VITE_CARTO_API_KEY?.trim() ?? '',
@@ -35,7 +37,16 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,geojson}'],
+        globIgnores: ['**/bus-*.geojson'],
         runtimeCaching: [
+          {
+            urlPattern: /\/data\/bus-(brt|transjabo)-(routes|stops)\.geojson$/,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'transitscope-bus',
+              cacheableResponse: { statuses: [200] },
+            },
+          },
           {
             urlPattern:
               /^https:\/\/(?:basemaps\.cartocdn\.com\/rastertiles\/light_all\/\d+\/\d+\/\d+\.png\?key=[^&]+|tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png)$/,

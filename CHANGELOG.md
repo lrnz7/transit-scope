@@ -2,8 +2,8 @@
 
 ## 5.0.0-alpha / Unreleased · Fase 5
 
-- Menambahkan [impor GTFS bus](docs/GTFS.md) dari ZIP atau folder dengan filter rute dan pemeriksaan koordinat.
-- Lapisan bus opsional menampilkan garis, halte dan rute yang dilayani. Sakelar mati saat aplikasi dibuka. Skor tetap memakai jaringan rel. Rilis ini belum menyertakan data bus operator.
+- [Impor GTFS](docs/GTFS.md) memisahkan BRT 1–14 dan Transjabodetabek B/D/S/T/P, mengecualikan JAK dan membulatkan koordinat ke lima desimal.
+- Kedua lapisan dimuat saat diaktifkan. Halte muncul mulai zoom 13 dan 15. Sorotan rute dan tooltip memudahkan pemilihan tanpa memindahkan pin. Skor tetap memakai jaringan rel.
 
 ## v4.2.1 · Zoom dan ikon moda
 

@@ -5,7 +5,7 @@ import L from 'leaflet'
 import type { Position } from 'geojson'
 import { attachBase, type Base } from './lib/basemap'
 import { mapBounds } from './lib/geocoding'
-import { BusLayer } from './BusLayer'
+import { BusLayer, type BusCategory } from './BusLayer'
 import { LocateButton } from './LocateButton'
 import type { Network, Station } from './lib/network'
 import { loadPlanned } from './lib/planned'
@@ -78,7 +78,7 @@ function focusPins(map: L.Map, reports: Reports) {
 }
 
 interface Props {
-  bus: boolean
+  bus: BusCategory[]
   planned: boolean
   network: Network
   base: Base
@@ -97,6 +97,7 @@ export function MapView(props: Props) {
   const lastNavigation = useRef<Props['navigation']>(null)
   const initialized = useRef(false)
   const element = useRef<HTMLDivElement>(null)
+  const resetBus = useRef<(() => void) | null>(null)
   const [map, setMap] = useState<L.Map>()
   const [plannedError, setPlannedError] = useState(false)
   const [missingTiles, setMissingTiles] = useState(false)
@@ -188,7 +189,10 @@ export function MapView(props: Props) {
   }, [map, base])
   useEffect(() => {
     if (!map) return
-    const drop = (e: L.LeafletMouseEvent) => place([e.latlng.lng, e.latlng.lat])
+    const drop = (e: L.LeafletMouseEvent) => {
+      if (resetBus.current) resetBus.current()
+      else place([e.latlng.lng, e.latlng.lat])
+    }
     map.on('click', drop)
     return () => {
       map.off('click', drop)
@@ -304,7 +308,9 @@ export function MapView(props: Props) {
           }
         }}
       />
-      {map && props.bus && <BusLayer map={map} />}
+      {map && props.bus.length > 0 && (
+        <BusLayer map={map} enabled={props.bus} reset={resetBus} />
+      )}
       {map && createPortal(<Markers {...props} map={map} />, map.getPane('markerPane')!)}
       <div className="credit">
         {props.planned && plannedError && <span role="alert">Rencana 2045 gagal dimuat</span>}
@@ -435,7 +441,7 @@ function Markers({
       }
   const available = L.bounds(toLayer(frame.left, frame.top), toLayer(frame.right, frame.bottom))
   const controls = [L.bounds(toLayer(w - 85, frame.bottom - 200), toLayer(w, h))]
-  if (!mobile()) controls.push(L.bounds(toLayer(w - 332, 0), toLayer(w, 465)))
+  if (!mobile()) controls.push(L.bounds(toLayer(w - 352, 0), toLayer(w, 535)))
   const clear = (box: L.Bounds) =>
     available.contains(box) &&
     !controls.some((b) => b.intersects(box)) &&

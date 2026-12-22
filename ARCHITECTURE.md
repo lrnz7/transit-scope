@@ -13,10 +13,10 @@ TransitScope adalah aplikasi satu halaman yang menjalankan analisis rel di brows
 
 ## Lapisan bus opsional
 
-1. [Konverter GTFS](docs/GTFS.md) menghubungkan rute dan perjalanan lewat `route_id`, mengurutkan titik tiap `shape_id` dan memakai `trip_id` di `stop_times.txt` untuk memetakan halte. Konversi lokal memeriksa batas koordinat sebelum menulis hasil.
-2. Saat dev server atau build dimulai, Vite memeriksa keberadaan `public/data/bus-routes.geojson` dan `public/data/bus-stops.geojson`. Tanpa pasangan lengkap, panel menonaktifkan sakelar dan menjelaskan bahwa data belum diimpor. Workbox memasukkan GeoJSON yang tersedia ke precache.
-3. Sakelar `bus` di `App` awalnya mati. Saat aktif, `MapView` memasang `BusLayer` yang memuat kedua berkas dan membuat grup Leaflet terpisah. Popup menggunakan `ModeIcon` dan warna GTFS. Klik tidak diteruskan ke pin. Saat komponen dilepas, permintaan dibatalkan, popup dan grup dihapus.
-4. Data bus tidak masuk ke `loadNetwork()`, filter moda rel, atau parameter `analyze()`. Mengubah sakelar bus tidak memicu penghitungan ulang laporan.
+1. [Konverter GTFS](docs/GTFS.md) memisahkan BRT dan Transjabodetabek, melewati JAK, memeriksa batas koordinat lalu membulatkannya ke lima desimal. Tiap kategori menyimpan bentuk dan relasi halte sendiri.
+2. Vite mendeteksi setiap pasangan GeoJSON saat mulai. Sakelar awalnya mati dan hanya tersedia jika kedua berkas ada. Workbox mengecualikan bus dari precache. Setelah pengguna mengaktifkan kategori, `useFeed` memuat pasangan itu dan Workbox menyimpan respons dengan strategi NetworkFirst. Mematikan kategori membatalkan permintaan yang masih berlangsung.
+3. `BusLayer` mengelola garis dan area interaksi transparan 14 piksel. Saat zoom melintasi 13 atau 15, grup halte diperbarui dan halte bersama digabung menurut `stop_id`. Sorotan lintas kategori mengikuti `route_id`. Saat kursor keluar, pilihan klik sebelumnya kembali disorot.
+4. Garis, area interaksi dan halte menghentikan propagasi klik. `MapView` memakai klik kosong pertama untuk menghapus pilihan aktif. Data bus tetap di luar `loadNetwork()`, filter moda rel dan `analyze()`.
 
 ## Overlay Rencana 2045
 

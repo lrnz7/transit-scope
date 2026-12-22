@@ -116,3 +116,71 @@ test('Dua rute pada satu shape tetap menghasilkan satu garis', (t) => {
   assert.equal(lines[0].properties.route_id, 'test-a')
   assert.equal(lines[0].properties.other_routes[0].route_id, 'test-b')
 })
+
+test('Split memisahkan halte bersama, melewati JAK dan membulatkan garis serta titik', (t) => {
+  const { input, run, read } = setup(t)
+  function edit(name, change) {
+    const file = join(input, name + '.txt')
+    writeFileSync(file, change(readFileSync(file, 'utf8')))
+  }
+  for (const file of ['shapes', 'stops']) {
+    edit(file, (s) => s.replace('-6.21,106.81', '-6.2100067,106.8100049'))
+  }
+  edit('routes', (s) => s + 'micro,JAK10,Uji,\nJAK20,2,Uji,\nbranch,1A,Uji,\n')
+  edit('trips', (s) => s + 'micro,tm,s1\nJAK20,tn,s2\nbranch,tb,s1\n')
+  edit('stop_times', (s) => s + 'tm,c,1\ntn,a,1\ntb,b,1\n')
+  const result = run(input, '--split-categories')
+  assert.equal(result.status, 0, result.stderr)
+  for (const [key, id, stops] of [
+    ['brt', 'test-a', ['a', 'b']],
+    ['transjabo', 'test-b', ['b', 'c']],
+  ]) {
+    const lines = read(key + '-routes')
+    assert.equal(lines.length, 1)
+    assert.equal(lines[0].properties.route_id, id)
+    assert.deepEqual(lines[0].properties.other_routes, [])
+    const points = read(key + '-stops')
+    assert.deepEqual(
+      points.map((p) => p.properties.stop_id),
+      stops,
+    )
+    for (const point of points) assert.deepEqual(point.properties.route_ids, [id])
+  }
+  const xy = [106.81, -6.21001]
+  assert.deepEqual(read('brt-routes')[0].geometry.coordinates[0], xy)
+  assert.deepEqual(read('brt-stops')[0].geometry.coordinates, xy)
+  assert.equal(run(input, '--routes', 'JAK10,JAK20').status, 2)
+  assert.equal(run(input, '--split-categories', '--routes', 'D11').status, 0)
+  assert.deepEqual(read('brt-routes'), [])
+  assert.equal(read('transjabo-routes').length, 1)
+})
+
+test('Split memeriksa bbox sebelum pembulatan', (t) => {
+  const { input, run } = setup(t)
+  const file = join(input, 'stops.txt')
+  writeFileSync(file, readFileSync(file, 'utf8').replace('106.81', '106.199999'))
+  const result = run(input, '--split-categories')
+  assert.match(result.stderr, /di luar Jabodetabek/)
+})
+
+test('Split mencakup koridor 14 dan semua awalan Transjabodetabek', (t) => {
+  const { input, run, read } = setup(t)
+  const codes = ['14', '15', 'B1', 'S1', 'T1', 'P1', 'K1']
+  for (const [file, row] of [
+    ['routes', (code) => code + ',,Uji,'],
+    ['trips', (code) => code + ',trip-' + code + ',s1'],
+  ]) {
+    const path = join(input, file + '.txt')
+    writeFileSync(path, readFileSync(path, 'utf8') + codes.map(row).join('\n') + '\n')
+  }
+  const result = run(input, '--split-categories')
+  assert.equal(result.status, 0, result.stderr)
+  function ids(key) {
+    return read(key + '-routes')
+      .flatMap(({ properties: p }) => [p, ...p.other_routes])
+      .map((r) => r.route_id)
+      .sort()
+  }
+  assert.deepEqual(ids('brt'), ['14', 'test-a'])
+  assert.deepEqual(ids('transjabo'), ['B1', 'P1', 'S1', 'T1', 'test-b'])
+})

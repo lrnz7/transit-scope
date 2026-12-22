@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import L from 'leaflet'
 import type { Feature, LineString, Point } from 'geojson'
@@ -10,7 +10,7 @@ type Route = {
   route_long_name: string
   route_color: string
 }
-type Stop = { stop_name: string; route_ids: string[] }
+type Stop = { stop_id: string; stop_name: string; route_ids: string[] }
 type Selection = { at: L.LatLng; stop?: string; routes: Route[] }
 
 function color(route?: Route) {
@@ -26,63 +26,184 @@ async function read<T>(name: string, signal: AbortSignal): Promise<T[]> {
   return data.features
 }
 
-export function BusLayer({ map }: { map: L.Map }) {
+export const busCategories = [
+  { key: 'brt', label: 'BRT (Koridor 1–14)', color: '#176b78', minZoom: 13, weight: 4 },
+  {
+    key: 'transjabo',
+    label: 'Transjabodetabek (B/D/S/T/P)',
+    color: '#68599b',
+    minZoom: 15,
+    weight: 3,
+  },
+] as const
+type Category = (typeof busCategories)[number]
+export type BusCategory = Category['key']
+type Feed = {
+  category: Category
+  lines: Feature<LineString, Route & { other_routes?: Route[] }>[]
+  stops: Feature<Point, Stop>[]
+}
+
+function useFeed(category: Category, enabled: boolean) {
+  const [data, setData] = useState<Feed | null>()
+  useEffect(() => {
+    if (!enabled) return
+    const controller = new AbortController()
+    const { signal } = controller
+    Promise.all([
+      read<Feed['lines'][number]>(category.key + '-routes', signal),
+      read<Feed['stops'][number]>(category.key + '-stops', signal),
+    ])
+      .then(([lines, stops]) => {
+        if (!signal.aborted) setData({ category, lines, stops })
+      })
+      .catch(() => {
+        if (!signal.aborted) setData(null)
+      })
+    return () => {
+      controller.abort()
+      setData(undefined)
+    }
+  }, [category, enabled])
+  return enabled ? data : undefined
+}
+
+function routeLabel(route: Route) {
+  return [route.route_short_name || route.route_id, route.route_long_name]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+type Props = {
+  map: L.Map
+  enabled: BusCategory[]
+  reset: RefObject<(() => void) | null>
+}
+
+export function BusLayer({ map, enabled, reset }: Props) {
+  const brt = useFeed(busCategories[0], enabled.includes('brt'))
+  const transjabo = useFeed(busCategories[1], enabled.includes('transjabo'))
   const [selection, select] = useState<Selection>()
-  const [failed, setFailed] = useState(false)
   const [content] = useState(() => document.createElement('div'))
 
   useEffect(() => {
-    const controller = new AbortController()
-    const group = L.layerGroup()
-    async function load() {
-      const [lines, stops] = await Promise.all([
-        read<Feature<LineString, Route & { other_routes?: Route[] }>>('routes', controller.signal),
-        read<Feature<Point, Stop>>('stops', controller.signal),
-      ])
-      if (controller.signal.aborted) return
-      const index = new Map<string, Route>()
-      for (const { geometry, properties } of lines) {
+    const feeds = [brt, transjabo].filter((feed): feed is Feed => !!feed)
+    const paths = L.layerGroup().addTo(map)
+    const markers = L.layerGroup().addTo(map)
+    const index = new Map<string, Route>()
+    const lines: { line: L.Polyline; routes: Route[]; weight: number }[] = []
+    let pinned: Route[] = []
+
+    function focus(active: Route[]) {
+      const ids = new Set(active.map((route) => route.route_id))
+      for (const { line, routes, weight } of lines) {
+        const match = routes.some((r) => ids.has(r.route_id))
+        const opacity = match ? 1 : ids.size ? 0.15 : 0.45
+        if (line.options.opacity !== opacity) {
+          line.setStyle({ opacity, weight: match ? weight + 3 : weight })
+        }
+      }
+    }
+
+    function clear() {
+      pinned = []
+      reset.current = null
+      select(undefined)
+      focus(pinned)
+    }
+
+    function bind(path: L.Path, routes: Route[], stop?: string) {
+      path.bindTooltip(
+        () => {
+          const label = document.createElement('span')
+          label.textContent = [stop, ...routes.map(routeLabel)].filter(Boolean).join('\n')
+          return label
+        },
+        { sticky: true, className: 'bus-tooltip' },
+      )
+      path.on('mouseover', () => focus(routes))
+      path.on('mouseout', () => focus(pinned))
+      path.on('click', (e) => {
+        L.DomEvent.stopPropagation(e)
+        path.closeTooltip()
+        pinned = routes
+        reset.current = clear
+        focus(routes)
+        select({ at: e.latlng, routes, stop })
+      })
+    }
+
+    for (const { category, lines: shapes } of feeds) {
+      for (const { geometry, properties } of shapes) {
         const routes = [properties, ...(properties.other_routes ?? [])]
         for (const route of routes) index.set(route.route_id, route)
-        L.polyline(L.GeoJSON.coordsToLatLngs(geometry.coordinates), {
-          color: color(properties),
-          weight: 4,
-          opacity: 0.8,
-          bubblingMouseEvents: false,
-        })
-          .on('click', (e) => select({ at: e.latlng, routes }))
-          .addTo(group)
+        const coords = L.GeoJSON.coordsToLatLngs(geometry.coordinates)
+        const options = { color: color(properties), bubblingMouseEvents: false }
+        const hitbox = L.polyline(coords, { ...options, weight: 14, opacity: 0 }).addTo(paths)
+        const line = L.polyline(coords, {
+          ...options,
+          weight: category.weight,
+          opacity: 0.45,
+        }).addTo(paths)
+        lines.push({ line, routes, weight: category.weight })
+        bind(hitbox, routes)
+        bind(line, routes)
       }
-      for (const { geometry, properties } of stops) {
-        const routes = properties.route_ids.flatMap((id) => index.get(id) ?? [])
-        const [lon, lat] = geometry.coordinates
-        const at = L.latLng(lat, lon)
-        L.circleMarker(at, {
+    }
+
+    let visible = -1
+    function updateStops() {
+      const current = feeds.filter(({ category }) => map.getZoom() >= category.minZoom)
+      if (visible === current.length) return
+      visible = current.length
+      markers.clearLayers()
+      focus(pinned)
+      const stops = new Map<string, Selection>()
+      for (const feed of current) {
+        for (const { geometry, properties } of feed.stops) {
+          const [lon, lat] = geometry.coordinates
+          const key = properties.stop_id
+          const entry = stops.get(key) ?? {
+            at: L.latLng(lat, lon),
+            stop: properties.stop_name,
+            routes: [] as Route[],
+          }
+          for (const id of properties.route_ids) {
+            const route = index.get(id)
+            if (route) entry.routes.push(route)
+          }
+          stops.set(key, entry)
+        }
+      }
+      for (const { at, routes, stop } of stops.values()) {
+        const marker = L.circleMarker(at, {
           radius: 5,
           color: color(routes[0]),
           weight: 2,
           fillColor: '#fff',
           fillOpacity: 1,
           bubblingMouseEvents: false,
-        })
-          .on('click', () => select({ at, routes, stop: properties.stop_name }))
-          .addTo(group)
+        }).addTo(markers)
+        bind(marker, routes, stop)
       }
-      group.addTo(map)
     }
-    load().catch(() => {
-      if (!controller.signal.aborted) setFailed(true)
-    })
+    updateStops()
+    map.on('zoomend', updateStops)
     return () => {
-      controller.abort()
-      group.remove()
+      map.off('zoomend', updateStops)
+      paths.remove()
+      markers.remove()
+      reset.current = null
+      select(undefined)
     }
-  }, [map])
+  }, [map, brt, transjabo, reset])
 
   useLayoutEffect(() => {
     if (!selection) return
     const mobile = innerWidth < 760
+    const close = () => reset.current?.()
     const popup = L.popup({
+      closeOnClick: false,
       maxWidth: mobile ? Math.min(220, innerWidth - 120) : 220,
       maxHeight: 180,
       autoPanPaddingTopLeft: mobile ? [6, 70] : [innerWidth >= 990 ? 390 : 350, 12],
@@ -91,12 +212,14 @@ export function BusLayer({ map }: { map: L.Map }) {
       .setLatLng(selection.at)
       .setContent(content)
       .openOn(map)
+      .on('remove', close)
     return () => {
+      popup.off('remove', close)
       popup.remove()
     }
-  }, [map, selection, content])
+  }, [map, selection, content, reset])
 
-  if (failed)
+  if (!selection && (brt === null || transjabo === null))
     return (
       <div className="credit" role="alert">
         Data bus gagal dimuat.
@@ -110,9 +233,7 @@ export function BusLayer({ map }: { map: L.Map }) {
       {selection.routes.map((route) => (
         <div className="bus-route" key={route.route_id}>
           <ModeIcon line={{ id: 'bus', mode: 'bus', color: color(route) }} />
-          {[route.route_short_name || route.route_id, route.route_long_name]
-            .filter(Boolean)
-            .join(' · ')}
+          {routeLabel(route)}
         </div>
       ))}
     </>,

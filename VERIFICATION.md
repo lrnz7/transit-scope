@@ -1,9 +1,10 @@
 # Fase 5 · 5.0.0-alpha / Unreleased
 
-- Basis `e94307b`. Empat GeoJSON serta `src/lib/scoring.ts` identik dengan basis. Portal PPID TransJakarta mengembalikan HTTP 403 sebelum ZIP diperoleh. Pengujian bus hanya memakai fixture sintetis di `tests/fixtures/gtfs/`.
-- Validator lulus untuk 125 stasiun dan 11 lintasan aktif serta 77 titik dan 11 koridor rencana. Semua 19 tes Node lulus, termasuk lima tes GTFS untuk folder, ZIP, filter, urutan titik, deduplikasi, relasi halte, ketiadaan jadwal halte dan batas koordinat. Build TypeScript dan PWA tanpa data bus lulus dengan 15 entri precache.
-- Chromium 1366 × 850 dan 360 × 740 dengan tile simulasi. Tanpa berkas bus, sakelar mati dan nonaktif, pesan impor terlihat, tidak ada permintaan GeoJSON bus atau error konsol.
-- Dengan penanda ketersediaan Vite diaktifkan untuk pengujian dan respons lokal dari hasil konversi fixture, Spasi mengaktifkan dua garis dan tiga halte. Popup Halte Uji B menampilkan rute 1 dan D11. Klik garis dan halte mempertahankan skor 98/100. Mematikan sakelar melepas kelima fitur dan popup.
+- Basis `4a06a8c`. Keempat GeoJSON dan `src/lib/scoring.ts` tidak berubah. Validator lulus untuk 125 stasiun dan 11 lintasan aktif serta 77 titik dan 11 koridor rencana. Build PWA lulus dengan 15 entri precache.
+- `npm test` meluluskan 22 tes. Delapan tes menjalankan konverter Python, termasuk filter ZIP, kategori 1–14 dan B/D/S/T/P, pengecualian JAK, halte bersama, validasi sebelum pembulatan dan presisi lima desimal.
+- `python3 tests/bus_ui.py` lulus di Chromium 1366 × 740 dan 360 × 740. Tanpa data, kedua sakelar mati dan nonaktif tanpa permintaan bus atau error konsol. Dengan respons fixture sementara, setiap sakelar hanya meminta dua berkas kategorinya. Data operator asli belum diuji.
+- Dua garis tetap tampil. Jumlah halte unik pada zoom 12, 13, 14,75 dan 15 berturut-turut 0, 2, 2 dan 3. Hover pada garis, area transparan dan halte menampilkan tooltip. Opasitas berubah dari 0,45 menjadi 1 untuk rute terkait dan 0,15 untuk rute lain.
+- Klik 6 piksel dari garis mengenai area 14 piksel. Klik garis, area transparan dan halte menghentikan propagasi serta mempertahankan skor Pin A. Dalam mode perbandingan, klik rute dan klik kosong pertama tidak menaruh Pin B. Klik kosong kedua menaruhnya.
 
 # Verifikasi TransitScope v4.2.1
 
