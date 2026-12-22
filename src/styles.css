@@ -513,8 +513,12 @@ article p {
 [aria-checked='false'] .swatch {
   opacity: 0.35;
 }
+.planned-sample {
+  width: 27px;
+  border-top: 3px dashed #64748b;
+}
 .layer-list {
-  width: 232px;
+  width: min(288px, 94vw);
 }
 .base-picker {
   display: flex;

@@ -15,13 +15,25 @@ TransitScope mengukur akses ke jaringan rel Jabodetabek dari satu atau dua lokas
 - **Lapisan peta** memakai **Bersih (CARTO)** dengan Positron jika key tersedia. Jika kosong, **OSM (Standar)** aktif dan tombol CARTO dinonaktifkan. Pilihan peta tidak mengubah skor.
 - Klik peta untuk memindahkan pin tanpa mengubah zoom. Pilih stasiun, alamat, kolom pin yang sudah terisi atau tombol pemusatan untuk berpindah tampilan. Pengaturan pengurangan gerak pada perangkat menonaktifkan animasi navigasi.
 
+## Rencana 2045 (JUTPI-3)
+
+Buka **Lapisan peta** dan aktifkan **Rencana 2045 (JUTPI-3)**. Sakelar ini selalu mati saat aplikasi dibuka. Perkecil peta untuk melihat koridor di luar Jakarta. Ketuk garis putus-putus atau titik kecil untuk membaca nama, sumber dan batas penggunaan data. Pin dan Skor Akses Transit tetap sama.
+
+Peta skematik *Jakarta Urban Railway Network Proposal* dan *Jabodetabekpunjur Urban Railway Network Proposal* (JUTPI Phase-3 / FDTJ, PDF 13 Juni 2025, hlm. 1–2) menjadi acuan nama dan urutan simpul. Koordinat merupakan perkiraan geografis untuk visualisasi. Garis menghubungkan simpul terpilih secara langsung. Jangan gunakan gambar ini untuk menentukan trase konstruksi, letak pintu stasiun atau kepastian layanan tahun 2045.
+
+[11 koridor](public/data/planned-lines.geojson) dan [77 titik usulan](public/data/planned-stations.geojson) mencakup sebagian proposal.
+
+- MRT Utara–Selatan diperpanjang di kedua ujung. Koridor lain mencakup Timur–Barat, Lingkar Luar dan Bandara–Depok.
+- LRT Jabodebek berlanjut ke Baranangsiang dan Cibatu. LRT Jakarta berlanjut dari Manggarai melalui Dukuh Atas menuju Kota. Lin Depok Baru–Cileungsi melewati Sukatani dan Harjamukti.
+- KRL Lingkar Barat menghubungkan Parung Panjang dan Citayam. Bagian baru Lingkar Timur menghubungkan Tanjung Priok dan Nambo. Segmen Nambo–Citayam sudah ada pada peta dasar jaringan rel.
+
 ## CARTO dan Vercel
 
 Untuk mengaktifkan Positron `light_all` secara lokal, salin `.env.example` ke `.env` jika file tersebut belum ada. Isi `VITE_CARTO_API_KEY`, lalu mulai ulang Vite. Nilai kosong atau spasi saja memakai OSM. Key yang terisi tetapi ditolak penyedia tetap perlu diperbaiki.
 
 Vite menyertakan nilai `VITE_*` dalam aplikasi klien. Key terlihat di browser, URL tile dan cache. Gunakan key publik dengan izin minimum dan pembatasan domain yang sesuai. Jangan memasukkan kredensial privat. Git mengabaikan `.env`.
 
-Di Vercel, gunakan preset Vite, root repositori, perintah `npm run build` dan direktori keluaran `dist`. Atur `VITE_CARTO_API_KEY` untuk lingkungan tujuan sebelum build dan deploy ulang setelah mengubahnya. Aplikasi disajikan di `/`. Konfigurasi `vercel.json` mengarahkan rute SPA ke `/index.html` dan mencegah penyimpanan HTTP untuk `/sw.js`. Sesudah deploy, periksa bahwa `/sw.js` mengembalikan JavaScript dengan `Cache-Control: no-store` dan kedua URL GeoJSON mengembalikan data.
+Di Vercel, gunakan preset Vite, root repositori, perintah `npm run build` dan direktori keluaran `dist`. Atur `VITE_CARTO_API_KEY` untuk lingkungan tujuan sebelum build dan deploy ulang setelah mengubahnya. Aplikasi disajikan di `/`. Konfigurasi `vercel.json` mengarahkan rute SPA ke `/index.html` dan mencegah penyimpanan HTTP untuk `/sw.js`. Sesudah deploy, periksa bahwa `/sw.js` mengembalikan JavaScript dengan `Cache-Control: no-store` dan keempat URL GeoJSON mengembalikan data.
 
 ## Membandingkan dua lokasi
 
@@ -75,13 +87,13 @@ npm run build
 npm run preview
 ```
 
-Buka halaman saat terhubung dan tunggu service worker selesai memasang cache. Workbox menyimpan aplikasi, font, ikon dan kedua GeoJSON. Setelah service worker aktif, kunjungi area dan zoom yang ingin diuji, lalu putuskan koneksi dan muat ulang. CacheFirst menyimpan tile yang berhasil dimuat di `transitscope-tiles` dengan batas gabungan 600 entri dan umur maksimal 14 hari. Detail jalan bisa kosong di area atau zoom lain, atau bila browser membuang cache. Rel, pencarian lokal, skor dan favorit tetap berfungsi. Setelah mengubah data statis, bangun ulang agar revisi cache ikut berubah.
+Buka halaman saat terhubung dan tunggu service worker selesai memasang cache. Workbox menyimpan aplikasi, font, ikon dan keempat GeoJSON. Setelah service worker aktif, kunjungi area dan zoom yang ingin diuji, lalu putuskan koneksi dan muat ulang. CacheFirst menyimpan tile yang berhasil dimuat di `transitscope-tiles` dengan batas gabungan 600 entri dan umur maksimal 14 hari. Detail jalan bisa kosong di area atau zoom lain, atau bila browser membuang cache. Rel, pencarian lokal, skor dan favorit tetap berfungsi. Setelah mengubah data statis, bangun ulang agar revisi cache ikut berubah.
 
 ## Data dan batas analisis
 
 - 125 stasiun unik, 4 moda, 9 koridor warna dan 11 LineString. Cikarang via Pasar Senen dan cabang Citayam ke Nambo punya ID sendiri.
 - LRT Jakarta Fase 1B mengikuti cakupan proyek dari Velodrome melalui Rawamangun, Pramuka BPKP, Pasar Pramuka dan Matraman LRT ke Manggarai. Manggarai memakai titik bersama KRL. Matraman KRL dan Matraman LRT memiliki lokasi berbeda.
-- [Referensi komunitas](https://github.com/iqbalShafiq/daily-route/blob/HEAD/research/data/rail-jakarta.json) memakai nama Pramuka, Matraman dan Proklamasi. Model ini mengikuti penamaan permintaan proyek. Letak Pasar Pramuka dan bentuk perpanjangan berupa perkiraan. Proklamasi belum dimodelkan sebagai pemberhentian tersendiri. Nama, lokasi, dan status layanan perlu dikonfirmasi ke operator. Skor sudah memperhitungkan semua titik dalam model.
+- [Referensi komunitas](https://github.com/iqbalShafiq/daily-route/blob/HEAD/research/data/rail-jakarta.json) memakai nama Pramuka, Matraman dan Proklamasi. Model ini mengikuti penamaan permintaan proyek. Letak Pasar Pramuka dan bentuk perpanjangan berupa perkiraan. Proklamasi belum dimodelkan sebagai pemberhentian tersendiri. Nama, lokasi, dan status layanan perlu dikonfirmasi ke operator. Skor memperhitungkan stasiun dari jaringan eksisting sesuai filter moda.
 - KRL mencakup Bogor, Nambo, Cikarang, Rangkasbitung, Tangerang dan Tanjung Priok. Data tidak memodelkan jadwal, arah perjalanan atau perubahan layanan sementara.
 - Titik baru bertanda transit mencakup percabangan Citayam, koneksi kereta bandara di BNI City, layanan lanjutan di Cikarang dan Rangkasbitung. Karet dan Grogol tetap mengikuti data awal. Cek jadwal operator sebelum perjalanan, khususnya untuk Karet, JIS, Jatake dan cabang Nambo.
 - `src/lib/scoring.ts` memakai modul jarak dan lingkaran Turf.js. Hanya moda aktif yang masuk analisis. Jarak lurus dibulatkan ke meter, waktu dibulatkan ke atas pada 80 m/menit. Skor jarak turun secara linear per rentang hingga nol pada 3 km. Keragaman menghitung moda unik dalam 1.500 m. Satu atau lebih hub dalam radius itu memberi total 15 poin. Kategori skor memakai ambang 45, 70, dan 85.

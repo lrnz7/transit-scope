@@ -1,5 +1,11 @@
 # Riwayat TransitScope
 
+## v4.2.0 · Fase 4B
+
+- Menambahkan sakelar **Rencana 2045 (JUTPI-3)** di Lapisan peta. Secara bawaan sakelar mati. Garis putus-putus dan titik kecil membuka keterangan usulan saat diklik.
+- Memisahkan 11 koridor dan 77 titik dari jaringan yang dipakai untuk menghitung skor. Validator dan tes memeriksa data rencana serta kesamaan laporan akses.
+- Nama dan urutan simpul mengacu pada peta skematik JUTPI Phase-3 / FDTJ (2025). Koordinat masih berupa perkiraan dan tidak menunjukkan trase resmi.
+
 ## v4.1.1 · Penyempurnaan UI dan dokumentasi
 
 - Menyelaraskan logo dan kolom pencarian pada ponsel. Tombol pencarian alamat tetap terlihat saat daftar digulir. Enter mengirim kueri alamat.
@@ -25,7 +31,3 @@
 ## v1.0.0 · Fase 1
 
 - Menginisialisasi PWA, peta Leaflet, 96 stasiun dan perhitungan dasar Skor Akses Transit.
-
-## Roadmap v4.2.0 · Fase 4B
-
-Overlay Rencana 2045 JUTPI-3 akan memisahkan tampilan jaringan rencana dari layanan eksisting. Fitur ini belum tersedia.

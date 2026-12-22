@@ -19,7 +19,7 @@ function coordinate(pair, id) {
   )
 }
 
-function index(collection, type) {
+function index(collection, type, planned = false) {
   assert(
     collection?.type === 'FeatureCollection' &&
       Array.isArray(collection.features) &&
@@ -34,8 +34,19 @@ function index(collection, type) {
     assert(!records.has(p.id), 'ID duplikat ' + p.id)
     records.set(p.id, feature)
     const coords = feature.geometry.coordinates
+    if (planned) {
+      assert.equal(p.status, 'planned')
+      assert.equal(p.source, 'JUTPI Phase-3 / FDTJ (2025)')
+      assert.equal(p.disclaimer, 'Usulan indikatif — koordinat belum final, bukan trase resmi')
+    } else {
+      assert.notEqual(p.status, 'planned', 'Usulan masuk jaringan aktif ' + p.id)
+    }
     if (type === 'Point') {
       coordinate(coords, p.id)
+      if (planned) {
+        assert(list(p.corridors), 'Koridor titik rencana ' + p.id)
+        continue
+      }
       assert(
         text(p.city) &&
           text(p.region) &&
@@ -49,7 +60,10 @@ function index(collection, type) {
       )
       assert.deepEqual(new Set(Object.keys(p.neighbors)), new Set(p.corridors), 'Tetangga ' + p.id)
     } else {
-      assert(text(p.mode) && list(p.stations) && p.stations.length >= 2, 'Properti jalur ' + p.id)
+      assert(
+        text(p.mode) && (planned || (list(p.stations) && p.stations.length >= 2)),
+        'Properti jalur ' + p.id,
+      )
       assert(Array.isArray(coords) && coords.length >= 2, 'Garis terlalu pendek ' + p.id)
       for (const pair of coords) coordinate(pair, p.id)
     }
@@ -97,9 +111,26 @@ export function validate(points, paths) {
   return { stations: stations.size, lines: lines.size }
 }
 
+export function validatePlanned(points, paths) {
+  const stations = index(points, 'Point', true)
+  const lines = index(paths, 'LineString', true)
+  for (const [id, station] of stations) {
+    for (const key of station.properties.corridors) {
+      const coords = lines.get(key)?.geometry.coordinates
+      assert(
+        coords?.some((xy) => same(xy, station.geometry.coordinates)),
+        id + ' di luar ' + key,
+      )
+    }
+  }
+  return { stations: stations.size, lines: lines.size }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const read = (name) =>
     JSON.parse(readFileSync(new URL('../public/data/' + name + '.geojson', import.meta.url), 'utf8'))
   const { stations, lines } = validate(read('stations'), read('lines'))
+  const planned = validatePlanned(read('planned-stations'), read('planned-lines'))
+  console.log('Rencana 2045 valid. ' + planned.stations + ' titik, ' + planned.lines + ' koridor.')
   console.log('GeoJSON valid. ' + stations + ' stasiun, ' + lines + ' lintasan.')
 }

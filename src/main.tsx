@@ -228,12 +228,16 @@ function Filters({
   network,
   modes,
   toggle,
+  planned,
+  togglePlanned,
   base,
   setBase,
 }: {
   network: Network
   modes: string[]
   toggle: (mode: string) => void
+  planned: boolean
+  togglePlanned: () => void
   base: Base
   setBase: (base: Base) => void
 }) {
@@ -313,6 +317,13 @@ function Filters({
               </button>
             )
           })}
+          <button role="switch" aria-checked={planned} onClick={togglePlanned}>
+            <span className="planned-sample" aria-hidden />
+            Rencana 2045 (JUTPI-3)
+            <span className="switch" aria-hidden>
+              <i />
+            </span>
+          </button>
         </div>
       )}
     </section>
@@ -530,6 +541,7 @@ function App({ network }: { network: Network }) {
   const [active, setActive] = useState<Slot>('A')
   const [favorites, setFavorites] = useState<'list' | 'save' | null>(null)
   const [selected, select] = useState<Station | null>(null)
+  const [planned, setPlanned] = useState(false)
   const [modes, setModes] = useState(network.modes)
   const [sheet, setSheet] = useState<SheetState>('half')
   const expanded = sheet === 'full'
@@ -700,8 +712,17 @@ function App({ network }: { network: Network }) {
           }
         />
       )}
-      <Filters network={network} modes={modes} toggle={toggle} base={base} setBase={setBase} />
+      <Filters
+        network={network}
+        modes={modes}
+        toggle={toggle}
+        planned={planned}
+        togglePlanned={() => setPlanned((on) => !on)}
+        base={base}
+        setBase={setBase}
+      />
       <MapView
+        planned={planned}
         navigation={navigation}
         comparing={comparing}
         network={network}

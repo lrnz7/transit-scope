@@ -1,3 +1,27 @@
+# Verifikasi TransitScope v4.2.0 · Fase 4B
+
+Basis `a6215b5`. Pemeriksaan `git diff` terhadap basis tidak menemukan perubahan pada `public/data/stations.geojson`, `public/data/lines.geojson` atau `src/lib/scoring.ts`.
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| `node scripts/validate-geojson.mjs` | Lulus untuk 125 stasiun dan 11 lintasan aktif serta 77 titik dan 11 koridor usulan. Validasi struktur tidak mengesahkan koordinat. |
+| `npm test` | 14 dari 14 lulus. Tes isolasi membandingkan seluruh hasil `analyze()` sebelum dan setelah pemuatan usulan di tiga lokasi dengan semua moda, hanya KRL dan tanpa moda. |
+| `npm run build` | TypeScript dan Vite lulus. Workbox menghasilkan 15 entri precache termasuk dua berkas rencana. |
+
+| Lokasi dengan semua moda | Sebelum memuat | Setelah memuat |
+| --- | ---: | ---: |
+| Pin awal | 98 | 98 |
+| Sukatani | 14 | 14 |
+| Cileungsi | 0 | 0 |
+
+## Delivery Gate antislop DURING
+
+Chromium headless pada 1366 × 850 dan 360 × 740 dengan permintaan tile eksternal diblokir. Uji ini memeriksa lapisan lokal dan interaksi peta. Letak stasiun usulan belum terverifikasi di lapangan.
+
+- Buka Lapisan peta. Sakelar rencana awalnya mati. Tekan Spasi untuk mengaktifkan dan Escape untuk menutup panel. Label muat pada satu baris dan tinggi tombol 44 piksel. Contoh garis putus-putus membedakan usulan dari moda aktif.
+- Klik titik Sukatani lalu garis menuju Harjamukti. Kedua popup memuat nama, label usulan, sumber dan catatan pengecualian skor. Pada layar ponsel, teks terbaca di antara kolom pencarian, tombol peta dan lembar laporan.
+- Matikan sakelar saat popup terbuka. Semua 88 fitur rencana dan popup hilang. Skor pin awal tetap 98/100 selama siklus mati, aktif, klik dan mati kembali.
+
 # Verifikasi TransitScope v4.1.1
 
 **PASS** untuk perubahan dari `7a6ab1a`. Kedua GeoJSON identik dengan commit tersebut. Validator melaporkan 125 stasiun dan 11 lintasan. Semua 12 tes Node lulus. Build TypeScript dan PWA menghasilkan 13 entri precache. Pengujian browser memakai Chromium headless, tile serta hasil Nominatim simulasi dan lokasi emulasi.
