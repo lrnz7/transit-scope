@@ -683,3 +683,42 @@ footer:has(.save) > .save {
     text-overflow: ellipsis;
   }
 }
+.access-pin {
+  gap: 8px;
+  min-height: 44px;
+}
+.access-pin > svg {
+  color: var(--blue);
+}
+.access-pin b {
+  font-size: 16px;
+}
+.access-pin > button[aria-pressed] {
+  margin: 0;
+  font-size: 14px;
+}
+.access-pin > .remove-pin {
+  width: 44px;
+  padding: 0;
+  color: inherit;
+}
+.comparing .access-pin > .remove-pin {
+  margin-right: 0;
+}
+.gate-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+.gate-list li span:last-child {
+  color: var(--muted);
+  white-space: nowrap;
+}
+@media (width < 760px) {
+  main:not(.expanded) .gate-list {
+    display: none;
+  }
+}

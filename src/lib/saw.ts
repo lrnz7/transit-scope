@@ -1,6 +1,6 @@
 import type { Feature, Point, Position } from 'geojson'
 
-export type Gate = Feature<Point, { id: string; name: string }>
+export type Gate = Feature<Point, { id: string; name: string | null }>
 
 export function weights(percent: number) {
   const transit = Number.isFinite(percent) ? Math.max(0, Math.min(100, Math.round(percent))) : 50
@@ -17,30 +17,28 @@ export function tollScore(meters: number) {
   return Math.round(100 * Math.max(0, 1 - Math.max(0, meters) / 5000))
 }
 
-export function nearestGate([lon, lat]: Position, gates?: Gate[] | null) {
-  let closest: Gate | undefined
-  let meters = Infinity
+export function nearestGates([lon, lat]: Position, gates?: Gate[] | null) {
   const scale = (Math.PI * 6371008.8) / 180
-  for (const gate of gates ?? []) {
-    const [x, y] = gate.geometry.coordinates
-    const dx = (x - lon) * Math.cos(((y + lat) * Math.PI) / 360)
-    const distance = scale * Math.hypot(dx, y - lat)
-    if (distance < meters) {
-      closest = gate
-      meters = distance
-    }
-  }
-  return closest
-    ? {
-        name: closest.properties.name,
-        coordinates: closest.geometry.coordinates,
-        meters: Math.round(meters),
-        score: tollScore(meters),
+  return (gates ?? [])
+    .map(({ geometry, properties }) => {
+      const [x, y] = geometry.coordinates
+      const dx = (x - lon) * Math.cos(((y + lat) * Math.PI) / 360)
+      return {
+        name: properties.name ?? properties.id,
+        coordinates: geometry.coordinates,
+        meters: scale * Math.hypot(dx, y - lat),
       }
-    : null
+    })
+    .sort((a, b) => a.meters - b.meters)
+    .slice(0, 3)
+    .map((gate) => ({ ...gate, meters: Math.round(gate.meters), score: tollScore(gate.meters) }))
 }
 
-export type NearestGates = Record<'A' | 'B', ReturnType<typeof nearestGate>>
+export function nearestGate(point: Position, gates?: Gate[] | null) {
+  return nearestGates(point, gates)[0] ?? null
+}
+
+export type NearestGates = Record<'A' | 'B', ReturnType<typeof nearestGates>>
 
 export function classify(transit: number, toll: number) {
   if (Math.max(transit, toll) < 40) return 'Terisolasi'

@@ -252,7 +252,9 @@ export function MapView(props: Props) {
     const routes = network.lines.filter((l) => modes.includes(l.properties.mode))
     const stroke = detailed ? 5 : 3.5
     for (const line of routes) {
-      L.geoJSON(line, { interactive: false, style: { color: '#fff', weight: stroke + 3 } }).addTo(group)
+      L.geoJSON(line, { interactive: false, style: { color: '#fff', weight: stroke + 3 } }).addTo(
+        group,
+      )
     }
     for (const [index, { geometry, properties }] of routes.entries()) {
       const coords = geometry.coordinates.map(ll)
@@ -272,7 +274,8 @@ export function MapView(props: Props) {
           count++
       }
       const style = { color: colorFor(properties), weight: stroke, interactive: false }
-      if (count > 1) L.polyline(coords.slice(0, count), { ...style, dashArray: '10 14' }).addTo(group)
+      if (count > 1)
+        L.polyline(coords.slice(0, count), { ...style, dashArray: '10 14' }).addTo(group)
       L.polyline(coords.slice(Math.max(0, count - 1)), style).addTo(group)
     }
     for (const slot of order) {
@@ -301,19 +304,20 @@ export function MapView(props: Props) {
     }
   }, [map, network, reports, active, modes, detailed])
   useEffect(() => {
-    if (!map || (!props.nearest.A && !props.nearest.B)) return
+    if (!map || (!props.nearest.A.length && !props.nearest.B.length)) return
     const group = L.layerGroup().addTo(map)
     const targets = new Set<Position>()
     for (const slot of ['A', 'B'] as const) {
-      const gate = props.nearest[slot]
       const pin = reports[slot]
-      if (!gate || !pin) continue
-      const end = ll(gate.coordinates)
-      const style = { color: '#334EAC', interactive: false, weight: 1.5 }
-      L.polyline([ll(pin.point), end], { ...style, dashArray: '4 5' }).addTo(group)
-      if (targets.has(gate.coordinates)) continue
-      targets.add(gate.coordinates)
-      L.circleMarker(end, { ...style, radius: 10, opacity: 0.7, fillOpacity: 0.12 }).addTo(group)
+      if (!pin) continue
+      for (const gate of props.nearest[slot]) {
+        const end = ll(gate.coordinates)
+        const style = { color: '#334EAC', interactive: false, weight: 1.5 }
+        L.polyline([ll(pin.point), end], { ...style, dashArray: '4 5' }).addTo(group)
+        if (targets.has(gate.coordinates)) continue
+        targets.add(gate.coordinates)
+        L.circleMarker(end, { ...style, radius: 10, opacity: 0.7, fillOpacity: 0.12 }).addTo(group)
+      }
     }
     return () => {
       group.remove()
@@ -348,14 +352,11 @@ export function MapView(props: Props) {
         }}
       />
       {map && <RoadLayer map={map} gates={props.gates} roads={props.roads} />}
-      {map && props.bus.length > 0 && (
-        <BusLayer map={map} enabled={props.bus} reset={resetBus} />
-      )}
+      {map && props.bus.length > 0 && <BusLayer map={map} enabled={props.bus} reset={resetBus} />}
       {map && createPortal(<Markers {...props} map={map} />, map.getPane('markerPane')!)}
       <div className="credit">
         <span className="map-author">
-          <span className="scale-bar" ref={scale} />
-          © Lorenzo Calvin (2026)
+          <span className="scale-bar" ref={scale} />© Lorenzo Calvin (2026)
         </span>
         {map && <Hotspot map={map} network={network} enabled={props.hotspot} />}
         {props.planned && plannedError && <span role="alert">Rencana 2045 gagal dimuat</span>}
@@ -436,7 +437,11 @@ function Markers({
           b.bottom > innerHeight - 5 ||
           obstacles.some(
             (r) =>
-              r.width && b.right > r.left && b.left < r.right && b.bottom > r.top && b.top < r.bottom,
+              r.width &&
+              b.right > r.left &&
+              b.left < r.right &&
+              b.bottom > r.top &&
+              b.top < r.bottom,
           )
         label.style.visibility = clipped ? 'hidden' : ''
       })
@@ -470,8 +475,7 @@ function Markers({
         Number(b.station.properties.is_hub) - Number(a.station.properties.is_hub),
     )
   const boxes = stops.map(({ pt }) => L.bounds(pt.subtract([8, 8]), pt.add([8, 8])))
-  for (const gate of Object.values(nearest)) {
-    if (!gate) continue
+  for (const gate of Object.values(nearest).flat()) {
     const pt = pos(gate.coordinates)
     boxes.push(L.bounds(pt.subtract([12, 12]), pt.add([12, 12])))
   }
@@ -530,7 +534,10 @@ function Markers({
           .find((l) => modes.includes(l.mode))!
         const detail = !!near && zoom >= 12
         const width = detail
-          ? Math.max((mobile() ? 110 : 118) + (near.meters >= 1000 ? 18 : 0), p.name.length * 8 + 20)
+          ? Math.max(
+              (mobile() ? 110 : 118) + (near.meters >= 1000 ? 18 : 0),
+              p.name.length * 8 + 20,
+            )
           : p.name.length * 7 + 9
         const compact = mobile() && h <= 565
         const height = detail ? (compact ? 28 : 50) : 20

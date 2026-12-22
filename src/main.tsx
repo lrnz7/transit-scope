@@ -27,7 +27,7 @@ import { busCategories, type BusCategory } from './BusLayer'
 import { ModeIcon } from './ModeIcon'
 import { Favorites } from './Favorites'
 import { AccessIndex, type IndexTab } from './AccessIndex'
-import { nearestGate } from './lib/saw'
+import { nearestGates } from './lib/saw'
 import { useRoadData } from './Roads'
 import { Comparison } from './Comparison'
 import { SheetHandle, type SheetState } from './SheetHandle'
@@ -708,8 +708,8 @@ function App({ network }: { network: Network }) {
   const showAccess = tab !== 'Transit' && !selected
   const nearest = useMemo(
     () => ({
-      A: showAccess && reports.A ? nearestGate(reports.A.point, gates) : null,
-      B: showAccess && reports.B ? nearestGate(reports.B.point, gates) : null,
+      A: showAccess && reports.A ? nearestGates(reports.A.point, gates) : [],
+      B: showAccess && reports.B ? nearestGates(reports.B.point, gates) : [],
     }),
     [showAccess, reports, gates],
   )
@@ -858,6 +858,11 @@ function App({ network }: { network: Network }) {
                 setPercent={setPercent}
                 tab={tab}
                 nearest={nearest}
+                removePin={(slot) => {
+                  setPins({ ...pins, [slot]: null })
+                  setActive(slot)
+                  expand(false)
+                }}
                 gateStatus={gates ? 'ready' : gates === null ? 'missing' : 'loading'}
                 reports={reports}
                 comparing={comparing}

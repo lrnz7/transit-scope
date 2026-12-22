@@ -1,13 +1,15 @@
 # Riwayat TransitScope
 
-## [Unreleased] / Fase 7
+## [5.0.0] - 2026-12-22
 
 * Panel skor menyediakan tab Transit, Tol dan Gabungan untuk satu pin maupun perbandingan A/B. Tab Gabungan menampilkan ringkasan akses, dua batang skor, tiga preset dan pengaturan bobot manual. Tombol bantuan menjelaskan metode SAW.
-* Tab Tol menampilkan nama gerbang terdekat dan jaraknya. Tab Tol dan Gabungan menghubungkan setiap pin ke gerbangnya dengan garis putus-putus dan cincin penanda.
+* Tab Tol menampilkan tiga gerbang terdekat beserta jaraknya. Hanya gerbang pertama yang menentukan skor tol.
+* Tab Tol dan Gabungan menampilkan garis putus-putus dan cincin untuk tiga gerbang per pin. Tombol × menghapus pin yang dipilih.
+* Data gerbang memakai koordinat lima desimal, properti `id` dan `name`, serta awalan GT. Gerbang tanpa nama tampil dengan ID sumber.
 * Gerbang tol dan jalan arteri memakai [GeoJSON opsional](docs/TOLL_AND_ARTERIAL.md). Aplikasi memeriksa ketersediaan berkas sebelum meminta data. Validator memeriksa geometri dan properti saat berkas tersedia.
 * Lapisan peta mengelompokkan angkutan umum, jalan dan tol, serta rencana 2045. Pemilih peta dasar tetap terlihat saat daftar bergulir. Aksi Hanya ini menampilkan kelompok Jalan & Tol. Rute Non-BRT terpilih tetap tersorot di bawah zoom 13.
 * CARTO dan OSM mempertahankan empat baris dan kolom tile di luar tampilan untuk mengurangi kedipan saat zoom. Hak cipta aplikasi kini tampil di kiri bawah peta.
-* Metodologi dan petunjuk Favorit menjelaskan penyimpanan lokal di IndexedDB. Versi paket mengikuti tag v4.3.0 sampai rilis berikutnya.
+* Metodologi dan petunjuk Favorit menjelaskan penyimpanan lokal di IndexedDB.
 
 ## v4.3.0 · Fase 5 dan 6
 

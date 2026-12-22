@@ -1,3 +1,4 @@
+import { MapPin, X } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { presets, saw, weights, type NearestGates } from './lib/saw'
 import type { Reports, Slot } from './lib/scoring'
@@ -14,6 +15,7 @@ type Props = {
   reports: Reports
   comparing: boolean
   active: Slot
+  removePin: (slot: Slot) => void
   choose: (slot: Slot) => void
   transitEnabled: boolean
   focus: boolean
@@ -72,6 +74,7 @@ export function AccessIndex({
   comparing,
   active,
   choose,
+  removePin,
   transitEnabled,
   focus,
   toggleFocus,
@@ -93,19 +96,33 @@ export function AccessIndex({
       {combined && !transitEnabled && <p>Aktifkan moda rel untuk menghitung SAW.</p>}
       <div className="index-pins" aria-live="polite">
         {slots.map((slot) => {
-          const gate = nearest[slot]
+          const gate = nearest[slot][0]
           const transit = transitEnabled ? (reports[slot]?.score ?? null) : null
           const result = saw(transit, gate?.score ?? null, percent)
           const score = combined ? result?.score : gate?.score
           return (
             <div key={slot} data-slot={slot}>
-              {comparing ? (
-                <button aria-pressed={active === slot} onClick={() => choose(slot)}>
-                  Pin {slot}
-                </button>
-              ) : (
-                <b>Pin A</b>
-              )}
+              <div className="row access-pin">
+                {comparing ? (
+                  <button aria-pressed={active === slot} onClick={() => choose(slot)}>
+                    Pin {slot}
+                  </button>
+                ) : (
+                  <>
+                    <MapPin size={21} weight="fill" aria-hidden />
+                    <b>Pin A</b>
+                  </>
+                )}
+                {reports[slot] && (
+                  <button
+                    className="remove-pin"
+                    aria-label={'Hapus Pin ' + slot}
+                    onClick={() => removePin(slot)}
+                  >
+                    <X />
+                  </button>
+                )}
+              </div>
               {!reports[slot] ? (
                 <p>Pilih titik di peta.</p>
               ) : (
@@ -125,7 +142,16 @@ export function AccessIndex({
                       <ScoreBar label="Tol" value={gate?.score ?? null} />
                     </>
                   ) : (
-                    gate && <p>{gate.name}</p>
+                    gate && (
+                      <ol className="gate-list" aria-label={'Gerbang terdekat Pin ' + slot}>
+                        {nearest[slot].map((item, i) => (
+                          <li key={i}>
+                            <span>{item.name}</span>
+                            <span>{metersText(item.meters)}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    )
                   )}
                 </>
               )}

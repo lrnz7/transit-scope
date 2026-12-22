@@ -145,7 +145,7 @@ export function validateRoads(collection, name) {
     ids.add(p.id)
     const { type, coordinates } = feature.geometry ?? {}
     if (gates) {
-      assert(type === 'Point' && text(p.name), p.id + ' perlu Point dan nama gerbang')
+      assert(type === 'Point' && (p.name === null || text(p.name)), p.id + ' perlu Point dan name berupa teks atau null')
       coordinate(coordinates, p.id)
     } else {
       assert(['LineString', 'MultiLineString'].includes(type), p.id + ' perlu garis')

@@ -4,7 +4,7 @@ Kedua berkas bersifat opsional. Simpan sebagai GeoJSON FeatureCollection berisi 
 
 | Berkas | Geometri | properties |
 | --- | --- | --- |
-| `toll-gates.geojson` | Point | `id` dan `name` wajib berupa teks berisi nilai |
+| `toll-gates.geojson` | Point | `id` wajib berupa teks. Isi `name` dengan nama gerbang atau `null` jika belum diketahui |
 | `arterial-roads.geojson` | LineString atau MultiLineString | `id` wajib berupa teks berisi nilai. `name` opsional, berupa teks jika diisi |
 
 ID harus unik dalam satu berkas dan stabil setelah pembaruan. Setiap ruas garis perlu sedikitnya dua titik berbeda. Simpan sumber dan tanggal ekstraksi bersama catatan rilis. Cantumkan atribusi © OpenStreetMap contributors dan ikuti ODbL saat mendistribusikan hasil.

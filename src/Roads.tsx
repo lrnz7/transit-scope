@@ -54,7 +54,7 @@ export function RoadLayer({ map, gates, roads }: RoadLayers & { map: L.Map }) {
     const group = L.layerGroup().addTo(map)
     for (const gate of gates) {
       const name = document.createElement('span')
-      name.textContent = gate.properties.name
+      name.textContent = gate.properties.name ?? gate.properties.id
       const [lon, lat] = gate.geometry.coordinates
       L.circleMarker([lat, lon], {
         radius: 6,
