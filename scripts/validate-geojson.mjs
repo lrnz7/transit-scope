@@ -1,0 +1,105 @@
+import { readFileSync } from 'node:fs'
+import { strict as assert } from 'node:assert'
+import { pathToFileURL } from 'node:url'
+
+const text = (v) => typeof v === 'string' && v.trim().length > 0
+const list = (v) => Array.isArray(v) && v.length && v.every(text) && new Set(v).size === v.length
+const same = (a, b) => a[0] === b[0] && a[1] === b[1]
+
+function coordinate(pair, id) {
+  assert(
+    Array.isArray(pair) &&
+      pair.length === 2 &&
+      pair.every(Number.isFinite) &&
+      pair[0] >= 106.3 &&
+      pair[0] <= 107.35 &&
+      pair[1] >= -6.95 &&
+      pair[1] <= -5.85,
+    id + ' perlu [lon, lat] di Jabodetabek, ditemukan ' + JSON.stringify(pair),
+  )
+}
+
+function index(collection, type) {
+  assert(
+    collection?.type === 'FeatureCollection' &&
+      Array.isArray(collection.features) &&
+      collection.features.length,
+    type + ' perlu FeatureCollection berisi data',
+  )
+  const records = new Map()
+  for (const feature of collection.features) {
+    const p = feature?.properties
+    assert(feature?.type === 'Feature' && feature.geometry?.type === type, 'Geometri harus ' + type)
+    assert(text(p?.id) && text(p.name), type + ' perlu id dan name')
+    assert(!records.has(p.id), 'ID duplikat ' + p.id)
+    records.set(p.id, feature)
+    const coords = feature.geometry.coordinates
+    if (type === 'Point') {
+      coordinate(coords, p.id)
+      assert(
+        text(p.city) &&
+          text(p.region) &&
+          typeof p.is_hub === 'boolean' &&
+          list(p.modes) &&
+          list(p.corridors) &&
+          p.neighbors &&
+          typeof p.neighbors === 'object' &&
+          !Array.isArray(p.neighbors),
+        'Properti stasiun tidak lengkap di ' + p.id,
+      )
+      assert.deepEqual(new Set(Object.keys(p.neighbors)), new Set(p.corridors), 'Tetangga ' + p.id)
+    } else {
+      assert(text(p.mode) && list(p.stations) && p.stations.length >= 2, 'Properti jalur ' + p.id)
+      assert(Array.isArray(coords) && coords.length >= 2, 'Garis terlalu pendek ' + p.id)
+      for (const pair of coords) coordinate(pair, p.id)
+    }
+  }
+  return records
+}
+
+export function validate(points, paths) {
+  const stations = index(points, 'Point')
+  const lines = index(paths, 'LineString')
+  for (const [id, line] of lines) {
+    const ids = line.properties.stations
+    const coords = line.geometry.coordinates
+    let cursor = 0
+    for (const [i, key] of ids.entries()) {
+      const station = stations.get(key)
+      assert(station?.properties.corridors.includes(id), 'Referensi tidak cocok ' + key + ' / ' + id)
+      const point = station.geometry.coordinates
+      while (cursor < coords.length && !same(coords[cursor], point)) cursor++
+      assert(
+        cursor < coords.length &&
+          (i !== 0 || cursor === 0) &&
+          (i !== ids.length - 1 || cursor === coords.length - 1),
+        'Urutan titik ' + key + ' / ' + id,
+      )
+      cursor++
+      assert.deepEqual(
+        station.properties.neighbors[id],
+        {
+          prev: ids[i - 1] ?? null,
+          next: ids[i + 1] ?? null,
+        },
+        'Tetangga tidak cocok ' + key + ' / ' + id,
+      )
+    }
+  }
+  for (const [id, { properties: p }] of stations) {
+    const modes = p.corridors.map((key) => {
+      const line = lines.get(key)?.properties
+      assert(line?.stations.includes(id), 'Koridor tidak cocok ' + key + ' / ' + id)
+      return line.mode
+    })
+    assert.deepEqual(new Set(modes), new Set(p.modes), 'Moda tidak cocok ' + id)
+  }
+  return { stations: stations.size, lines: lines.size }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const read = (name) =>
+    JSON.parse(readFileSync(new URL('../public/data/' + name + '.geojson', import.meta.url), 'utf8'))
+  const { stations, lines } = validate(read('stations'), read('lines'))
+  console.log('GeoJSON valid. ' + stations + ' stasiun, ' + lines + ' lintasan.')
+}

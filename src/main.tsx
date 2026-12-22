@@ -1,0 +1,530 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  CaretDown,
+  CaretRight,
+  CaretUp,
+  CursorClick,
+  Info,
+  MagnifyingGlass,
+  MapPin,
+  PersonSimpleWalk,
+  Stack,
+  Train,
+  X,
+} from '@phosphor-icons/react'
+import type { Position } from 'geojson'
+import { initialPoint, MapView, metersText } from './MapView'
+import { loadBase, type Base } from './lib/basemap'
+import { loadNetwork, type Network, type Station } from './lib/network'
+import { colorFor } from './lib/railColors'
+import { analyze, metersPerMinute, type Report } from './lib/scoring'
+import '@fontsource-variable/dm-sans'
+import 'leaflet/dist/leaflet.css'
+import './styles.css'
+
+type Inspect = (s: Station) => void
+
+function Search({ network, inspect }: { network: Network; inspect: Inspect }) {
+  const input = useRef<HTMLInputElement>(null)
+  const [query, setQuery] = useState('')
+  const [open, setOpen] = useState(false)
+  const results = network.stations.filter(({ properties: p }) =>
+    [p.name, p.city].some((v) => v.toLowerCase().includes(query.toLowerCase().trim())),
+  )
+  function select(station: Station) {
+    inspect(station)
+    setQuery('')
+    setOpen(false)
+    input.current?.blur()
+  }
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (
+        e.key === '/' &&
+        !document.querySelector('dialog[open]') &&
+        document.activeElement !== input.current
+      ) {
+        e.preventDefault()
+        input.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  }, [])
+  return (
+    <div
+      className="search"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false)
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation()
+          input.current?.focus()
+          setOpen(false)
+        }
+      }}
+    >
+      <label htmlFor="search" className="flex items-center gap-2.5">
+        <MagnifyingGlass size={20} weight="bold" aria-hidden />
+        <span className={query ? 'sr-only' : 'prompt'}>Cari stasiun atau kota</span>
+        <input
+          id="search"
+          autoComplete="off"
+          ref={input}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            setOpen(true)
+          }}
+          onFocus={() => setOpen(true)}
+          onClick={() => setOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && results.length) select(results[0])
+          }}
+        />
+        <kbd>/</kbd>
+      </label>
+      {open && (
+        <div className="results surface">
+          {!results.length && <p className="p-4">Tidak ada hasil. Coba nama stasiun atau kota lain.</p>}
+          {results.map((s) => (
+            <button key={s.properties.id} onClick={() => select(s)}>
+              <strong>{s.properties.name}</strong>
+              <small>
+                {s.properties.city} · {s.properties.modes.join(', ')}
+              </small>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Filters({
+  network,
+  modes,
+  toggle,
+}: {
+  network: Network
+  modes: string[]
+  toggle: (mode: string) => void
+}) {
+  const [open, setOpen] = useState(innerWidth >= 970)
+  const button = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const wide = matchMedia('(min-width: 970px)')
+    const resize = () => setOpen(wide.matches)
+    wide.addEventListener('change', resize)
+    return () => wide.removeEventListener('change', resize)
+  }, [])
+  return (
+    <section
+      className="layers surface"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation()
+          setOpen(false)
+          button.current?.focus()
+        }
+      }}
+    >
+      <button
+        ref={button}
+        aria-label="Lapisan peta"
+        aria-expanded={open}
+        className="layer-title"
+        onClick={() => setOpen(!open)}
+      >
+        <Stack size={21} weight="bold" />
+        <span>Lapisan peta</span>
+        {open ? <CaretUp /> : <CaretDown />}
+      </button>
+      {open && (
+        <div className="layer-list">
+          {network.modes.map((mode) => {
+            const on = modes.includes(mode)
+            const colors = new Set(
+              network.lines
+                .filter((l) => l.properties.mode === mode)
+                .map((l) => colorFor(l.properties)),
+            )
+            return (
+              <button role="switch" aria-checked={on} key={mode} onClick={() => toggle(mode)}>
+                <span className="swatch" aria-hidden>
+                  {[...colors].map((c) => (
+                    <i key={c} style={{ background: c }} />
+                  ))}
+                </span>
+                {mode}
+                <span className="switch" aria-hidden>
+                  <i />
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function Score({ report, inspect, network }: { report: Report; inspect: Inspect; network: Network }) {
+  const { score, rating, nearest } = report
+  return (
+    <>
+      <section className="score">
+        <div className="gauge">
+          <svg width="94" height="94" viewBox="0 0 100 100" aria-hidden>
+            <circle cx="50" cy="50" r="45" fill="none" stroke="#d7e5fe" strokeWidth="8" />
+            <circle
+              cx="50"
+              cy="50"
+              r="45"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="8"
+              pathLength="100"
+              strokeDasharray={score + ' 100'}
+              strokeLinecap={score ? 'round' : 'butt'}
+              transform="rotate(-90 50 50)"
+            />
+          </svg>
+          <strong>{score}</strong>
+          <small>/100</small>
+        </div>
+        <div>
+          <h2>Skor Akses Transit</h2>
+          <strong>{rating}</strong>
+        </div>
+      </section>
+      <dl className="breakdown">
+        {(
+          [
+            ['Jarak terdekat', report.proximity, 60],
+            ['Keragaman moda', report.diversity, 25],
+            ['Stasiun transit', report.bonus, 15],
+          ] as const
+        ).map(([title, points, total]) => (
+          <div key={title}>
+            <dt>{title}</dt>
+            <dd>
+              <b>{points}</b> / {total}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <section className="nearest">
+        <h2>Stasiun terdekat</h2>
+        {nearest.map(({ station, meters, minutes }) => {
+          const p = station.properties
+          return (
+            <button key={p.id} onClick={() => inspect(station)}>
+              <span
+                className="rail-icon"
+                style={{ color: colorFor(network.lineById.get(p.corridors[0])!) }}
+              >
+                <Train weight="fill" size={22} />
+              </span>
+              <span className="grow">
+                <b>{p.name}</b>
+                <small>{p.modes.join(', ')}</small>
+              </span>
+              <span className="text-right">
+                <b>{metersText(meters)}</b>
+                <small>
+                  <PersonSimpleWalk weight="bold" size={14} />
+                  {minutes} mnt
+                </small>
+              </span>
+              <CaretRight aria-hidden size={15} />
+            </button>
+          )
+        })}
+      </section>
+    </>
+  )
+}
+
+function Inspector({
+  station,
+  network,
+  inspect,
+  close,
+}: {
+  station: Station
+  network: Network
+  inspect: Inspect
+  close: () => void
+}) {
+  const p = station.properties
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+  }, [station])
+  return (
+    <section className="inspector">
+      <div className="row">
+        <h2 tabIndex={-1} ref={heading}>
+          {p.name}
+        </h2>
+        <button onClick={close} aria-label="Tutup detail stasiun">
+          <X />
+        </button>
+      </div>
+      <p>
+        {p.city}, {p.region}
+      </p>
+      <p className="pt-2 font-semibold">{p.is_hub ? 'Stasiun transit' : 'Stasiun nontransit'}</p>
+      {p.corridors.map((id) => {
+        const line = network.lineById.get(id)!
+        const { prev, next } = p.neighbors[id]
+        function neighbor(key: string | null) {
+          if (!key) return <small>Ujung data</small>
+          const stop = network.stationById.get(key)!
+          return <button onClick={() => inspect(stop)}>{stop.properties.name}</button>
+        }
+        return (
+          <div className="route" key={id}>
+            <h3>
+              <i style={{ background: colorFor(line) }} />
+              {line.mode} · {line.name}
+            </h3>
+            <div>
+              {neighbor(prev)}
+              <span aria-label="Tetangga">↔</span>
+              {neighbor(next)}
+            </div>
+          </div>
+        )
+      })}
+    </section>
+  )
+}
+
+function Method() {
+  const ref = useRef<HTMLDialogElement>(null)
+  return (
+    <footer>
+      <button onClick={() => ref.current?.showModal()}>
+        <Info size={19} weight="bold" />
+        Metodologi
+      </button>
+      <dialog
+        ref={ref}
+        aria-labelledby="method-title"
+        onClick={(e) => {
+          if (e.target === ref.current) ref.current.close()
+        }}
+      >
+        <article>
+          <div className="row">
+            <h2 id="method-title">Metodologi</h2>
+            <button aria-label="Tutup metodologi" onClick={() => ref.current?.close()}>
+              <X />
+            </button>
+          </div>
+          <p>
+            TransitScope mengukur jarak lurus dari Pin A. Estimasi waktu jalan kaki memakai kecepatan{' '}
+            {metersPerMinute} m/menit dan pembulatan ke atas. Jalan memutar, kali, tol, dan hambatan
+            fisik lain belum masuk hitungan.
+          </p>
+          <h3>Skor Akses Transit</h3>
+          <p>
+            Hanya moda aktif yang masuk hitungan. Lingkaran menunjukkan radius 400 m, 800 m, dan 1.500
+            m.
+          </p>
+          <p>
+            <b>Jarak terdekat.</b> Hingga 400 m mendapat 60 poin. Dari 401 sampai 800 m, poin turun dari
+            59 ke 45. Dari 801 sampai 1.500 m, poin turun dari 44 ke 20. Setelah itu, poin turun dari 19
+            ke 0 pada 3 km. Penurunan di tiap rentang bersifat linear.
+          </p>
+          <p>
+            <b>Keragaman moda.</b> Dalam 1.500 m, satu moda memberi 10 poin, dua moda 18 poin, dan tiga
+            moda atau lebih 25 poin.
+          </p>
+          <p>
+            <b>Transit.</b> Setidaknya satu stasiun transit dalam 1.500 m memberi 15 poin.
+          </p>
+          <p>Skor 85–100 berarti sangat baik, 70–84 baik, 45–69 cukup, dan di bawah 45 terbatas.</p>
+          <h3>Cakupan data</h3>
+          <p>
+            Data awal mencakup sebagian jaringan DKI Jakarta, Depok, Kota Bekasi, Tangerang, dan
+            Tangerang Selatan. Detail jalan terutama tersedia di DKI. Skor di tepi cakupan bisa lebih
+            rendah karena stasiun di luar data.
+          </p>
+          <p>
+            Data rel dan jalan © OpenStreetMap contributors (ODbL). Batas wilayah dari
+            JABODETABEK_GEOJSON, sungai dari RiverApp.
+          </p>
+        </article>
+      </dialog>
+    </footer>
+  )
+}
+
+function App({ network, base }: { network: Network; base: Base | null }) {
+  const [point, setPoint] = useState<Position | null>(initialPoint)
+  const [selected, select] = useState<Station | null>(null)
+  const [modes, setModes] = useState(network.modes)
+  const [expanded, expand] = useState(false)
+  const [collapsed, collapse] = useState(false)
+  const drag = useRef(0)
+  const moved = useRef(false)
+  const report = useMemo(
+    () => (point ? analyze(point, network.stations, modes) : null),
+    [network, point, modes],
+  )
+  const place = useCallback((pt: Position) => {
+    select(null)
+    setPoint(pt)
+    expand(false)
+    collapse(false)
+  }, [])
+  const inspect = (station: Station) => {
+    if (!station.properties.modes.some((m) => modes.includes(m)))
+      setModes([...modes, ...station.properties.modes])
+    select(station)
+    expand(true)
+    collapse(false)
+  }
+  function toggle(mode: string) {
+    setModes(modes.includes(mode) ? modes.filter((m) => m !== mode) : [...modes, mode])
+    select(null)
+    expand(false)
+  }
+  function close() {
+    select(null)
+    expand(false)
+    document.querySelector<HTMLElement>('.map')?.focus({ preventScroll: true })
+  }
+  return (
+    <main
+      className={'tabular-nums' + (expanded ? ' expanded' : '') + (collapsed ? ' collapsed' : '')}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && !document.querySelector('dialog[open]')) close()
+      }}
+    >
+      <div className="panel surface">
+        <header>
+          <div className="row">
+            <div className="brand">
+              <Train aria-hidden weight="fill" size={26} />
+            </div>
+            <h1>TransitScope</h1>
+            <button
+              aria-label={collapsed ? 'Buka panel' : 'Ringkas panel'}
+              aria-expanded={!collapsed}
+              onClick={() => collapse(!collapsed)}
+            >
+              {collapsed ? <CaretDown /> : <CaretUp />}
+            </button>
+          </div>
+          <Search network={network} inspect={inspect} />
+        </header>
+        <aside className="sheet" aria-label="Analisis akses">
+          <button
+            className="grab"
+            aria-expanded={expanded}
+            aria-label={expanded ? 'Ringkas laporan' : 'Buka laporan'}
+            onPointerDown={(e) => {
+              drag.current = e.clientY
+              moved.current = false
+              e.currentTarget.setPointerCapture(e.pointerId)
+            }}
+            onPointerMove={(e) => {
+              if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+              const delta = drag.current - e.clientY
+              if (Math.abs(delta) > 24) {
+                moved.current = true
+                expand(delta > 0)
+              }
+            }}
+            onClick={(e) => {
+              if (!moved.current || !e.detail) expand(!expanded)
+            }}
+          >
+            <i />
+          </button>
+          <div className="sheet-body" key={selected?.properties.id}>
+            {selected ? (
+              <Inspector station={selected} network={network} inspect={inspect} close={close} />
+            ) : !modes.length ? (
+              <p className="empty">Aktifkan moda di Lapisan peta untuk menghitung skor.</p>
+            ) : !report ? (
+              <p className="empty">Pilih titik di peta untuk melihat skor dan stasiun terdekat.</p>
+            ) : (
+              <>
+                <div className="row pin-info">
+                  <MapPin size={21} weight="fill" aria-hidden />
+                  <b>Pin A</b>
+                  <span>
+                    {report.point[1].toFixed(5)}, {report.point[0].toFixed(5)}
+                  </span>
+                  <button
+                    aria-label="Hapus Pin A"
+                    onClick={() => {
+                      setPoint(null)
+                      expand(false)
+                    }}
+                  >
+                    <X />
+                  </button>
+                </div>
+                <Score report={report} inspect={inspect} network={network} />
+              </>
+            )}
+            <Method />
+          </div>
+        </aside>
+      </div>
+      <Filters network={network} modes={modes} toggle={toggle} />
+      <MapView
+        network={network}
+        report={report}
+        modes={modes}
+        selected={selected}
+        place={place}
+        inspect={inspect}
+        base={base}
+      />
+      <div className="hint surface">
+        <CursorClick size={20} weight="bold" />
+        {point ? 'Klik peta untuk memindahkan Pin A' : 'Klik peta untuk menaruh Pin A'}
+      </div>
+      <div className="credit">
+        {base ? '' : 'Peta dasar tidak tersedia · '}© OpenStreetMap contributors · ODbL
+      </div>
+    </main>
+  )
+}
+
+function Startup() {
+  const [data, setData] = useState<[Network, Base | null]>()
+  const [error, setError] = useState(false)
+  useEffect(() => {
+    Promise.all([loadNetwork(), loadBase().catch(() => null)])
+      .then(setData)
+      .catch(() => setError(true))
+  }, [])
+  if (data) return <App network={data[0]} base={data[1]} />
+  return (
+    <main className="grid place-content-center gap-3 text-center">
+      <h1>TransitScope</h1>
+      {error ? (
+        <>
+          <p role="alert">Data jaringan gagal dimuat. Periksa koneksi.</p>
+          <button className="surface" onClick={() => location.reload()}>
+            Muat ulang
+          </button>
+        </>
+      ) : (
+        <p role="status">Memuat peta dan stasiun…</p>
+      )}
+    </main>
+  )
+}
+
+createRoot(document.getElementById('root')!).render(<Startup />)
