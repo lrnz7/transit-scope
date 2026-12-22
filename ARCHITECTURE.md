@@ -19,6 +19,8 @@ TransitScope adalah aplikasi satu halaman yang menjalankan analisis rel di brows
 
 ## Antarmuka dan lokasi
 
+`ModeIcon.tsx` memakai SVG sesuai moda dan warna dari `colorFor`. Daftar terdekat memakai koridor aktif pertama per stasiun. Inspector menampilkan ikon setiap koridor. Hak cipta aplikasi tercantum di akhir Metodologi.
+
 - `src/main.tsx` mengelola pencarian, inspector dan laporan tunggal. `src/Comparison.tsx` menampilkan pasangan laporan. `src/styles.css` dan `src/analysis.css` mengatur panel desktop dan lembar seluler di bawah 760 piksel.
 - `src/SheetHandle.tsx` menangkap pointer dan menggeser lembar lewat transform. React menyimpan posisi akhir closed, half atau full. Media query prefers-reduced-motion mematikan transisi.
 - `src/LocateButton.tsx` meminta lokasi hanya setelah tombol ditekan. Browser membutuhkan izin dan konteks aman. Hasil yang valid memindahkan pin aktif. Kegagalan tidak mengganti koordinat.
@@ -26,7 +28,7 @@ TransitScope adalah aplikasi satu halaman yang menjalankan analisis rel di brows
 
 ## Layanan peta
 
-`src/lib/basemap.ts` memilih CARTO Positron jika VITE_CARTO_API_KEY terisi saat build. Selain itu OSM menjadi satu-satunya pilihan aktif. Nilai VITE_* terlihat di klien. Penyedia menerima permintaan tile sesuai area peta.
+`src/lib/basemap.ts` memilih CARTO Positron jika VITE_CARTO_API_KEY terisi saat build. Selain itu OSM menjadi satu-satunya pilihan aktif. Nilai VITE_* terlihat di klien. Penyedia menerima permintaan tile sesuai area peta. Pada zoom 19, Leaflet memperbesar tile CARTO level 18 dan meminta tile OSM level 19 sesuai `maxNativeZoom` masing-masing.
 
 Nama stasiun dan kota dicari lokal. Tombol alamat dan Enter mengirim teks ke Nominatim melalui `src/lib/geocoding.ts` dengan batas negara Indonesia, prioritas Jabodetabek dan Jawa, jeda 450 ms, pembatalan kueri lama, pembatasan laju per tab dan cache memori. VITE_NOMINATIM_URL dapat menunjuk proksi sendiri. Lihat [README](README.md) untuk ketentuan penyedia.
 

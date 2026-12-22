@@ -1,3 +1,9 @@
+# Verifikasi TransitScope v4.2.1
+
+- Validator GeoJSON, 14 tes Node dan build PWA lulus. Semua GeoJSON dan `src/lib/scoring.ts` identik dengan `b530f9d`.
+- Pada zoom 19 di Chromium dengan tile simulasi, permintaan CARTO mencapai level 18 dan OSM level 19 tanpa pesan kegagalan. Ketersediaan server penyedia tidak diuji.
+- SVG muncul di daftar terdekat. Inspector Bogor, Bundaran HI, Harjamukti dan Velodrome menampilkan empat bentuk berbeda. Metodologi memuat © 2026 Lorenzo Calvin.
+
 # Verifikasi TransitScope v4.2.0 · Fase 4B
 
 Basis `a6215b5`. Pemeriksaan `git diff` terhadap basis tidak menemukan perubahan pada `public/data/stations.geojson`, `public/data/lines.geojson` atau `src/lib/scoring.ts`.

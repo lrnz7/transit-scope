@@ -417,10 +417,8 @@ article p {
   gap: 8px;
   font-weight: 700;
 }
-.route i {
-  width: 18px;
-  height: 5px;
-  border-radius: 2px;
+.route svg {
+  flex-shrink: 0;
 }
 .route div {
   display: grid;

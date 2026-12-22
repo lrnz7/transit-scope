@@ -5,6 +5,7 @@ export const defaultBase = apiKey ? 'carto' : 'osm'
 
 export const basemaps = {
   carto: {
+    maxNativeZoom: 18,
     label: 'Bersih (CARTO)',
     url: apiKey
       ? 'https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key=' +
@@ -12,6 +13,7 @@ export const basemaps = {
       : null,
   },
   osm: {
+    maxNativeZoom: 19,
     label: 'OSM (Standar)',
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   },
@@ -19,7 +21,9 @@ export const basemaps = {
 export type Base = keyof typeof basemaps
 
 export function attachBase(map: L.Map, base: Base, unavailable: (failed: boolean) => void) {
-  const layer = L.tileLayer(basemaps[base].url ?? basemaps.osm.url, {
+  const { url, maxNativeZoom } = basemaps[base]
+  const layer = L.tileLayer(url ?? basemaps.osm.url, {
+    maxNativeZoom: url ? maxNativeZoom : basemaps.osm.maxNativeZoom,
     minZoom: 8,
     maxZoom: 19,
     crossOrigin: 'anonymous',

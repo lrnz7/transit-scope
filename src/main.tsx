@@ -23,6 +23,7 @@ import { searchAddress, type Address } from './lib/geocoding'
 import { loadNetwork, type Network, type Station } from './lib/network'
 import { colorFor } from './lib/railColors'
 import { analyze, metersPerMinute, type Report, type Slot } from './lib/scoring'
+import { ModeIcon } from './ModeIcon'
 import { Favorites } from './Favorites'
 import { Comparison } from './Comparison'
 import { SheetHandle, type SheetState } from './SheetHandle'
@@ -330,7 +331,14 @@ function Filters({
   )
 }
 
-function Score({ report, inspect, network }: { report: Report; inspect: Inspect; network: Network }) {
+function Score({
+  report, inspect, network, modes,
+}: {
+  report: Report
+  inspect: Inspect
+  network: Network
+  modes: string[]
+}) {
   const { score, rating, nearest } = report
   return (
     <>
@@ -379,13 +387,13 @@ function Score({ report, inspect, network }: { report: Report; inspect: Inspect;
         <h2>Stasiun terdekat</h2>
         {nearest.map(({ station, meters, minutes }) => {
           const p = station.properties
+          const line = p.corridors
+            .map((id) => network.lineById.get(id)!)
+            .find((route) => modes.includes(route.mode))!
           return (
             <button key={p.id} onClick={() => inspect(station)}>
-              <span
-                className="rail-icon"
-                style={{ color: colorFor(network.lineById.get(p.corridors[0])!) }}
-              >
-                <Train weight="fill" size={22} />
+              <span className="rail-icon">
+                <ModeIcon line={line} />
               </span>
               <span className="grow">
                 <b>{p.name}</b>
@@ -448,7 +456,7 @@ function Inspector({
         return (
           <div className="route" key={id}>
             <h3>
-              <i style={{ background: colorFor(line) }} />
+              <ModeIcon line={line} />
               {line.mode} · {line.name}
             </h3>
             <div>
@@ -527,6 +535,7 @@ function Method({ save }: { save?: () => void }) {
             Data rel dan jalan © OpenStreetMap contributors (ODbL). Peta terang © CARTO. Pencarian
             alamat mengirim teks ke Nominatim. Pencarian stasiun dan kota berjalan di perangkat.
           </p>
+          <p><small>© 2026 Lorenzo Calvin</small></p>
         </article>
       </dialog>
     </footer>
@@ -694,7 +703,7 @@ function App({ network }: { network: Network }) {
                     <X />
                   </button>
                 </div>
-                <Score report={report} inspect={inspect} network={network} />
+                <Score modes={modes} report={report} inspect={inspect} network={network} />
               </>
             )}
             <Method save={canSave ? () => setFavorites('save') : undefined} />

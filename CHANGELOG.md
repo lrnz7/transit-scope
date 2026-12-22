@@ -1,5 +1,10 @@
 # Riwayat TransitScope
 
+## v4.2.1 · Zoom dan ikon moda
+
+- Pada zoom 19, peta CARTO memperbesar tile level 18. OSM tetap memakai level 19.
+- Daftar stasiun terdekat dan inspector memakai empat ikon sesuai moda dan warna koridor. Metodologi menampilkan © 2026 Lorenzo Calvin.
+
 ## v4.2.0 · Fase 4B
 
 - Menambahkan sakelar **Rencana 2045 (JUTPI-3)** di Lapisan peta. Secara bawaan sakelar mati. Garis putus-putus dan titik kecil membuka keterangan usulan saat diklik.
