@@ -1,6 +1,40 @@
 # TransitScope
 
-Peta akses jaringan rel Jabodetabek untuk analisis satu titik. Buka peta, pilih lokasi, lalu pilih salah satu stasiun untuk melihat koridor dan tetangganya. Pin A awal menampilkan contoh di Jakarta. Pencarian menerima nama stasiun atau kota. Tekan `/` untuk mencari. Saat peta mendapat fokus, gunakan tombol panah untuk menggeser peta dan Enter untuk memilih titik tengah.
+TransitScope mengukur akses ke jaringan rel Jabodetabek dari satu atau dua lokasi. Pilih lokasi di peta atau pilih penanda stasiun untuk melihat koridor dan tetangganya. Pin A awal menampilkan contoh di Jakarta. Tekan `/` untuk mencari stasiun atau kota. Saat peta mendapat fokus, gunakan tombol panah untuk menggeser peta dan Enter untuk menaruh pin aktif di tengah.
+
+## Membandingkan dua lokasi
+
+1. Pilih lokasi A di **Single (A)**. Beralih ke **Compare (A vs B)** dan pilih B di peta. Jika kedua posisi masih kosong, aplikasi mengaktifkan A lebih dulu.
+2. Pilih kolom A atau B untuk memindahkan pin itu. Tanda centang menunjukkan pin aktif. Kedua pin punya tiga lingkaran dan garis menuju tiga stasiun terdekat. Garis pin lain lebih tipis dan transparan. Peta mengutamakan label jarak pin aktif ketika ruang cukup.
+3. Bandingkan skor, stasiun terdekat, waktu jalan kaki, moda dan akses transit pada dua kolom. Di ponsel, ketuk atau tarik gagang panel ke atas untuk melihat rincian dan tombol tindakan. Kedua lokasi memakai filter moda yang sama.
+4. **Tukar A ↔ B** menukar lokasi. **Reset Compare** mengosongkan kedua pin tanpa mengubah favorit. Kembali ke Single menyembunyikan B selama sesi. Membuka favorit menggantikan titik yang sedang ditampilkan.
+
+## Favorit dan backup offline
+
+Pilih **Simpan ke Favorit** pada laporan dengan satu titik atau pasangan lengkap. Beri nama sepanjang 1 sampai 80 karakter. Buka **Favorit** dari ikon penanda buku untuk membuka, mengganti nama atau menghapus entri. Saat dibuka, aplikasi menghitung ulang skor dari koordinat dan filter tersimpan. Jika semua moda tersimpan sudah tidak tersedia, aplikasi mengaktifkan semua moda yang tersedia.
+
+Browser menyimpan data per origin di IndexedDB `transitscope` versi 1, object store `favorites`, dengan `keyPath: "id"`. Sebelum menghapus data situs atau berganti browser, pilih **Export .json** dan simpan berkas di tempat aman. Koordinat dalam backup berupa teks biasa. Aplikasi tidak menyinkronkan favorit ke akun atau server.
+
+Contoh struktur `transitscope-favorit.json` untuk satu lokasi memakai urutan [lon, lat]. Untuk pasangan, `b` berisi koordinat kedua. Aplikasi membuat UUID untuk tiap penyimpanan baru dan mencatat waktu perubahan dalam ISO 8601 UTC.
+
+```json
+{
+  "format": "TransitScope",
+  "version": 1,
+  "favorites": [
+    {
+      "id": "c01825bd-1085-473b-83e5-bfab7a7af780",
+      "name": "Contoh lokasi A",
+      "a": [106.8187, -6.2066],
+      "b": null,
+      "modes": ["KRL", "MRT"],
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
+  ]
+}
+```
+
+Pilih **Import .json** untuk memulihkan backup. Aplikasi memeriksa format, versi dan semua entri sebelum menambah data dalam satu transaksi. ID ganda di dalam berkas membatalkan impor. Bila ID sudah ada di browser, versi lokal tetap berlaku. Dua ID berbeda boleh memakai nama yang sama.
 
 ## Menjalankan proyek
 
@@ -47,4 +81,4 @@ Data turunan OpenStreetMap © [OpenStreetMap contributors](https://www.openstree
 - [Taman Jakarta](https://github.com/renaro-labs/jakarta-heat/tree/HEAD/data/processed), [elemen peta Jakarta Pusat](https://github.com/alexandephilia/JakSim/tree/HEAD/public/data), [sungai RiverApp](https://github.com/lrnz7/river-app/tree/HEAD/data), [wilayah Jabodetabek](https://github.com/dekaalif/JABODETABEK_GEOJSON).
 - Ikon kereta sementara memakai glif [Phosphor](public/PHOSPHOR-LICENSE.txt). DM Sans tersedia lokal melalui Fontsource.
 
-[Laporan verifikasi Hari 1](VERIFICATION.md)
+[Laporan verifikasi Hari 2 dan Hari 1](VERIFICATION.md)

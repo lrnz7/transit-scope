@@ -1,0 +1,67 @@
+import 'fake-indexeddb/auto'
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  listFavorites,
+  saveFavorite,
+  renameFavorite,
+  deleteFavorite,
+  exportBackup,
+  importBackup,
+} from '../src/lib/storage.ts'
+
+const single = { a: [106.8, -6.2], b: null, modes: ['KRL'] }
+const pair = { ...single, b: [106.82, -6.3], modes: ['KRL', 'MRT'] }
+
+test('ekspor, hapus, pemulihan dan konflik ID dalam IndexedDB', async () => {
+  const home = await saveFavorite('  Rumah  ', single)
+  const both = await saveFavorite('A vs B', pair)
+  const backup = await exportBackup()
+  const decoded = JSON.parse(backup)
+  assert.equal(decoded.version, 1)
+  assert.equal(decoded.format, 'TransitScope')
+  assert.equal(decoded.favorites.length, 2)
+  assert.equal(home.name, 'Rumah')
+  await deleteFavorite(both.id)
+  await renameFavorite(home.id, 'Rumah baru')
+  assert.deepEqual(await importBackup(backup), { added: 1, skipped: 1 })
+  const restored = await listFavorites()
+  assert.equal(restored.find((r) => r.id === home.id).name, 'Rumah baru')
+  assert.deepEqual(
+    restored.find((r) => r.id === both.id),
+    both,
+  )
+  assert.deepEqual(await importBackup(backup), { added: 0, skipped: 2 })
+  await deleteFavorite(home.id)
+  await deleteFavorite(both.id)
+  await assert.rejects(renameFavorite(both.id, 'Lama'))
+  assert.deepEqual(await listFavorites(), [])
+})
+
+test('tolak seluruh backup jika ada satu entri salah, tanpa mengubah data lama', async () => {
+  const old = await saveFavorite('Awal', single)
+  const first = { ...old, id: 'new' }
+  for (const change of [
+    { a: [-6, 106] },
+    { b: [5] },
+    { modes: [] },
+    { name: '  ' },
+    { id: 'new' },
+    { updatedAt: 'x' },
+  ]) {
+    const invalid = JSON.stringify({
+      format: 'TransitScope',
+      version: 1,
+      favorites: [first, { ...old, id: 'two', ...change }],
+    })
+    await assert.rejects(importBackup(invalid))
+    assert.deepEqual(await listFavorites(), [old])
+  }
+  for (const text of ['{', '[]', '{}', '{"format":"TransitScope","version":2,"favorites":[]}']) {
+    await assert.rejects(importBackup(text))
+  }
+  await assert.rejects(saveFavorite('  ', pair))
+  await assert.rejects(renameFavorite(old.id, 'x'.repeat(81)))
+  assert.deepEqual(await listFavorites(), [old])
+  await deleteFavorite(old.id)
+})

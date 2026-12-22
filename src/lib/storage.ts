@@ -1,0 +1,152 @@
+import type { Position } from 'geojson'
+
+export type Locations = {
+  a: Position
+  b: Position | null
+  modes: string[]
+}
+
+export type Favorite = Locations & {
+  id: string
+  name: string
+  updatedAt: string
+}
+
+const dbName = 'transitscope'
+const storeName = 'favorites'
+const dbVersion = 1
+const backupVersion = 1
+export const nameLimit = 80
+
+function openDatabase() {
+  return new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open(dbName, dbVersion)
+    let blocked = false
+    request.onblocked = () => {
+      blocked = true
+      reject(new RangeError('Tutup tab TransitScope lain lalu coba lagi.'))
+    }
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore(storeName, { keyPath: 'id' })
+    }
+    request.onerror = () => reject(request.error)
+    request.onsuccess = () => (blocked ? request.result.close() : resolve(request.result))
+  })
+}
+
+function result<T>(request: IDBRequest<T>) {
+  return new Promise<T>((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+}
+
+async function transaction<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => Promise<T>) {
+  const db = await openDatabase()
+  try {
+    const tx = db.transaction(storeName, mode)
+    const done = new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve()
+      tx.onabort = () => reject(tx.error)
+    })
+    // Wait for commit, since quota errors can follow a successful request.
+    const [value] = await Promise.all([run(tx.objectStore(storeName)), done])
+    return value
+  } finally {
+    db.close()
+  }
+}
+
+function validPoint(p: unknown): p is Position {
+  return (
+    Array.isArray(p) &&
+    p.length === 2 &&
+    p.every(Number.isFinite) &&
+    Math.abs(p[0]) <= 180 &&
+    Math.abs(p[1]) <= 90
+  )
+}
+
+function checkedName(name: unknown) {
+  if (typeof name !== 'string' || !name.trim() || name.trim().length > nameLimit) {
+    throw new RangeError('Masukkan nama favorit sepanjang 1 sampai 80 karakter.')
+  }
+  return name.trim()
+}
+
+function checkRecord(input: unknown): Favorite {
+  if (!input || typeof input !== 'object') throw new RangeError('Isi favorit tidak valid.')
+  const { id, name, a, b, modes, updatedAt } = input as Partial<Favorite>
+  if (
+    typeof id !== 'string' ||
+    !id.trim() ||
+    !validPoint(a) ||
+    !(b === null || validPoint(b)) ||
+    typeof updatedAt !== 'string' ||
+    !Number.isFinite(Date.parse(updatedAt)) ||
+    !Array.isArray(modes) ||
+    !modes.length ||
+    !modes.every((m) => typeof m === 'string' && m.trim()) ||
+    new Set(modes).size !== modes.length
+  ) {
+    throw new RangeError('Data favorit tidak lengkap atau koordinat tidak valid.')
+  }
+  return { id, name: checkedName(name), a, b, modes, updatedAt: new Date(updatedAt).toISOString() }
+}
+
+export function listFavorites(): Promise<Favorite[]> {
+  return transaction('readonly', async (store) => {
+    const rows: Favorite[] = await result(store.getAll())
+    return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  })
+}
+
+export async function saveFavorite(name: string, locations: Locations) {
+  const favorite = checkRecord({
+    ...locations,
+    id: crypto.randomUUID(),
+    name,
+    updatedAt: new Date().toISOString(),
+  })
+  await transaction('readwrite', (store) => result(store.add(favorite)))
+  return favorite
+}
+
+export async function renameFavorite(id: string, name: string) {
+  const cleanName = checkedName(name)
+  await transaction('readwrite', async (store) => {
+    const item: Favorite | undefined = await result(store.get(id))
+    if (!item) throw new RangeError('Favorit ini sudah dihapus. Buka lagi daftar Favorit.')
+    await result(store.put({ ...item, name: cleanName, updatedAt: new Date().toISOString() }))
+  })
+}
+
+export function deleteFavorite(id: string) {
+  return transaction('readwrite', (store) => result(store.delete(id)))
+}
+
+export async function exportBackup() {
+  const favorites = await listFavorites()
+  return JSON.stringify({ format: 'TransitScope', version: backupVersion, favorites }, null, 2)
+}
+
+export async function importBackup(json: string) {
+  const backup = JSON.parse(json)
+  if (
+    backup?.format !== 'TransitScope' ||
+    backup.version !== backupVersion ||
+    !Array.isArray(backup.favorites)
+  ) {
+    throw new RangeError('Pilih berkas backup TransitScope versi 1.')
+  }
+  const favorites: Favorite[] = backup.favorites.map(checkRecord)
+  if (new Set(favorites.map((f) => f.id)).size !== favorites.length) {
+    throw new RangeError('Ada ID favorit ganda di berkas ini. Pilih backup lain.')
+  }
+  return transaction('readwrite', async (store) => {
+    const ids = new Set(await result(store.getAllKeys()))
+    const additions = favorites.filter((item) => !ids.has(item.id))
+    await Promise.all(additions.map((item) => result(store.add(item))))
+    return { added: additions.length, skipped: favorites.length - additions.length }
+  })
+}

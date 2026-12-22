@@ -28,7 +28,8 @@ export function analyze(point: Position, stations: Station[], enabled: string[])
   )
   const proximity = distanceScore(ranked[0]?.meters ?? Infinity)
   const diversity = [0, 10, 18, 25][Math.min(modes.size, 3)]
-  const bonus = nearby.some((item) => item.station.properties.is_hub) ? 15 : 0
+  const hub = nearby.find((item) => item.station.properties.is_hub)?.station ?? null
+  const bonus = hub ? 15 : 0
   const score = proximity + diversity + bonus
   return {
     point,
@@ -36,6 +37,8 @@ export function analyze(point: Position, stations: Station[], enabled: string[])
     proximity,
     diversity,
     bonus,
+    hub,
+    reachableModes: [...modes],
     nearest: ranked.slice(0, 3),
     buffers: radii.map((radius) => circle(point, radius, { steps: 96, units: 'meters' })),
     rating: score >= 85 ? 'Sangat baik' : score >= 70 ? 'Baik' : score >= 45 ? 'Cukup' : 'Terbatas',
@@ -43,3 +46,13 @@ export function analyze(point: Position, stations: Station[], enabled: string[])
 }
 
 export type Report = ReturnType<typeof analyze>
+
+export type Slot = 'A' | 'B'
+export type Reports = Record<Slot, Report | null>
+
+export function compare({ A, B }: Reports) {
+  if (!A || !B || !A.nearest.length || !B.nearest.length) return null
+  const difference = Math.abs(A.score - B.score)
+  const winner: Slot | null = difference === 0 ? null : A.score > B.score ? 'A' : 'B'
+  return { winner, difference }
+}

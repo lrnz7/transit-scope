@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+  ArrowsLeftRight,
+  BookmarkSimple,
+  BookmarksSimple,
   CaretDown,
   CaretRight,
   CaretUp,
@@ -18,10 +21,14 @@ import { initialPoint, MapView, metersText } from './MapView'
 import { loadBase, type Base } from './lib/basemap'
 import { loadNetwork, type Network, type Station } from './lib/network'
 import { colorFor } from './lib/railColors'
-import { analyze, metersPerMinute, type Report } from './lib/scoring'
+import { analyze, metersPerMinute, type Report, type Slot } from './lib/scoring'
+import { Favorites } from './Favorites'
+import { Comparison } from './Comparison'
+import type { Favorite } from './lib/storage'
 import '@fontsource-variable/dm-sans'
 import 'leaflet/dist/leaflet.css'
 import './styles.css'
+import './analysis.css'
 
 type Inspect = (s: Station) => void
 
@@ -304,10 +311,16 @@ function Inspector({
   )
 }
 
-function Method() {
+function Method({ save }: { save?: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   return (
     <footer>
+      {save && (
+        <button className="save" onClick={save}>
+          <BookmarkSimple aria-hidden size={18} />
+          Simpan ke Favorit
+        </button>
+      )}
       <button onClick={() => ref.current?.showModal()}>
         <Info size={19} weight="bold" />
         Metodologi
@@ -327,7 +340,7 @@ function Method() {
             </button>
           </div>
           <p>
-            TransitScope mengukur jarak lurus dari Pin A. Estimasi waktu jalan kaki memakai kecepatan{' '}
+            TransitScope mengukur jarak lurus dari tiap pin. Estimasi waktu jalan kaki memakai kecepatan{' '}
             {metersPerMinute} m/menit dan pembulatan ke atas. Jalan memutar, kali, tol, dan hambatan
             fisik lain belum masuk hitungan.
           </p>
@@ -349,6 +362,10 @@ function Method() {
             <b>Transit.</b> Setidaknya satu stasiun transit dalam 1.500 m memberi 15 poin.
           </p>
           <p>Skor 85–100 berarti sangat baik, 70–84 baik, 45–69 cukup, dan di bawah 45 terbatas.</p>
+          <p>
+            Compare memakai filter moda yang sama untuk kedua pin. Skor tertinggi menang. Jika skornya
+            sama, hasilnya seri.
+          </p>
           <h3>Cakupan data</h3>
           <p>
             Data awal mencakup sebagian jaringan DKI Jakarta, Depok, Kota Bekasi, Tangerang, dan
@@ -366,23 +383,53 @@ function Method() {
 }
 
 function App({ network, base }: { network: Network; base: Base | null }) {
-  const [point, setPoint] = useState<Position | null>(initialPoint)
+  const [pins, setPins] = useState<Record<Slot, Position | null>>({ A: initialPoint, B: null })
+  const [comparing, setComparing] = useState(false)
+  const [active, setActive] = useState<Slot>('A')
+  const [favorites, setFavorites] = useState<'list' | 'save' | null>(null)
   const [selected, select] = useState<Station | null>(null)
   const [modes, setModes] = useState(network.modes)
   const [expanded, expand] = useState(false)
   const [collapsed, collapse] = useState(false)
   const drag = useRef(0)
   const moved = useRef(false)
-  const report = useMemo(
-    () => (point ? analyze(point, network.stations, modes) : null),
-    [network, point, modes],
+  const reports = useMemo(
+    () => ({
+      A: pins.A && analyze(pins.A, network.stations, modes),
+      B: comparing && pins.B ? analyze(pins.B, network.stations, modes) : null,
+    }),
+    [network, pins, modes, comparing],
   )
-  const place = useCallback((pt: Position) => {
+  const report = reports.A
+  const canSave = !!pins.A && (!comparing || !!pins.B) && !!modes.length && !selected
+  const place = useCallback(
+    (pt: Position) => {
+      select(null)
+      setPins((prev) => ({ ...prev, [active]: pt }))
+      const other = active === 'A' ? 'B' : 'A'
+      if (comparing && !pins[other]) setActive(other)
+      expand(false)
+      collapse(false)
+    },
+    [active, comparing, pins],
+  )
+  function changeMode(pair: boolean) {
+    if (comparing === pair) return
+    setComparing(pair)
+    setActive(pair && pins.A ? 'B' : 'A')
+    expand(false)
     select(null)
-    setPoint(pt)
+  }
+  function restore(item: Favorite) {
+    setPins({ A: item.a, B: item.b })
+    setComparing(item.b !== null)
+    setActive('A')
+    const enabled = network.modes.filter((m) => item.modes.includes(m))
+    setModes(enabled.length ? enabled : network.modes)
     expand(false)
     collapse(false)
-  }, [])
+    select(null)
+  }
   const inspect = (station: Station) => {
     if (!station.properties.modes.some((m) => modes.includes(m)))
       setModes([...modes, ...station.properties.modes])
@@ -402,7 +449,12 @@ function App({ network, base }: { network: Network; base: Base | null }) {
   }
   return (
     <main
-      className={'tabular-nums' + (expanded ? ' expanded' : '') + (collapsed ? ' collapsed' : '')}
+      className={
+        'tabular-nums' +
+        (comparing ? ' comparing' : '') +
+        (expanded ? ' expanded' : '') +
+        (collapsed ? ' collapsed' : '')
+      }
       onKeyDown={(e) => {
         if (e.key === 'Escape' && !document.querySelector('dialog[open]')) close()
       }}
@@ -414,6 +466,10 @@ function App({ network, base }: { network: Network; base: Base | null }) {
               <Train aria-hidden weight="fill" size={26} />
             </div>
             <h1>TransitScope</h1>
+            <button className="bookmarks" aria-label="Favorit" onClick={() => setFavorites('list')}>
+              <BookmarksSimple aria-hidden size={19} />
+              <span>Favorit</span>
+            </button>
             <button
               aria-label={collapsed ? 'Buka panel' : 'Ringkas panel'}
               aria-expanded={!collapsed}
@@ -449,10 +505,37 @@ function App({ network, base }: { network: Network; base: Base | null }) {
             <i />
           </button>
           <div className="sheet-body" key={selected?.properties.id}>
+            {!selected && (
+              <div className="mode-picker" role="group" aria-label="Mode analisis">
+                <button aria-pressed={!comparing} onClick={() => changeMode(false)}>
+                  <MapPin weight="bold" aria-hidden />
+                  Single (A)
+                </button>
+                <button aria-pressed={comparing} onClick={() => changeMode(true)}>
+                  <ArrowsLeftRight weight="bold" aria-hidden />
+                  Compare (A vs B)
+                </button>
+              </div>
+            )}
             {selected ? (
               <Inspector station={selected} network={network} inspect={inspect} close={close} />
             ) : !modes.length ? (
               <p className="empty">Aktifkan moda di Lapisan peta untuk menghitung skor.</p>
+            ) : comparing ? (
+              <Comparison
+                reports={reports}
+                active={active}
+                choose={(slot) => {
+                  setActive(slot)
+                  expand(false)
+                }}
+                swap={() => setPins({ A: pins.B, B: pins.A })}
+                reset={() => {
+                  setPins({ A: null, B: null })
+                  setActive('A')
+                  expand(false)
+                }}
+              />
             ) : !report ? (
               <p className="empty">Pilih titik di peta untuk melihat skor dan stasiun terdekat.</p>
             ) : (
@@ -466,7 +549,7 @@ function App({ network, base }: { network: Network; base: Base | null }) {
                   <button
                     aria-label="Hapus Pin A"
                     onClick={() => {
-                      setPoint(null)
+                      setPins({ ...pins, A: null })
                       expand(false)
                     }}
                   >
@@ -476,14 +559,26 @@ function App({ network, base }: { network: Network; base: Base | null }) {
                 <Score report={report} inspect={inspect} network={network} />
               </>
             )}
-            <Method />
+            <Method save={canSave ? () => setFavorites('save') : undefined} />
           </div>
         </aside>
       </div>
+      {favorites && (
+        <Favorites
+          close={() => setFavorites(null)}
+          restore={restore}
+          initial={
+            favorites === 'save' && pins.A
+              ? { page: 'save', locations: { a: pins.A, b: comparing ? pins.B : null, modes } }
+              : { page: 'list' }
+          }
+        />
+      )}
       <Filters network={network} modes={modes} toggle={toggle} />
       <MapView
         network={network}
-        report={report}
+        reports={reports}
+        active={active}
         modes={modes}
         selected={selected}
         place={place}
@@ -492,7 +587,8 @@ function App({ network, base }: { network: Network; base: Base | null }) {
       />
       <div className="hint surface">
         <CursorClick size={20} weight="bold" />
-        {point ? 'Klik peta untuk memindahkan Pin A' : 'Klik peta untuk menaruh Pin A'}
+        {pins[active] ? 'Klik peta untuk memindahkan Pin ' : 'Klik peta untuk menaruh Pin '}
+        {active}
       </div>
       <div className="credit">
         {base ? '' : 'Peta dasar tidak tersedia · '}© OpenStreetMap contributors · ODbL

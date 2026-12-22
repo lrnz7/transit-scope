@@ -6,7 +6,7 @@ import type { Position } from 'geojson'
 import { attachBase, type Base } from './lib/basemap'
 import type { Network, Station } from './lib/network'
 import { colorFor } from './lib/railColors'
-import { radii, type Report } from './lib/scoring'
+import { radii, type Reports, type Slot } from './lib/scoring'
 
 export const initialPoint = [106.8187, -6.2066]
 const ll = ([x, y]: Position) => L.latLng(y, x)
@@ -25,10 +25,23 @@ function focusPoint(map: L.Map, point: Position, zoom = homeZoom()) {
   )
 }
 
+function focusPins(map: L.Map, reports: Reports) {
+  const { A, B } = reports
+  if (!A || !B) return focusPoint(map, (A ?? B)?.point ?? initialPoint)
+  const short = innerHeight <= 565
+  map.fitBounds(L.latLngBounds(ll(A.point), ll(B.point)), {
+    paddingTopLeft: mobile() ? [42, short ? 106 : 145] : [innerWidth >= 990 ? 424 : 376, 90],
+    paddingBottomRight: mobile() ? [80, short ? 184 : 274] : [innerWidth >= 970 ? 270 : 96, 100],
+    maxZoom: homeZoom(),
+    animate: false,
+  })
+}
+
 interface Props {
   network: Network
   base: Base | null
-  report: Report | null
+  reports: Reports
+  active: Slot
   selected: Station | null
   modes: string[]
   place: (point: Position) => void
@@ -36,7 +49,7 @@ interface Props {
 }
 
 export function MapView(props: Props) {
-  const { base, network, report, selected, modes, place } = props
+  const { base, network, reports, active, selected, modes, place } = props
   const element = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<L.Map>()
   const [, refresh] = useState(0)
@@ -46,13 +59,14 @@ export function MapView(props: Props) {
       zoomControl: false,
       attributionControl: false,
       zoomSnap: 0.25,
-      minZoom: 10,
+      minZoom: 8,
       maxZoom: 17,
       doubleClickZoom: false,
       zoomAnimation: false,
       fadeAnimation: false,
       markerZoomAnimation: false,
-      maxBounds: L.latLngBounds(network.stations.map((s) => ll(s.geometry.coordinates))).pad(0.55),
+      // Leave room for asymmetric viewport padding when pins span the whole network.
+      maxBounds: L.latLngBounds(network.stations.map((s) => ll(s.geometry.coordinates))).pad(1.6),
     })
     focusPoint(view, initialPoint)
     view.on('moveend', () => refresh((n) => n + 1))
@@ -78,23 +92,35 @@ export function MapView(props: Props) {
       focusPoint(map, selected.geometry.coordinates, Math.max(homeZoom(), map.getZoom()))
   }, [map, selected])
   useEffect(() => {
-    if (map && report && !selected) focusPoint(map, report.point, Math.max(homeZoom(), map.getZoom()))
-  }, [map, report?.point, selected])
+    if (!map || selected) return
+    const refit = () => {
+      if (reports.B) focusPins(map, reports)
+      else if (reports.A) focusPoint(map, reports.A.point, Math.max(homeZoom(), map.getZoom()))
+    }
+    refit()
+    map.on('resize', refit)
+    return () => {
+      map.off('resize', refit)
+    }
+  }, [map, reports.A?.point, reports.B?.point, selected])
   useLayoutEffect(() => {
     if (!map) return
     const group = L.layerGroup().addTo(map)
-    report?.buffers.forEach((buffer, i) => {
-      L.geoJSON(buffer, {
-        interactive: false,
-        style: {
-          color: '#2568ed',
-          opacity: 0.83 - i * 0.12,
-          weight: 1.6,
-          fillOpacity: [0.11, 0.08, 0.06][i],
-          dashArray: i === 2 ? '6 5' : undefined,
-        },
-      }).addTo(group)
-    })
+    const order: Slot[] = active === 'A' ? ['B', 'A'] : ['A', 'B']
+    for (const slot of order)
+      reports[slot]?.buffers.forEach((buffer, i) => {
+        const on = slot === active
+        L.geoJSON(buffer, {
+          interactive: false,
+          style: {
+            color: slot === 'A' ? '#2568ed' : '#ed6710',
+            opacity: (0.83 - i * 0.12) * (on ? 1 : 0.66),
+            weight: on ? 1.6 : 1.15,
+            fillOpacity: [0.11, 0.08, 0.06][i] * (on ? 1 : 0.45),
+            dashArray: i === 2 ? '6 5' : undefined,
+          },
+        }).addTo(group)
+      })
     const routes = network.lines.filter((l) => modes.includes(l.properties.mode))
     const stroke = map.getZoom() >= 13 ? 5 : 3.5
     for (const line of routes) {
@@ -121,17 +147,31 @@ export function MapView(props: Props) {
       if (count > 1) L.polyline(coords.slice(0, count), { ...style, dashArray: '10 14' }).addTo(group)
       L.polyline(coords.slice(Math.max(0, count - 1)), style).addTo(group)
     }
-    report?.nearest.forEach(({ station }) => {
-      const ends = [ll(report.point), ll(station.geometry.coordinates)]
-      L.polyline(ends, { color: '#fff', weight: 4, interactive: false }).addTo(group)
-      L.polyline(ends, { color: '#154cb7', weight: 2.4, dashArray: '5 6', interactive: false }).addTo(
-        group,
-      )
-    })
+    for (const slot of order) {
+      const report = reports[slot]
+      if (!report) continue
+      const on = slot === active
+      for (const { station } of report.nearest) {
+        const ends = [ll(report.point), ll(station.geometry.coordinates)]
+        L.polyline(ends, {
+          color: '#fff',
+          weight: on ? 4 : 3,
+          opacity: on ? 1 : 0.7,
+          interactive: false,
+        }).addTo(group)
+        L.polyline(ends, {
+          color: slot === 'A' ? '#154cb7' : '#bb4600',
+          opacity: on ? 1 : 0.75,
+          weight: on ? 2.4 : 1.8,
+          dashArray: '5 6',
+          interactive: false,
+        }).addTo(group)
+      }
+    }
     return () => {
       group.remove()
     }
-  }, [map, network, report, modes, map?.getZoom()])
+  }, [map, network, reports, active, modes, map?.getZoom()])
   const overview = () => {
     if (!map) return
     const points = network.stations.filter((s) => s.properties.modes.some((m) => modes.includes(m)))
@@ -147,7 +187,11 @@ export function MapView(props: Props) {
       <div
         ref={element}
         className="map"
-        aria-label="Peta jaringan rel. Gunakan panah, lalu Enter untuk menaruh Pin A di tengah peta."
+        aria-label={
+          'Peta jaringan rel. Gunakan panah, lalu Enter untuk menaruh Pin ' +
+          active +
+          ' di tengah peta.'
+        }
         onKeyDown={(e) => {
           if (map && e.key === 'Enter' && e.target === element.current) {
             const center = map.getCenter()
@@ -169,7 +213,7 @@ export function MapView(props: Props) {
           className="surface"
           title="Pusatkan peta"
           aria-label="Pusatkan peta"
-          onClick={() => map && focusPoint(map, report?.point ?? initialPoint)}
+          onClick={() => map && focusPins(map, reports)}
         >
           <Crosshair />
         </button>
@@ -177,7 +221,11 @@ export function MapView(props: Props) {
           <button aria-label="Perbesar" disabled={map?.getZoom() === 17} onClick={() => map?.zoomIn()}>
             <Plus />
           </button>
-          <button aria-label="Perkecil" disabled={map?.getZoom() === 10} onClick={() => map?.zoomOut()}>
+          <button
+            aria-label="Perkecil"
+            disabled={map?.getZoom() === map?.getMinZoom()}
+            onClick={() => map?.zoomOut()}
+          >
             <Minus />
           </button>
         </div>
@@ -186,9 +234,15 @@ export function MapView(props: Props) {
   )
 }
 
-function Markers({ map, report, network, selected, modes, inspect }: Props & { map: L.Map }) {
+function Markers({ map, reports, active, network, selected, modes, inspect }: Props & { map: L.Map }) {
+  const report = reports[active]
   const pos = (xy: Position) => map.latLngToLayerPoint(ll(xy))
   const center = report && pos(report.point)
+  const pins = (['A', 'B'] as const).flatMap((slot) => {
+    const r = reports[slot]
+    return r ? [{ slot, pt: pos(r.point) }] : []
+  })
+  const split = pins.length === 2 && pins[0].pt.distanceTo(pins[1].pt) < 42
   const css = (p: L.Point): CSSProperties => ({ left: p.x, top: p.y })
   const zoom = map.getZoom()
   const stops = network.stations
@@ -211,7 +265,7 @@ function Markers({ map, report, network, selected, modes, inspect }: Props & { m
         left: 4,
         top: 68,
         right: w - 4,
-        bottom: h - (h <= 565 ? 148 : 205),
+        bottom: h - (h <= 565 ? 167 : 247),
       }
     : {
         left: w >= 990 ? 380 : 344,
@@ -226,7 +280,8 @@ function Markers({ map, report, network, selected, modes, inspect }: Props & { m
     available.contains(box) &&
     !controls.some((b) => b.intersects(box)) &&
     !boxes.some((b) => b.intersects(box))
-  if (center) boxes.push(L.bounds(center.subtract([21, 49]), center.add([21, 5])))
+  for (const { pt } of pins)
+    boxes.push(L.bounds(pt.subtract([split ? 48 : 21, 49]), pt.add([split ? 48 : 21, 5])))
   const rings = () =>
     report &&
     center &&
@@ -243,7 +298,7 @@ function Markers({ map, report, network, selected, modes, inspect }: Props & { m
         })
       if (!p) return null
       return (
-        <span className="ring-label" key={i} style={css(p)}>
+        <span className="ring-label" data-slot={active} key={i} style={css(p)}>
           {metersText(radii[i])}
         </span>
       )
@@ -308,7 +363,7 @@ function Markers({ map, report, network, selected, modes, inspect }: Props & { m
             style={{ ...css(pt), '--rail': colorFor(line) } as CSSProperties}
           >
             <button
-              className={'station' + (p.is_hub ? ' hub' : '')}
+              className={'station' + (p.is_hub ? ' hub' : '') + (zoom < 11 ? ' overview' : '')}
               aria-label={'Stasiun ' + p.name}
               tabIndex={available.contains(pt) && !controls.some((b) => b.contains(pt)) ? 0 : -1}
               onClick={(e) => {
@@ -341,11 +396,26 @@ function Markers({ map, report, network, selected, modes, inspect }: Props & { m
         )
       })}
       {rings()}
-      {center && (
-        <div className="pin" style={css(center)}>
-          <span>A</span>
+      {pins.map(({ slot, pt }, i) => (
+        <div
+          key={slot}
+          className="pin"
+          data-slot={slot}
+          data-active={active === slot}
+          style={
+            {
+              ...css(pt),
+              '--tilt': split
+                ? pt.x < pins[1 - i].pt.x || (pt.x === pins[1 - i].pt.x && !i)
+                  ? '-51deg'
+                  : '51deg'
+                : '0deg',
+            } as CSSProperties
+          }
+        >
+          <span>{slot}</span>
         </div>
-      )}
+      ))}
     </>
   )
 }

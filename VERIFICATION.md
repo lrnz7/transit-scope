@@ -1,3 +1,112 @@
+# Verifikasi TransitScope Hari 2
+
+**PASS** untuk Compare dan Favorit di atas `1f5f468`. Pengujian menggunakan Node 24 dan Chromium headless melalui Playwright, termasuk emulasi sentuh. Pengujian ini belum mencakup HP fisik atau Safari.
+
+## Verifikasi teknis
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| `node scripts/validate-geojson.mjs` | PASS. 96 stasiun dan 10 lintasan konsisten. |
+| `npm test` | PASS. Delapan pengujian termasuk selisih, seri, filter, transaksi IndexedDB dengan fake-indexeddb dan penolakan backup rusak. |
+| `npm run build` | PASS. TypeScript, Vite, manifest dan service worker. Workbox mencatat 14 entri precache. |
+| Browser offline | PASS. Sesudah instalasi service worker, Chromium memuat ulang aplikasi tanpa jaringan pada 1366×768 dan 390×844. Pengujian memakai IndexedDB asli di profil uji terpisah. |
+| Tata letak | PASS. Pada 1440×900, 1150×720, 990×680, 850×850, 760×590, 740×940, 540×720, 430×932, 390×844, 360×640, 320×568 dan 667×375, pemeriksaan lebar halaman dan wadah serta ukuran kontrol tidak menemukan masalah. |
+
+## Catatan interaksi Hari 2
+
+| Kontrol | Hasil di Chromium |
+| --- | --- |
+| Single dan Compare | PASS. A tetap saat Compare dibuka, klik pertama mengisi B. Kembali ke Single menyembunyikan B. |
+| Pin A dan Pin B | PASS. Memindahkan masing-masing pin mempertahankan skor pin lain. Centang, label jarak dan penekanan lingkaran mengikuti pin aktif. |
+| Tukar A ↔ B | PASS. Skor desktop menjadi 89 dan 100, B unggul 11 poin. Pada titik uji seluler A unggul 1 poin. |
+| Reset Compare | PASS. Kedua penanda hilang, penyimpanan pasangan belum tersedia, klik berikutnya mengisi A dan mengaktifkan B. |
+| Dua lokasi sama atau berjauhan | PASS. Dua pin di titik sama menghasilkan 98 dan 98 dengan selisih 0. Untuk Tangerang dan Bekasi Timur, kedua pin terlihat di luar panel setelah pemusatan. |
+| Panel dan lembar bawah | PASS. Ketuk dan seret membuka laporan. Kolom A dan B tetap sejajar. Tombol tukar, reset dan simpan bisa dijangkau. |
+| Simpan ke Favorit | PASS. Nama spasi ditolak, Batal menutup formulir. Penyimpanan tunggal dan pasangan menghasilkan dua rekaman. |
+| Favorit | PASS. Tombol buku membuka daftar. Memilih nama mengembalikan mode, lokasi dan filter. Tombol X dan Escape menutup panel. |
+| Ganti nama dan Hapus | PASS. Nama baru muncul di ekspor. Batal mempertahankan data pada kedua formulir. Konfirmasi Hapus menghilangkan satu rekaman. |
+| Export .json | PASS. Unduhan transitscope-favorit.json memuat dua titik A dan satu B dalam dua rekaman. |
+| Import .json | PASS. Impor ulang melewati dua ID. JSON terpotong memunculkan pesan kesalahan tanpa mengubah favorit. Setelah menghapus IndexedDB profil uji dan memuat ulang offline, impor memulihkan dua rekaman yang identik dengan ekspor. |
+| Coba lagi | PASS. Simulasi penolakan akses IndexedDB menghasilkan pesan izin. Setelah akses kembali tersedia, Coba lagi menampilkan daftar. |
+| Keyboard | PASS. Enter mengaktifkan Compare dan menaruh pin. Spasi memilih pin. Input nama mendapat fokus. Enter menyimpan, Escape menutup dialog. |
+| Regresi Hari 1 | PASS. Pencarian, panel, tiga baris stasiun, inspector dan tetangga, keempat filter, hapus pin, kontrol peta, metodologi, dan muat ulang offline tetap berfungsi. |
+
+## Delivery Gate antislop Hari 2
+
+### Hard Gate
+
+| Aturan | Bukti |
+| --- | --- |
+| R-02 | PASS. Teks baru memakai nama tindakan dan satuan tanpa tanda pisah panjang. |
+| R-03 | PASS. Dua kolom muat hingga lebar 320 piksel dan tombol terlihat minimal 44 × 44 piksel. |
+| R-17 | PASS. Skor, selisih, jumlah moda dan akses hub berasal dari scoring.ts. |
+| R-18 | PASS. Tidak ada testimoni. |
+| R-23 | PASS. Penanda A dan B mengikuti brief. Ikon aksi memakai pustaka Phosphor yang sudah ada. |
+| R-24 | PASS. Pemilih mode dan Favorit membuka tampilan yang tersedia. |
+| R-25 | PASS. Teks skor A terhadap latar aktif 6,44:1 dan B 6,37:1. Huruf putih besar pada penanda oranye 4,17:1. |
+| R-26 | PASS. Hasil uji tiap kontrol tercatat di atas. |
+| R-27 | PASS. Tersedia status memuat, daftar kosong, pasangan belum lengkap, izin ditolak dan impor rusak. |
+| R-28 | PASS. Modal metodologi memuat aturan perbandingan tanpa FAQ. |
+| R-32 | PASS. Enter, Spasi dan Escape berfungsi. Fokus terlihat pada tombol dan input. |
+| R-33 | PASS. Implementasi langsung di sumber, Prettier untuk format. |
+| R-34 | PASS. Seluruh dialog memakai tema terang. |
+| R-35 | PASS. Build dan uji interaksi desktop serta sentuh selesai tanpa kesalahan konsol pada alur normal. |
+| R-36 | PASS. UI menyebut risiko hilangnya data lokal serta isi backup. |
+| R-37 | PASS. Arahan sebelum pengerjaan mengikuti peta terang Hari 1 dengan perbandingan dua kolom. |
+| R-38 | PASS. Favorit kosong sebelum pengguna menyimpan atau mengimpor. |
+| R-39 | PASS. Tombol asli, aria-pressed, keterangan skor, label nama, status dan dialog mendukung navigasi. |
+| R-40 | PASS. Ikon berukuran tetap. Tidak ada aset jarak jauh baru atau klaim performa. |
+
+### Purpose-Gate
+
+| Aturan | Bukti |
+| --- | --- |
+| R-01 | PASS. Transparansi membedakan buffer aktif dan pasif. |
+| R-04 | PASS. Ikon penanda buku, pensil dan tempat sampah menandai simpan, ganti nama dan hapus. |
+| R-06 | PASS. DM Sans dan angka tabular menyelaraskan dua skor. |
+| R-07 | PASS. Latar mempertahankan geometri peta. |
+| R-08 | PASS. Panah dua arah menandai pertukaran lokasi. |
+| R-09 | PASS. Lencana menunjukkan pemenang atau seri hasil perhitungan. |
+| R-10 | PASS. Latar solid menjaga keterbacaan. |
+| R-12 | PASS. Bayangan membedakan pilihan mode aktif dari dasar kontrol. |
+| R-13 | PASS. Centang tetap menandai pilihan tanpa efek cahaya. |
+| R-14 | PASS. Kolom simetris memungkinkan pembacaan tiap metrik secara sejajar. |
+| R-19 | PASS. Peta langsung menyesuaikan kedua pin tanpa animasi otomatis. |
+| R-22 | PASS. Geometri, pin dan label merupakan visual analisis. |
+
+### Liveliness
+
+| Pemeriksaan | Bukti |
+| --- | --- |
+| Dial | PASS. ENERGY 1 / RHYTHM 2 / MOTION 1. |
+| Konsistensi | PASS. Warna pin menghubungkan peta dengan kolom. Rincian lebih tenang dari skor. |
+| Fokus | PASS. Angka besar dan selisih menjawab lokasi mana yang lebih mudah dijangkau. |
+| Ruang | PASS. Pemisah mendatar menjaga kelompok metrik. |
+| Aksen | PASS. Oranye khusus B melengkapi biru A sesuai brief. |
+| Motif | PASS. Huruf pin muncul kembali pada pemilih lokasi. |
+| Design Read | PASS. Arah visual ditetapkan sebelum implementasi. |
+
+### Craftsmanship dan Quality Locks
+
+| Aturan | Bukti |
+| --- | --- |
+| C-1 | PASS. Setiap kolom juga berfungsi memilih pin yang akan dipindahkan. |
+| C-2 | PASS. Simpan dan tukar tersedia setelah datanya lengkap. |
+| C-3 | PASS. Laporan hanya berisi metrik, tindakan, dan metodologi. |
+| C-4 | PASS. Uji offline, keyboard dan ukuran layar tercatat di atas. |
+| C-5 | PASS. Rekaman pemulihan dibandingkan langsung dengan JSON hasil ekspor. |
+| R-05 | PASS. Panel melengkapi peta dan berubah menjadi lembar bawah. |
+| R-11 | PASS. Bentuk pin membedakan lokasi dari tombol persegi bersudut kecil. |
+| R-15 | PASS. Tombol menyebut tindakan seperti Reset Compare dan Simpan ke Favorit. |
+| R-16 | PASS. Teks menyebut lokasi dan data yang terdampak. |
+| R-20 | PASS. Penanda berhuruf dan radius kembar mengikat peta ke laporan. |
+| R-21 | PASS. Mode terang mengikuti permintaan. |
+| R-29 | PASS. Warna operator tetap terpisah dari warna pemilih lokasi. |
+| R-30 | PASS. Susunan mengikuti alur kerja analisis rel. |
+| R-31 | PASS. Alasan untuk pilihan visual utama tercatat di atas. |
+
+Pemeriksaan tambahan UI, mobile, teks, dan komentar **PASS**. Nama panjang membungkus di daftar, dialog memiliki tombol batal atau tutup, dan komentar menjelaskan batas ruang peta serta selesainya transaksi penyimpanan.
+
 # Verifikasi TransitScope Hari 1
 
 **PASS** untuk cakupan Hari 1. Pengujian memakai Chromium headless lewat Playwright, termasuk emulasi sentuh. Perangkat fisik, ketepatan posisi pintu stasiun, performa lapangan, dan jadwal operasi berada di luar pengujian.
