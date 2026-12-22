@@ -71,3 +71,58 @@ test('tolak data duplikat, properti kosong, koordinat rusak, dan tetangga tidak 
     assert.throws(() => validate(p, l))
   }
 })
+
+test('cakupan lima lin KRL, cabang dan urutan stasiun perpanjangan', () => {
+  const corridor = (id) => lines.features.find((line) => line.properties.id === id).properties.stations
+  assert.deepEqual(corridor('bogor').slice(-5), ['depok', 'citayam', 'bojong-gede', 'cilebut', 'bogor'])
+  assert.deepEqual(corridor('nambo'), ['citayam', 'pondok-rajeg', 'cibinong', 'nambo'])
+  assert.deepEqual(corridor('cikarang').slice(-5), [
+    'bekasi-timur',
+    'tambun',
+    'cibitung',
+    'metland-telagamurni',
+    'cikarang',
+  ])
+  assert.deepEqual(corridor('cikarang').slice(4, 7), ['karet', 'bni-city', 'sudirman'])
+  assert.deepEqual(corridor('rangkasbitung').slice(-13), [
+    'serpong',
+    'cisauk',
+    'cicayur',
+    'jatake',
+    'parung-panjang',
+    'cilejit',
+    'daru',
+    'tenjo',
+    'tigaraksa',
+    'cikoya',
+    'maja',
+    'citeras',
+    'rangkasbitung',
+  ])
+  assert.deepEqual(corridor('tangerang'), [
+    'duri',
+    'grogol',
+    'pesing',
+    'taman-kota',
+    'bojong-indah',
+    'rawa-buaya',
+    'kalideres',
+    'poris',
+    'batuceper',
+    'tanah-tinggi',
+    'tangerang',
+  ])
+  assert.deepEqual(corridor('tanjung-priok'), [
+    'jakarta-kota',
+    'kampung-bandan',
+    'ancol',
+    'jakarta-international-stadium',
+    'tanjung-priok',
+  ])
+  for (const id of ['citayam', 'bogor', 'nambo', 'cikarang', 'rangkasbitung']) {
+    const station = points.features.find((s) => s.properties.id === id)
+    const report = analyze(station.geometry.coordinates, points.features, ['KRL'])
+    assert.equal(report.nearest[0].station.properties.id, id)
+    assert.equal(report.nearest[0].meters, 0)
+  }
+})

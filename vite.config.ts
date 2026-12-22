@@ -24,7 +24,19 @@ export default defineConfig({
         })),
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2,png,geojson,bin}'],
+        globPatterns: ['**/*.{js,css,html,woff2,png,geojson}'],
+        runtimeCaching: [
+          {
+            urlPattern:
+              /^https:\/\/(?:[a-d]\.basemaps\.cartocdn\.com\/light_all|tile\.openstreetmap\.org)\/\d+\/\d+\/\d+(?:@2x)?\.png$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'transitscope-tiles',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 600, maxAgeSeconds: 14 * 24 * 60 * 60 },
+            },
+          },
+        ],
         cleanupOutdatedCaches: true,
       },
     }),

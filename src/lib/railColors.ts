@@ -10,7 +10,9 @@ export const railColors: Record<string, string> = {
   'lrt-jakarta': '#F97316', // Sementara, menunggu warna resmi LRT Jakarta.
 }
 
+const branches: Record<string, string> = { 'cikarang-senen': 'cikarang', nambo: 'bogor' }
+
 export function colorFor(line: { id: string; color?: string }) {
-  const key = line.id === 'cikarang-senen' ? 'cikarang' : line.id
+  const key = branches[line.id] ?? line.id
   return railColors[key] ?? line.color ?? '#475569'
 }

@@ -4,6 +4,7 @@ import { CornersOut, Crosshair, Minus, Plus, PersonSimpleWalk } from '@phosphor-
 import L from 'leaflet'
 import type { Position } from 'geojson'
 import { attachBase, type Base } from './lib/basemap'
+import { mapBounds } from './lib/geocoding'
 import type { Network, Station } from './lib/network'
 import { colorFor } from './lib/railColors'
 import { radii, type Reports, type Slot } from './lib/scoring'
@@ -14,15 +15,41 @@ export const metersText = (n: number) => n.toLocaleString('id-ID') + ' m'
 const mobile = () => window.innerWidth < 760
 const homeZoom = () => (mobile() ? 14 : window.innerHeight < 700 ? 14 : 14.5)
 
-function focusPoint(map: L.Map, point: Position, zoom = homeZoom()) {
+function focusPoint(map: L.Map, point: Position, zoom = homeZoom(), fly = false) {
   const offset = mobile()
     ? [0, -Math.min(84, innerHeight * 0.095)]
     : [Math.min(160, innerWidth * 0.14), 0]
-  map.setView(
-    map.unproject(map.project(ll(point), zoom).subtract(L.point(offset[0], offset[1])), zoom),
+  const target = map.unproject(
+    map.project(ll(point), zoom).subtract(L.point(offset[0], offset[1])),
     zoom,
-    { animate: false },
   )
+  if (fly && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    map.flyTo(target, zoom, { duration: 0.75 })
+  else map.setView(target, zoom, { animate: false })
+}
+
+// The React markers share a pane. Transform it once per zoom frame, then lay out labels at rest.
+function trackMarkers(map: L.Map) {
+  const pane = map.getPane('markerPane')!
+  pane.classList.add('leaflet-zoom-animated')
+  let origin = map.getPixelOrigin()
+  let zoom = map.getZoom()
+  function transform(nextZoom: number, nextOrigin: L.Point) {
+    const scale = map.getZoomScale(nextZoom, zoom)
+    L.DomUtil.setTransform(pane, origin.multiplyBy(scale).subtract(nextOrigin), scale)
+  }
+  map.on('movestart', () => pane.classList.add('moving'))
+  map.on('zoomanim', ({ center, zoom }: L.ZoomAnimEvent) => {
+    const start = map.project(center, zoom).subtract(map.getSize().divideBy(2))
+    transform(zoom, start.subtract(map.containerPointToLayerPoint([0, 0])).round())
+  })
+  map.on('zoom', () => transform(map.getZoom(), map.getPixelOrigin()))
+  map.on('moveend', () => {
+    origin = map.getPixelOrigin()
+    zoom = map.getZoom()
+    pane.style.transform = ''
+    pane.classList.remove('moving')
+  })
 }
 
 function focusPins(map: L.Map, reports: Reports) {
@@ -39,7 +66,8 @@ function focusPins(map: L.Map, reports: Reports) {
 
 interface Props {
   network: Network
-  base: Base | null
+  base: Base
+  address: Position | null
   reports: Reports
   active: Slot
   selected: Station | null
@@ -49,9 +77,11 @@ interface Props {
 }
 
 export function MapView(props: Props) {
-  const { base, network, reports, active, selected, modes, place } = props
+  const { base, address, network, reports, active, selected, modes, place } = props
+  const lastAddress = useRef<Position | null>(null)
   const element = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<L.Map>()
+  const [missingTiles, setMissingTiles] = useState(false)
   const [, refresh] = useState(0)
   useLayoutEffect(() => {
     const view = L.map(element.current!, {
@@ -60,25 +90,28 @@ export function MapView(props: Props) {
       attributionControl: false,
       zoomSnap: 0.25,
       minZoom: 8,
-      maxZoom: 17,
+      maxZoom: 19,
       doubleClickZoom: false,
-      zoomAnimation: false,
+      zoomAnimation: true,
       fadeAnimation: false,
-      markerZoomAnimation: false,
-      // Leave room for asymmetric viewport padding when pins span the whole network.
-      maxBounds: L.latLngBounds(network.stations.map((s) => ll(s.geometry.coordinates))).pad(1.6),
+      markerZoomAnimation: true,
+      wheelDebounceTime: 55,
+      wheelPxPerZoomLevel: 110,
+      maxBounds: mapBounds,
+      maxBoundsViscosity: 1,
     })
     focusPoint(view, initialPoint)
+    trackMarkers(view)
     view.on('moveend', () => refresh((n) => n + 1))
     L.control.scale({ imperial: false, maxWidth: 100 }).addTo(view)
     setMap(view)
     return () => {
       view.remove()
     }
-  }, [network])
+  }, [])
   useEffect(() => {
-    if (map && base) return attachBase(map, base)
-  }, [map, base, modes])
+    if (map) return attachBase(map, base, setMissingTiles)
+  }, [map, base])
   useEffect(() => {
     if (!map) return
     const drop = (e: L.LeafletMouseEvent) => place([e.latlng.lng, e.latlng.lat])
@@ -97,12 +130,16 @@ export function MapView(props: Props) {
       if (reports.B) focusPins(map, reports)
       else if (reports.A) focusPoint(map, reports.A.point, Math.max(homeZoom(), map.getZoom()))
     }
-    refit()
+    if (address && lastAddress.current !== address) {
+      lastAddress.current = address
+      focusPoint(map, address, 15, true)
+    } else refit()
     map.on('resize', refit)
     return () => {
       map.off('resize', refit)
     }
-  }, [map, reports.A?.point, reports.B?.point, selected])
+  }, [map, reports.A?.point, reports.B?.point, selected, address])
+  const detailed = map && map.getZoom() >= 13
   useLayoutEffect(() => {
     if (!map) return
     const group = L.layerGroup().addTo(map)
@@ -122,7 +159,7 @@ export function MapView(props: Props) {
         }).addTo(group)
       })
     const routes = network.lines.filter((l) => modes.includes(l.properties.mode))
-    const stroke = map.getZoom() >= 13 ? 5 : 3.5
+    const stroke = detailed ? 5 : 3.5
     for (const line of routes) {
       L.geoJSON(line, { interactive: false, style: { color: '#fff', weight: stroke + 3 } }).addTo(group)
     }
@@ -171,14 +208,14 @@ export function MapView(props: Props) {
     return () => {
       group.remove()
     }
-  }, [map, network, reports, active, modes, map?.getZoom()])
+  }, [map, network, reports, active, modes, detailed])
   const overview = () => {
     if (!map) return
     const points = network.stations.filter((s) => s.properties.modes.some((m) => modes.includes(m)))
     if (!points.length) return focusPoint(map, initialPoint)
     map.fitBounds(L.latLngBounds(points.map((s) => ll(s.geometry.coordinates))), {
-      paddingTopLeft: mobile() ? [24, 100] : [375, 45],
-      paddingBottomRight: mobile() ? [24, 210] : [80, 55],
+      paddingTopLeft: mobile() ? [24, 100] : [innerWidth >= 990 ? 398 : 362, 55],
+      paddingBottomRight: mobile() ? [24, 210] : [innerWidth >= 970 ? 275 : 96, 55],
       animate: false,
     })
   }
@@ -200,6 +237,17 @@ export function MapView(props: Props) {
         }}
       />
       {map && createPortal(<Markers {...props} map={map} />, map.getPane('markerPane')!)}
+      <div className="credit">
+        {missingTiles && <span role="status">Peta jalan tidak tersedia</span>}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+          © OpenStreetMap contributors
+        </a>
+        {base === 'carto' && (
+          <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">
+            © CARTO
+          </a>
+        )}
+      </div>
       <nav aria-label="Kontrol peta" className="map-tools">
         <button
           className="surface"
@@ -218,7 +266,11 @@ export function MapView(props: Props) {
           <Crosshair />
         </button>
         <div className="surface">
-          <button aria-label="Perbesar" disabled={map?.getZoom() === 17} onClick={() => map?.zoomIn()}>
+          <button
+            aria-label="Perbesar"
+            disabled={map?.getZoom() === map?.getMaxZoom()}
+            onClick={() => map?.zoomIn()}
+          >
             <Plus />
           </button>
           <button
@@ -235,6 +287,35 @@ export function MapView(props: Props) {
 }
 
 function Markers({ map, reports, active, network, selected, modes, inspect }: Props & { map: L.Map }) {
+  useLayoutEffect(() => {
+    const labels = map.getPane('markerPane')!.querySelectorAll<HTMLElement>('.station-tag.detail')
+    if (!labels.length) return
+    const panels = document.querySelectorAll(
+      '.layers, .panel header, .sheet, .map-tools, .hint, .credit',
+    )
+    function checkEdges() {
+      const obstacles = Array.from(panels, (el) => el.getBoundingClientRect())
+      const bounds = Array.from(labels, (el) => el.getBoundingClientRect())
+      labels.forEach((label, i) => {
+        const b = bounds[i]
+        const clipped =
+          b.top < 5 ||
+          b.left < 5 ||
+          b.right > innerWidth - 5 ||
+          b.bottom > innerHeight - 5 ||
+          obstacles.some(
+            (r) =>
+              r.width && b.right > r.left && b.left < r.right && b.bottom > r.top && b.top < r.bottom,
+          )
+        label.style.visibility = clipped ? 'hidden' : ''
+      })
+    }
+    checkEdges()
+    const observer = new ResizeObserver(checkEdges)
+    panels.forEach((panel) => observer.observe(panel))
+    labels.forEach((label) => observer.observe(label))
+    return () => observer.disconnect()
+  })
   const report = reports[active]
   const pos = (xy: Position) => map.latLngToLayerPoint(ll(xy))
   const center = report && pos(report.point)
@@ -275,7 +356,7 @@ function Markers({ map, reports, active, network, selected, modes, inspect }: Pr
       }
   const available = L.bounds(toLayer(frame.left, frame.top), toLayer(frame.right, frame.bottom))
   const controls = [L.bounds(toLayer(w - 85, frame.bottom - 200), toLayer(w, h))]
-  if (!mobile()) controls.push(L.bounds(toLayer(w - 250, 0), toLayer(w, 280)))
+  if (!mobile()) controls.push(L.bounds(toLayer(w - 256, 0), toLayer(w, 340)))
   const clear = (box: L.Bounds) =>
     available.contains(box) &&
     !controls.some((b) => b.intersects(box)) &&
@@ -380,7 +461,7 @@ function Markers({ map, reports, active, network, selected, modes, inspect }: Pr
             </button>
             {show && (
               <span
-                style={{ ...css(target.subtract(pt)), maxWidth: width }}
+                style={css(target.subtract(pt))}
                 className={detail ? 'station-tag detail' : 'station-tag'}
               >
                 {(!compact || !detail) && <b>{p.name}</b>}

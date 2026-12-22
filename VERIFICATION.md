@@ -1,3 +1,95 @@
+# Verifikasi TransitScope Fase 3
+
+**PASS** untuk cakupan uji lokal di atas `f74ff6f`. Cloud menolak koneksi langsung ke layanan peta dan pencarian dengan HTTP 403. Playwright memberikan respons PNG dan JSON simulasi untuk permintaan eksternal di Chromium. Leaflet, service worker, Cache Storage, IndexedDB dan GeoJSON berjalan di browser. Uji ini tidak menilai detail jalan asli, akurasi hasil Nominatim, FPS atau kinerja HP fisik.
+
+## Verifikasi teknis dan interaksi
+
+| Pemeriksaan | Bukti |
+| --- | --- |
+| Validator dan regresi data | PASS. 121 stasiun, 11 lintasan. Pembandingan dengan Git menemukan kembali seluruh 96 titik lama di koordinat yang sama, dengan urutan stasiun dan simpul lama terjaga pada 10 garis asal. |
+| Tes dan build | PASS. 11 tes Node, kompilasi TypeScript dan build Vite. Workbox menghasilkan 13 entri precache, termasuk dua GeoJSON. |
+| Lapisan | PASS. Beralih antara Positron dan OSM mengganti URL tile dan atribusi. Keempat filter dapat dimatikan hingga muncul instruksi pilihan moda, kemudian diaktifkan kembali. |
+| Zoom dan geser | PASS. Enam gerakan roda dan tiga geseran per mode. Penghitung sementara pada modul Vite menunjukkan jumlah pemanggilan Score, Comparison dan analyze tetap 1/0/1 pada Single dan 1/2/4 pada Compare. Fungsi induk App sempat dipanggil satu kali lagi pada geseran terakhir Compare. Tidak ada tambahan render kedua panel atau perhitungan skor. |
+| Navigasi | PASS. Perbesar, perkecil, tampilan seluruh jaringan, pemusatan, pencarian JIS, inspector Ancol, percabangan Citayam ke Pondok Rajeg, serta buka dan tutup Metodologi diuji. Cikarang dan Rangkasbitung terlihat di luar panel pada 1366 × 768. |
+| Pencarian | PASS. Mengetik Sukatani selama 600 ms tidak memanggil API. Mengganti teks sebelum 450 ms membatalkan pengiriman sebelumnya. Kueri memakai countrycodes=id dan viewbox. Hasil simulasi menggerakkan A dan B. Kueri ulang memakai cache. Hasil kosong dan HTTP 503 memunculkan pesan berbeda. |
+| Offline dengan tile | PASS. Setelah service worker mengontrol halaman, Cache Storage menyimpan 96, 24 dan 18 tile simulasi gabungan pada 1366 × 768, 390 × 844 dan 320 × 568. Setelah intersepsi dimatikan dan koneksi diputus, halaman memuat 48, 12 dan 9 tile Positron. OSM juga bisa dibuka. Filter Kab. Lebak menemukan tiga stasiun. |
+| Offline tanpa tile | PASS. Pada 390 × 844, pesan peta jalan tidak tersedia muncul. Pencarian Rangkasbitung, inspector, pemindahan A, analisis dan simpan favorit tetap berfungsi. |
+| Responsivitas | PASS. Pengujian pada 1440 × 900, 1150 × 720, 990 × 680, 850 × 850, 760 × 590, 740 × 940, 540 × 720, 430 × 932, 390 × 844, 360 × 640, 320 × 568 dan 667 × 375 memeriksa lebar halaman, panel, ukuran kontrol serta batas label jarak saat diam dan digeser. |
+
+## Delivery Gate antislop Fase 3
+
+### Hard Gate
+
+| Aturan | Bukti |
+| --- | --- |
+| R-02 | PASS. Teks kontrol baru memakai nama tindakan singkat tanpa tanda pisah panjang. |
+| R-03 | PASS. Pada 12 ukuran di atas, tombol dan input minimal 44 × 44 piksel. Nama panjang JIS muat di inspector. |
+| R-17 | PASS. Skor berasal dari scoring.ts, dengan data stasiun terpilih. |
+| R-18 | PASS. Tidak ada kutipan pengguna atau testimoni. |
+| R-23 | PASS. Penyedia peta mengikuti permintaan. Ikon lapisan berasal dari Phosphor. |
+| R-24 | PASS. Tombol lapisan mengganti penyedia. Hasil alamat mengarahkan peta ke pin aktif. |
+| R-25 | PASS. Teks biru pada tombol aktif berlatar putih memiliki kontras 5,73:1 dan teks sekunder 6,30:1. |
+| R-26 | PASS. Interaksi lapisan, pencarian, kontrol peta dan perpindahan pin dicatat di atas. |
+| R-27 | PASS. Status mencari, kosong, gagal, offline dan tile tidak tersedia memakai pesan berbeda. |
+| R-28 | PASS. Batas analisis dan pengiriman teks pencarian dijelaskan di Metodologi. |
+| R-32 | PASS. Tombol asli mendukung fokus keyboard. Pintasan /, Enter dan Escape diuji. |
+| R-33 | PASS. Komponen dan CSS diedit langsung. Prettier merapikan format. |
+| R-34 | PASS. Kedua pilihan peta mempertahankan panel terang dan angka tabular. |
+| R-35 | PASS. Build dan uji kontrol lokal selesai tanpa galat konsol pada skenario normal dengan respons simulasi. |
+| R-36 | PASS. Layanan yang disimulasikan dan kebutuhan uji langsung tercatat di awal laporan. |
+| R-37 | PASS. Arah visual sebelum implementasi mempertahankan peta terang dan panel analisis. |
+| R-38 | PASS. Data uji alamat tidak disertakan di aplikasi. Label jarak memakai hasil analisis. |
+| R-39 | PASS. Grup Peta dasar, aria-pressed, status pencarian dan tautan atribusi memberi konteks untuk tiap kontrol. |
+| R-40 | PASS. Tile dimuat sesuai tampilan. Tidak ada skrip penyedia eksternal yang menahan startup. |
+
+### Purpose-Gate
+
+| Aturan | Bukti |
+| --- | --- |
+| R-01 | PASS. Warna resmi membedakan lintasan, cabang Nambo mengikuti induknya. |
+| R-04 | PASS. Ikon kaca pembesar dan tumpukan lapisan menandai fungsi yang tersedia. |
+| R-06 | PASS. DM Sans lokal dan angka tabular berlaku juga untuk label peta. |
+| R-07 | PASS. Peta dasar menyediakan konteks jalan. |
+| R-08 | PASS. Panah lapisan desktop menunjukkan keadaan terbuka dan tertutup. |
+| R-09 | PASS. Status ditampilkan langsung di daftar pencarian. |
+| R-10 | PASS. Latar putih memisahkan nama dan waktu jalan kaki dari warna lintasan. |
+| R-12 | PASS. Bayangan memisahkan daftar mengambang dari peta. |
+| R-13 | PASS. Pilihan aktif memakai teks tebal dan latar solid. |
+| R-14 | PASS. Dua penyedia ditempatkan berdampingan dalam satu pemilih. |
+| R-19 | PASS. Gerak flyTo mengikuti tujuan pencarian. Preferensi reduced motion memakai setView. |
+| R-22 | PASS. Visual hanya memuat unsur geografi, jaringan dan analisis. |
+
+### Liveliness
+
+| Pemeriksaan | Bukti |
+| --- | --- |
+| Dial | PASS. ENERGY 1 / RHYTHM 2 / MOTION 2. |
+| Konsistensi | PASS. Pemilih peta dan mode memakai pola pilihan aktif yang sama. |
+| Fokus | PASS. Tombol lapisan ponsel membuka daftar di bawah kolom pencarian. |
+| Ruang | PASS. Daftar lapisan menggulir pada layar pendek. |
+| Aksen | PASS. Biru menandai pilihan, oranye mengidentifikasi B. |
+| Motif | PASS. Titik stasiun dan garis mempertahankan warna koridor. |
+| Design Read | PASS. Tata letak mengikuti keputusan pengguna untuk memilih lokasi dan membandingkan akses. |
+
+### Craftsmanship dan Quality Locks
+
+| Aturan | Bukti |
+| --- | --- |
+| C-1 | PASS. Hasil alamat memindahkan pin langsung tanpa langkah salin koordinat. |
+| C-2 | PASS. Pencarian lokal berfungsi saat jaringan terputus. |
+| C-3 | PASS. Penyedia peta berada bersama filter moda. |
+| C-4 | PASS. Uji mencakup orientasi mendatar dan tegak, keyboard serta sentuhan emulasi. |
+| C-5 | PASS. Label diukur ulang terhadap viewport dan panel setelah pergerakan. |
+| R-05 | PASS. Peta mendominasi layar, dengan lembar bawah ringkas pada ponsel. |
+| R-11 | PASS. Tombol lapisan mengikuti radius kontrol peta yang ada. |
+| R-15 | PASS. Cari alamat menjelaskan tindakan yang mengirim teks ke layanan. |
+| R-16 | PASS. Hasil kosong menyarankan penambahan nama kota. |
+| R-20 | PASS. Identitas TransitScope dan kode warna operator dipertahankan. |
+| R-21 | PASS. Tema terang berlaku juga pada perangkat yang memilih tema gelap. |
+| R-29 | PASS. Warna cabang merujuk konfigurasi operator yang sama. |
+| R-30 | PASS. Kontrol memperluas antarmuka TransitScope yang ada. |
+| R-31 | PASS. Pengiriman eksplisit mematuhi kebijakan penyedia. Label hilang sementara agar teks tidak terpotong. |
+
 # Verifikasi TransitScope Hari 2
 
 **PASS** untuk Compare dan Favorit di atas `1f5f468`. Pengujian menggunakan Node 24 dan Chromium headless melalui Playwright, termasuk emulasi sentuh. Pengujian ini belum mencakup HP fisik atau Safari.
@@ -118,7 +210,7 @@ Pemeriksaan tambahan UI, mobile, teks, dan komentar **PASS**. Nama panjang membu
 | `node scripts/validate-geojson.mjs` | PASS. 96 Point dan 10 LineString. ID, koordinat, urutan, data wajib, moda dan referensi tetangga cocok. |
 | `npm test` | PASS. Empat pengujian meliputi batas skor, penurunan monoton, bonus, filter, moda tambahan, dan contoh data rusak. |
 | `npm run build` | PASS. TypeScript dan Vite selesai. Workbox menghasilkan service worker dan daftar precache. |
-| Offline | PASS. Cache berisi kedua GeoJSON, base.bin, HTML, JS, CSS, ikon, manifest dan font. Setelah koneksi diputus, muat ulang dan klik peta menghasilkan Pin A baru pada -6.20212, 106.80667. |
+| Offline | PASS. Cache Hari 1 berisi kedua GeoJSON, peta lokal saat itu, HTML, JS, CSS, ikon, manifest dan font. Setelah koneksi diputus, muat ulang dan klik peta menghasilkan Pin A baru pada -6.20212, 106.80667. |
 
 ## Catatan interaksi
 

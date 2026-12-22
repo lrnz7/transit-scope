@@ -1,6 +1,14 @@
 # TransitScope
 
-TransitScope mengukur akses ke jaringan rel Jabodetabek dari satu atau dua lokasi. Pilih lokasi di peta atau pilih penanda stasiun untuk melihat koridor dan tetangganya. Pin A awal menampilkan contoh di Jakarta. Tekan `/` untuk mencari stasiun atau kota. Saat peta mendapat fokus, gunakan tombol panah untuk menggeser peta dan Enter untuk menaruh pin aktif di tengah.
+TransitScope mengukur akses ke jaringan rel Jabodetabek dari satu atau dua lokasi. Pilih lokasi di peta atau pilih penanda stasiun untuk melihat koridor dan tetangganya. Pin A awal menampilkan contoh di Jakarta. Saat peta mendapat fokus, gunakan tombol panah untuk menggeser peta dan Enter untuk menaruh pin aktif di tengah.
+
+## Peta dan pencarian
+
+- Tekan `/` atau pilih kolom pencarian. Hasil stasiun dan kota muncul seketika dari GeoJSON lokal, termasuk saat offline. Enter membuka stasiun pertama jika ada kecocokan lokal.
+- Untuk mencari alamat, kelurahan atau area di Indonesia, pilih **Cari alamat**. Enter juga mengirim pencarian jika tidak ada stasiun yang cocok. Pilih hasil untuk memindahkan pin aktif. Peta terbang ke lokasi itu. Gunakan **Pusatkan peta** untuk menampilkan kedua pin kembali.
+- Mengikuti [kebijakan Nominatim publik](https://operations.osmfoundation.org/policies/nominatim/), aplikasi hanya mengirim teks setelah permintaan eksplisit. Hindari mengirim informasi pribadi. Ada jeda 450 ms, pembatalan saat teks berubah, interval minimal 1,05 detik per tab dan cache memori untuk 50 kueri. Pencarian mengutamakan Jabodetabek hingga Rangkasbitung, lalu Jawa. Batas tampilan mencakup 93 sampai 120 BT dan 12 LS sampai 8 LU.
+- Untuk banyak pengguna, siapkan server Nominatim sendiri atau proksi dengan cache dan batas laju bersama. Batas layanan publik berlaku untuk seluruh aplikasi. Atur `VITE_NOMINATIM_URL` sebelum build dengan URL absolut endpoint pencarian yang kompatibel. Periksa juga [ketentuan tile OSM](https://operations.osmfoundation.org/policies/tiles/) dan ketentuan CARTO sebelum distribusi.
+- **Lapisan peta** menyediakan **Bersih (CARTO)** dengan Positron sebagai pilihan awal dan **OSM (Standar)**. Penyedia menerima permintaan tile sesuai area dan zoom yang dilihat. Pilihan ini tidak mengubah skor.
 
 ## Membandingkan dua lokasi
 
@@ -54,13 +62,13 @@ npm run build
 npm run preview
 ```
 
-Buka halaman saat terhubung dan tunggu service worker selesai memasang cache. Putuskan koneksi dan muat ulang. Workbox menyimpan aplikasi, font, ikon, peta dasar, serta dua berkas GeoJSON. Analisis tidak mengirim koordinat ke server rute. Setelah mengubah data statis, bangun ulang agar revisi cache ikut berubah.
+Buka halaman saat terhubung dan tunggu service worker selesai memasang cache. Workbox menyimpan aplikasi, font, ikon dan kedua GeoJSON. Setelah service worker aktif, kunjungi area dan zoom yang ingin diuji, lalu putuskan koneksi dan muat ulang. CacheFirst menyimpan tile yang berhasil dimuat di `transitscope-tiles` dengan batas gabungan 600 entri dan umur maksimal 14 hari. Detail jalan bisa kosong di area atau zoom lain, atau bila browser membuang cache. Rel, pencarian lokal, skor dan favorit tetap berfungsi. Setelah mengubah data statis, bangun ulang agar revisi cache ikut berubah.
 
 ## Data dan batas analisis
 
-- 96 stasiun, 4 moda, 9 koridor dan 10 LineString. Cabang Cikarang via Pasar Senen punya ID sendiri supaya setiap pasangan tetangga mengikuti satu lintasan.
-- Jaringan awal berhenti di Depok, Serpong, Bekasi Timur dan Bekasi Barat pada arah yang keluar cakupan. Ujung data bisa berbeda dari terminus layanan. Posisi merujuk ke titik wakil stasiun, bukan pintu masuk. Garis mengikuti geometri rel yang disederhanakan dan diselaraskan dengan titik stasiun. Ini data awal, belum diverifikasi operator.
-- Peta dasar lokal paling rinci di Jakarta. Ada tambahan jalan di sebagian Bekasi, sekitar UI Depok dan Rawa Buntu. Detail di Tangerang dan daerah tepi masih terbatas. Nama wilayah, batas kecamatan dan sungai membantu orientasi. `base.bin` memuat JSON terkompresi gzip. Pembaca di `src/lib/basemap.ts` menguraikan selisih koordinat dalam satuan 0,00001 derajat dari titik acuan [106.8, -6.2].
+- 121 stasiun, 4 moda, 9 koridor warna dan 11 LineString. Cikarang via Pasar Senen dan cabang Citayam ke Nambo punya ID sendiri. Di Citayam, lanjutkan lewat Bogor Line untuk melihat tetangga ke arah Depok.
+- KRL mencakup Bogor, Nambo, Cikarang, Rangkasbitung, Tangerang dan Tanjung Priok. Cakupan MRT dan kedua LRT tetap seperti Hari 2. Titik wakil stasiun mengikuti geometri rel yang disederhanakan. Data ini belum diverifikasi operator dan tidak memodelkan jadwal, arah perjalanan atau perubahan layanan sementara.
+- Titik baru bertanda transit mencakup percabangan Citayam, koneksi kereta bandara di BNI City, layanan lanjutan di Cikarang dan Rangkasbitung. Karet dan Grogol tetap mengikuti data awal. Cek jadwal operator sebelum perjalanan, khususnya untuk Karet, JIS, Jatake dan cabang Nambo.
 - `src/lib/scoring.ts` memakai modul jarak dan lingkaran Turf.js. Hanya moda aktif yang masuk analisis. Jarak lurus dibulatkan ke meter, waktu dibulatkan ke atas pada 80 m/menit. Skor jarak turun secara linear per rentang hingga nol pada 3 km. Keragaman menghitung moda unik dalam 1.500 m. Satu atau lebih hub dalam radius itu memberi total 15 poin. Kategori skor memakai ambang 45, 70, dan 85.
 - Estimasi belum menghitung akses pintu, jalan memutar, penyeberangan, sungai atau tol. Skor dekat tepi data bisa lebih rendah karena stasiun di luar cakupan.
 
@@ -70,15 +78,15 @@ Buka halaman saat terhubung dan tunggu service worker selesai memasang cache. Pu
 2. Isi `neighbors[idKoridor]` dengan `prev` dan `next` sebagai ID stasiun. Gunakan `null` pada ujung lintasan. Perbarui tetangganya juga.
 3. Tambahkan LineString di [lines.geojson](public/data/lines.geojson) dengan `id`, `name`, `mode` dan daftar `stations` berurutan. Sisipkan pasangan [lon, lat] stasiun persis sebagai simpul garis. Titik bentuk tambahan boleh berada di antaranya.
 4. Moda baru muncul dari `mode`. Gunakan properti `color` untuk koridor baru. Warna yang telah ditetapkan ada di [railColors.ts](src/lib/railColors.ts). Oranye LRT Jakarta bersifat sementara.
-5. Jalankan validator. Kotak pemeriksaan awal membentang dari 106,30 sampai 107,35 BT dan 5,85 sampai 6,95 LS. Perluasan keluar Jabodetabek memerlukan peninjauan batas ini.
+5. Jalankan validator. Kotak pemeriksaan rel membentang dari 106,20 sampai 107,35 BT dan 5,85 sampai 6,95 LS. Tinjau batas ini sebelum menambah rute di luar cakupan.
 
 ## Sumber
 
 Data turunan OpenStreetMap © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) tersedia menurut [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Berkas data ada di [public/data](public/data).
 
 - [Relasi rute OSM](https://github.com/rifqifdr/jakarta-transit-3d/blob/HEAD/data/snapshots/osm/2026-09-06/rail-routes.json) untuk titik dan garis. Nama, status transit, pemilihan titik wakil dan cakupan mengikuti kurasi MVP.
-- [Jalan Jakarta](https://github.com/XieHuxein/Nmaps/tree/HEAD/data), [Bekasi](https://github.com/csans13/Bekasi-Astar-Routing/tree/HEAD/src/cache), [UI](https://github.com/Amelinda2705/cari-rute/tree/HEAD/data), [Rawa Buntu](https://github.com/niamhramadhaan/bsd-rawa-buntu-isometric/tree/HEAD/data).
-- [Taman Jakarta](https://github.com/renaro-labs/jakarta-heat/tree/HEAD/data/processed), [elemen peta Jakarta Pusat](https://github.com/alexandephilia/JakSim/tree/HEAD/public/data), [sungai RiverApp](https://github.com/lrnz7/river-app/tree/HEAD/data), [wilayah Jabodetabek](https://github.com/dekaalif/JABODETABEK_GEOJSON).
+- [GTFS komunitas KRL](https://github.com/lippbyte/smartroute-app/blob/HEAD/backend/otp2-krl-experiment/data/krl_gtfs.zip) untuk pemeriksaan urutan dan proyeksi titik baru ke rel. [Wilayah Jabodetabek](https://github.com/dekaalif/JABODETABEK_GEOJSON) untuk memeriksa batas sekitar stasiun.
+- [CARTO Positron](https://carto.com/attributions), [OpenStreetMap](https://www.openstreetmap.org/copyright) dan [Nominatim](https://nominatim.openstreetmap.org/).
 - Ikon kereta sementara memakai glif [Phosphor](public/PHOSPHOR-LICENSE.txt). DM Sans tersedia lokal melalui Fontsource.
 
-[Laporan verifikasi Hari 2 dan Hari 1](VERIFICATION.md)
+[Laporan verifikasi Fase 3, Hari 2 dan Hari 1](VERIFICATION.md)

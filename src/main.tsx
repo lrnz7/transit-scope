@@ -18,7 +18,8 @@ import {
 } from '@phosphor-icons/react'
 import type { Position } from 'geojson'
 import { initialPoint, MapView, metersText } from './MapView'
-import { loadBase, type Base } from './lib/basemap'
+import { basemaps, type Base } from './lib/basemap'
+import { searchAddress, type Address } from './lib/geocoding'
 import { loadNetwork, type Network, type Station } from './lib/network'
 import { colorFor } from './lib/railColors'
 import { analyze, metersPerMinute, type Report, type Slot } from './lib/scoring'
@@ -32,20 +33,81 @@ import './analysis.css'
 
 type Inspect = (s: Station) => void
 
-function Search({ network, inspect }: { network: Network; inspect: Inspect }) {
+function Search({
+  network,
+  inspect,
+  locate,
+}: {
+  network: Network
+  inspect: Inspect
+  locate: (point: Position) => void
+}) {
   const input = useRef<HTMLInputElement>(null)
+  const pending = useRef<AbortController | null>(null)
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
-  const results = network.stations.filter(({ properties: p }) =>
-    [p.name, p.city].some((v) => v.toLowerCase().includes(query.toLowerCase().trim())),
-  )
-  function select(station: Station) {
-    inspect(station)
-    setQuery('')
+  const [online, setOnline] = useState(navigator.onLine)
+  const [addresses, setAddresses] = useState<Address[]>([])
+  const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'empty'>('idle')
+  const normalize = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/^kabupaten /, 'kab')
+      .replace(/[ .]/g, '')
+  const term = normalize(query.trim())
+  const results = network.stations.filter(({ properties: p }) => {
+    const initials = p.name
+      .split(' ')
+      .map((word) => word[0])
+      .join('')
+      .toLowerCase()
+    return (
+      normalize(p.name).includes(term) ||
+      normalize(p.city).includes(term) ||
+      (term.length >= 3 && initials === term)
+    )
+  })
+  function edit(value: string) {
+    pending.current?.abort()
+    setQuery(value)
+    setAddresses([])
+    setStatus('idle')
+  }
+  function finish() {
+    edit('')
     setOpen(false)
     input.current?.blur()
   }
+  async function submit() {
+    if (!online || !term) return
+    pending.current?.abort()
+    const request = new AbortController()
+    pending.current = request
+    setStatus('loading')
+    setAddresses([])
+    const timer = window.setTimeout(() => {
+      request.abort()
+      setStatus('error')
+    }, 10000)
+    try {
+      const found = await searchAddress(query, request.signal)
+      if (request.signal.aborted) return
+      setAddresses(found)
+      setStatus(found.length ? 'idle' : 'empty')
+    } catch {
+      if (!request.signal.aborted) setStatus('error')
+    } finally {
+      clearTimeout(timer)
+    }
+  }
   useEffect(() => {
+    function connection() {
+      setOnline(navigator.onLine)
+      if (!navigator.onLine) {
+        pending.current?.abort()
+        setStatus('idle')
+      }
+    }
     function shortcut(e: KeyboardEvent) {
       if (
         e.key === '/' &&
@@ -57,7 +119,14 @@ function Search({ network, inspect }: { network: Network; inspect: Inspect }) {
       }
     }
     window.addEventListener('keydown', shortcut)
-    return () => window.removeEventListener('keydown', shortcut)
+    window.addEventListener('online', connection)
+    window.addEventListener('offline', connection)
+    return () => {
+      pending.current?.abort()
+      window.removeEventListener('online', connection)
+      window.removeEventListener('offline', connection)
+      window.removeEventListener('keydown', shortcut)
+    }
   }, [])
   return (
     <div
@@ -75,29 +144,73 @@ function Search({ network, inspect }: { network: Network; inspect: Inspect }) {
     >
       <label htmlFor="search" className="flex items-center gap-2.5">
         <MagnifyingGlass size={20} weight="bold" aria-hidden />
-        <span className={query ? 'sr-only' : 'prompt'}>Cari stasiun atau kota</span>
+        <span className={query ? 'sr-only' : 'prompt'}>Stasiun, kota, alamat</span>
         <input
           id="search"
           autoComplete="off"
           ref={input}
+          maxLength={200}
           value={query}
           onChange={(e) => {
-            setQuery(e.target.value)
+            edit(e.target.value)
             setOpen(true)
           }}
           onFocus={() => setOpen(true)}
           onClick={() => setOpen(true)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && results.length) select(results[0])
+            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+            if (addresses.length) {
+              locate(addresses[0].point)
+              finish()
+            } else if (results.length) {
+              inspect(results[0])
+              finish()
+            } else void submit()
           }}
         />
         <kbd>/</kbd>
       </label>
       {open && (
-        <div className="results surface">
-          {!results.length && <p className="p-4">Tidak ada hasil. Coba nama stasiun atau kota lain.</p>}
+        <div className="results surface" onMouseDown={(e) => e.preventDefault()}>
+          {term && online && (
+            <button className="address-search" onClick={submit}>
+              <strong>Cari alamat</strong>
+              <small>Kelurahan atau area · Nominatim OSM</small>
+            </button>
+          )}
+          <div role="status">
+            {!online
+              ? 'Offline. Pencarian stasiun dan kota tetap tersedia.'
+              : status === 'loading'
+                ? 'Mencari alamat…'
+                : status === 'error'
+                  ? 'Alamat gagal dimuat. Coba lagi nanti.'
+                  : status === 'empty'
+                    ? 'Alamat tidak ditemukan. Tambahkan nama kota.'
+                    : !results.length && !addresses.length
+                      ? 'Tidak ada stasiun yang cocok.'
+                      : ''}
+          </div>
+          {addresses.map(({ name, point }, i) => (
+            <button
+              key={i}
+              onClick={() => {
+                locate(point)
+                finish()
+              }}
+            >
+              <strong>{name}</strong>
+              <small>Taruh pin di sini · © OpenStreetMap</small>
+            </button>
+          ))}
           {results.map((s) => (
-            <button key={s.properties.id} onClick={() => select(s)}>
+            <button
+              key={s.properties.id}
+              onClick={() => {
+                inspect(s)
+                finish()
+              }}
+            >
               <strong>{s.properties.name}</strong>
               <small>
                 {s.properties.city} · {s.properties.modes.join(', ')}
@@ -114,19 +227,33 @@ function Filters({
   network,
   modes,
   toggle,
+  base,
+  setBase,
 }: {
   network: Network
   modes: string[]
   toggle: (mode: string) => void
+  base: Base
+  setBase: (base: Base) => void
 }) {
   const [open, setOpen] = useState(innerWidth >= 970)
   const button = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     const wide = matchMedia('(min-width: 970px)')
     const resize = () => setOpen(wide.matches)
+    const closeOutside = (event: Event) => {
+      if (open && !wide.matches && !button.current?.parentElement?.contains(event.target as Node))
+        setOpen(false)
+    }
     wide.addEventListener('change', resize)
-    return () => wide.removeEventListener('change', resize)
-  }, [])
+    document.addEventListener('pointerdown', closeOutside)
+    document.addEventListener('focusin', closeOutside)
+    return () => {
+      wide.removeEventListener('change', resize)
+      document.removeEventListener('pointerdown', closeOutside)
+      document.removeEventListener('focusin', closeOutside)
+    }
+  }, [open])
   return (
     <section
       className="layers surface"
@@ -151,6 +278,13 @@ function Filters({
       </button>
       {open && (
         <div className="layer-list">
+          <div className="base-picker" role="group" aria-label="Peta dasar">
+            {(Object.keys(basemaps) as Base[]).map((id) => (
+              <button key={id} aria-pressed={base === id} onClick={() => setBase(id)}>
+                {basemaps[id].label}
+              </button>
+            ))}
+          </div>
           {network.modes.map((mode) => {
             const on = modes.includes(mode)
             const colors = new Set(
@@ -368,13 +502,12 @@ function Method({ save }: { save?: () => void }) {
           </p>
           <h3>Cakupan data</h3>
           <p>
-            Data awal mencakup sebagian jaringan DKI Jakarta, Depok, Kota Bekasi, Tangerang, dan
-            Tangerang Selatan. Detail jalan terutama tersedia di DKI. Skor di tepi cakupan bisa lebih
-            rendah karena stasiun di luar data.
+            Jaringan KRL mencakup Bogor, Nambo, Cikarang, Rangkasbitung, Tangerang dan Tanjung Priok.
+            Skor hanya menghitung stasiun dalam data. Peta jalan mencakup wilayah yang lebih luas.
           </p>
           <p>
-            Data rel dan jalan © OpenStreetMap contributors (ODbL). Batas wilayah dari
-            JABODETABEK_GEOJSON, sungai dari RiverApp.
+            Data rel dan jalan © OpenStreetMap contributors (ODbL). Peta terang © CARTO. Pencarian
+            alamat mengirim teks ke Nominatim. Pencarian stasiun dan kota berjalan di perangkat.
           </p>
         </article>
       </dialog>
@@ -382,7 +515,9 @@ function Method({ save }: { save?: () => void }) {
   )
 }
 
-function App({ network, base }: { network: Network; base: Base | null }) {
+function App({ network }: { network: Network }) {
+  const [base, setBase] = useState<Base>('carto')
+  const [address, setAddress] = useState<Position | null>(null)
   const [pins, setPins] = useState<Record<Slot, Position | null>>({ A: initialPoint, B: null })
   const [comparing, setComparing] = useState(false)
   const [active, setActive] = useState<Slot>('A')
@@ -403,7 +538,8 @@ function App({ network, base }: { network: Network; base: Base | null }) {
   const report = reports.A
   const canSave = !!pins.A && (!comparing || !!pins.B) && !!modes.length && !selected
   const place = useCallback(
-    (pt: Position) => {
+    (pt: Position, fly = false) => {
+      setAddress(fly ? pt : null)
       select(null)
       setPins((prev) => ({ ...prev, [active]: pt }))
       const other = active === 'A' ? 'B' : 'A'
@@ -478,7 +614,7 @@ function App({ network, base }: { network: Network; base: Base | null }) {
               {collapsed ? <CaretDown /> : <CaretUp />}
             </button>
           </div>
-          <Search network={network} inspect={inspect} />
+          <Search network={network} inspect={inspect} locate={(point) => place([...point], true)} />
         </header>
         <aside className="sheet" aria-label="Analisis akses">
           <button
@@ -574,8 +710,9 @@ function App({ network, base }: { network: Network; base: Base | null }) {
           }
         />
       )}
-      <Filters network={network} modes={modes} toggle={toggle} />
+      <Filters network={network} modes={modes} toggle={toggle} base={base} setBase={setBase} />
       <MapView
+        address={address}
         network={network}
         reports={reports}
         active={active}
@@ -590,22 +727,19 @@ function App({ network, base }: { network: Network; base: Base | null }) {
         {pins[active] ? 'Klik peta untuk memindahkan Pin ' : 'Klik peta untuk menaruh Pin '}
         {active}
       </div>
-      <div className="credit">
-        {base ? '' : 'Peta dasar tidak tersedia · '}© OpenStreetMap contributors · ODbL
-      </div>
     </main>
   )
 }
 
 function Startup() {
-  const [data, setData] = useState<[Network, Base | null]>()
+  const [data, setData] = useState<Network>()
   const [error, setError] = useState(false)
   useEffect(() => {
-    Promise.all([loadNetwork(), loadBase().catch(() => null)])
+    loadNetwork()
       .then(setData)
       .catch(() => setError(true))
   }, [])
-  if (data) return <App network={data[0]} base={data[1]} />
+  if (data) return <App network={data} />
   return (
     <main className="grid place-content-center gap-3 text-center">
       <h1>TransitScope</h1>

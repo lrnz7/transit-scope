@@ -11,11 +11,11 @@ function coordinate(pair, id) {
     Array.isArray(pair) &&
       pair.length === 2 &&
       pair.every(Number.isFinite) &&
-      pair[0] >= 106.3 &&
+      pair[0] >= 106.2 &&
       pair[0] <= 107.35 &&
       pair[1] >= -6.95 &&
       pair[1] <= -5.85,
-    id + ' perlu [lon, lat] di Jabodetabek, ditemukan ' + JSON.stringify(pair),
+    id + ' perlu [lon, lat] di Jabodetabek hingga Rangkasbitung, ditemukan ' + JSON.stringify(pair),
   )
 }
 
