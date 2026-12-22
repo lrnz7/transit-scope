@@ -7,6 +7,7 @@ import { attachBase, type Base } from './lib/basemap'
 import { mapBounds } from './lib/geocoding'
 import { BusLayer, type BusCategory } from './BusLayer'
 import { LocateButton } from './LocateButton'
+import { Hotspot } from './Hotspot'
 import type { Network, Station } from './lib/network'
 import { loadPlanned } from './lib/planned'
 import { colorFor } from './lib/railColors'
@@ -78,6 +79,7 @@ function focusPins(map: L.Map, reports: Reports) {
 }
 
 interface Props {
+  hotspot: boolean
   bus: BusCategory[]
   planned: boolean
   network: Network
@@ -295,7 +297,7 @@ export function MapView(props: Props) {
     <>
       <div
         ref={element}
-        className="map"
+        className={props.hotspot && base === 'osm' ? 'map mute-osm' : 'map'}
         aria-label={
           'Peta jaringan rel. Gunakan panah, lalu Enter untuk menaruh Pin ' +
           active +
@@ -313,6 +315,7 @@ export function MapView(props: Props) {
       )}
       {map && createPortal(<Markers {...props} map={map} />, map.getPane('markerPane')!)}
       <div className="credit">
+        {map && <Hotspot map={map} network={network} enabled={props.hotspot} />}
         {props.planned && plannedError && <span role="alert">Rencana 2045 gagal dimuat</span>}
         {missingTiles && <span role="status">Peta jalan tidak tersedia</span>}
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">

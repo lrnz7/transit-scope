@@ -1,3 +1,11 @@
+# Fase 6 · Belum dirilis
+
+- Basis `3b30401`. Seluruh `public/data/` dan `src/lib/scoring.ts` tetap sama. `node scripts/validate-geojson.mjs` lulus untuk 125 stasiun, 11 lintasan, 77 titik dan 11 koridor rencana.
+- `npm test` lulus 25/25 termasuk geometri, skor pusat sel, identifikasi sel, opasitas dan CSS tooltip. `npm run build` lulus dengan 16 entri precache.
+- `python tests/hotspot_ui.py` di Chromium memeriksa sakelar awal mati, aktivasi lewat spasi, filter OSM saat berganti basemap, penggunaan ulang grid, hover dan perpindahan pin. Tes memakai tile lokal pengganti untuk kedua penyedia. GTFS berasal dari repositori. D11 · Depok - Cawang Sentral via Cibubur tampil satu baris, 268,47 × 32 px.
+- Pada lebar 320, 360, 768 dan 1366 px, kontrol yang diuji mencapai 44 × 44 px tanpa luapan horizontal halaman. `python tests/bus_ui.py` lulus empat skenario desktop dan ponsel, dengan dan tanpa data uji sementara.
+- Setelah service worker produksi siap, Chromium memuat ulang aplikasi secara offline. Aktivasi pertama menggambar sel dan menampilkan skor 62/100 untuk sel dekat Palmerah (603 m). Emulasi 390 × 844 px dengan inset atas 47 px dan bawah 34 px menghasilkan padding bawah 34 px pada lembar terbuka. Perangkat iOS fisik belum diuji.
+
 # Fase 5 · 5.0.0-alpha / Unreleased
 
 - Basis `4a06a8c`. Keempat GeoJSON dan `src/lib/scoring.ts` tidak berubah. Validator lulus untuk 125 stasiun dan 11 lintasan aktif serta 77 titik dan 11 koridor rencana. Build PWA lulus dengan 15 entri precache.

@@ -1,5 +1,11 @@
 # Riwayat TransitScope
 
+## Fase 6 · Belum dirilis
+
+- Hotspot Akses (Hexbin) menampilkan skor rel dan stasiun terdekat secara offline. Saat lapisan aktif, warna OSM lebih lembut dan CARTO tetap seperti biasa.
+- Tooltip rute dan halte bus membungkus teks per kata. Setiap rute mendapat baris sendiri.
+- Panel dan kontrol mengikuti [panduan desain](DESIGN.md) untuk area sentuh, ruang aman layar, kontras dan umpan balik saat ditekan.
+
 ## 5.0.0-alpha / Unreleased · Fase 5
 
 - [Impor GTFS](docs/GTFS.md) memisahkan BRT 1–14 dan Transjabodetabek B/D/S/T/P, mengecualikan JAK dan membulatkan koordinat ke lima desimal.

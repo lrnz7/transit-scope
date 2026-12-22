@@ -232,6 +232,8 @@ function Filters({
   toggle,
   planned,
   togglePlanned,
+  hotspot,
+  toggleHotspot,
   bus,
   toggleBus,
   base,
@@ -242,6 +244,8 @@ function Filters({
   toggle: (mode: string) => void
   planned: boolean
   togglePlanned: () => void
+  hotspot: boolean
+  toggleHotspot: () => void
   bus: BusCategory[]
   toggleBus: (key: BusCategory) => void
   base: Base
@@ -302,6 +306,11 @@ function Filters({
               </button>
             ))}
           </div>
+          <button role="switch" aria-checked={hotspot} onClick={toggleHotspot}>
+            <span className="hex-sample" aria-hidden />
+            Hotspot Akses (Hexbin)
+            <span className="switch" aria-hidden><i /></span>
+          </button>
           {network.modes.map((mode) => {
             const on = modes.includes(mode)
             const colors = new Set(
@@ -574,6 +583,7 @@ function App({ network }: { network: Network }) {
   const [favorites, setFavorites] = useState<'list' | 'save' | null>(null)
   const [selected, select] = useState<Station | null>(null)
   const [bus, setBus] = useState<BusCategory[]>([])
+  const [hotspot, setHotspot] = useState(false)
   const [planned, setPlanned] = useState(false)
   const [modes, setModes] = useState(network.modes)
   const [sheet, setSheet] = useState<SheetState>('half')
@@ -751,6 +761,8 @@ function App({ network }: { network: Network }) {
         toggle={toggle}
         planned={planned}
         togglePlanned={() => setPlanned((on) => !on)}
+        hotspot={hotspot}
+        toggleHotspot={() => setHotspot((on) => !on)}
         bus={bus}
         toggleBus={(key) =>
           setBus((keys) => keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key])
@@ -759,6 +771,7 @@ function App({ network }: { network: Network }) {
         setBase={setBase}
       />
       <MapView
+        hotspot={hotspot}
         bus={bus}
         planned={planned}
         navigation={navigation}

@@ -11,6 +11,12 @@ TransitScope adalah aplikasi satu halaman yang menjalankan analisis rel di brows
 5. Skor menggabungkan kedekatan (60), jumlah moda unik dalam 1.500 meter (25) dan akses hub dalam radius itu (15). Fungsi compare menentukan pemenang dan selisih. Estimasi tidak memperhitungkan hambatan fisik.
 6. Leaflet mengubah urutan koordinat untuk tampilan dan memakai preferCanvas untuk jalur, lingkaran dan garis penghubung. `src/lib/railColors.ts` memetakan koridor dan cabang ke warna operator.
 
+## Hotspot akses rel
+
+Sakelar Hotspot Akses (Hexbin) awalnya mati. Saat pertama diaktifkan, `hotspot.worker.ts` menjalankan `buildGrid` di `src/lib/hotspot.ts`. Turf membentuk 10.176 segienam bersisi 600 m dalam batas [106.2, -6.75, 107.25, -6]. Fungsi `analyze` menghitung skor dan jarak di pusat tiap sel memakai semua moda rel aktif dalam data. Filter tampilan, rencana dan bus tidak memengaruhi grid. Laporan pin tetap mengikuti lokasi tepat dan filter moda pengguna.
+
+Workbox menyimpan skrip worker dan data rel untuk penggunaan offline. `Hotspot.tsx` menyimpan hasil di memori selama sesi dan menggambar sel di sekitar layar pada canvas terpisah di bawah jalur. Pane memakai `multiply` dan meneruskan klik ke peta. Saat pointer bergerak, `cellAt` menguji batas lalu poligon. CSS meredam tile OSM hanya selama hotspot aktif. Lihat [panduan tampilan](DESIGN.md).
+
 ## Lapisan bus opsional
 
 1. [Konverter GTFS](docs/GTFS.md) memisahkan BRT dan Transjabodetabek, melewati JAK, memeriksa batas koordinat lalu membulatkannya ke lima desimal. Tiap kategori menyimpan bentuk dan relasi halte sendiri.

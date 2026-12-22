@@ -116,7 +116,12 @@ export function BusLayer({ map, enabled, reset }: Props) {
       path.bindTooltip(
         () => {
           const label = document.createElement('span')
-          label.textContent = [stop, ...routes.map(routeLabel)].filter(Boolean).join('\n')
+          for (const text of [stop, ...routes.map(routeLabel)]) {
+            if (!text) continue
+            const row = document.createElement('span')
+            row.textContent = text
+            label.append(row)
+          }
           return label
         },
         { sticky: true, className: 'bus-tooltip' },
