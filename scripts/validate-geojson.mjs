@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 import { pathToFileURL } from 'node:url'
 
@@ -80,7 +80,10 @@ export function validate(points, paths) {
     let cursor = 0
     for (const [i, key] of ids.entries()) {
       const station = stations.get(key)
-      assert(station?.properties.corridors.includes(id), 'Referensi tidak cocok ' + key + ' / ' + id)
+      assert(
+        station?.properties.corridors.includes(id),
+        'Referensi tidak cocok ' + key + ' / ' + id,
+      )
       const point = station.geometry.coordinates
       while (cursor < coords.length && !same(coords[cursor], point)) cursor++
       assert(
@@ -126,9 +129,52 @@ export function validatePlanned(points, paths) {
   return { stations: stations.size, lines: lines.size }
 }
 
+export function validateRoads(collection, name) {
+  const gates = name === 'toll-gates'
+  assert(
+    collection?.type === 'FeatureCollection' &&
+      Array.isArray(collection.features) &&
+      collection.features.length,
+    name + ' perlu FeatureCollection berisi data',
+  )
+  const ids = new Set()
+  for (const feature of collection.features) {
+    const p = feature?.properties
+    assert(feature?.type === 'Feature' && text(p?.id), name + ' perlu Feature dengan id')
+    assert(!ids.has(p.id), 'ID duplikat ' + p.id)
+    ids.add(p.id)
+    const { type, coordinates } = feature.geometry ?? {}
+    if (gates) {
+      assert(type === 'Point' && text(p.name), p.id + ' perlu Point dan nama gerbang')
+      coordinate(coordinates, p.id)
+    } else {
+      assert(['LineString', 'MultiLineString'].includes(type), p.id + ' perlu garis')
+      if (p.name != null) assert(text(p.name), p.id + ' memiliki nama tidak valid')
+      const parts = type === 'LineString' ? [coordinates] : coordinates
+      assert(Array.isArray(parts) && parts.length, p.id + ' perlu ruas jalan')
+      for (const part of parts) {
+        assert(Array.isArray(part) && part.length >= 2, p.id + ' perlu minimal dua titik')
+        for (const point of part) coordinate(point, p.id)
+        assert(
+          part.some((point) => !same(point, part[0])),
+          p.id + ' perlu titik berbeda',
+        )
+      }
+    }
+  }
+  return ids.size
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const read = (name) =>
-    JSON.parse(readFileSync(new URL('../public/data/' + name + '.geojson', import.meta.url), 'utf8'))
+    JSON.parse(
+      readFileSync(new URL('../public/data/' + name + '.geojson', import.meta.url), 'utf8'),
+    )
+  for (const name of ['toll-gates', 'arterial-roads']) {
+    if (existsSync(new URL('../public/data/' + name + '.geojson', import.meta.url))) {
+      console.log(name + ' valid. ' + validateRoads(read(name), name) + ' fitur.')
+    }
+  }
   const { stations, lines } = validate(read('stations'), read('lines'))
   const planned = validatePlanned(read('planned-stations'), read('planned-lines'))
   console.log('Rencana 2045 valid. ' + planned.stations + ' titik, ' + planned.lines + ' koridor.')

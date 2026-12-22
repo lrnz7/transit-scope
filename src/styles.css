@@ -469,7 +469,43 @@ article p {
   border-top: 1px solid var(--rule);
   padding: 4px 8px 8px;
   max-height: 55dvh;
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+.layer-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-bottom: 8px;
+}
+.layer-scroll h3, .access-index h3 {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 12px 8px 8px;
+}
+.road-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-block: 1px solid var(--rule);
+  margin-top: 8px;
+}
+.layer-list .road-heading button {
+  width: auto;
+  color: var(--blue);
+  font-weight: 700;
+}
+.sample-gates {
+  margin-inline: 8px;
+  width: 12px;
+  height: 12px;
+  background: var(--blue);
+  border-radius: 50%;
+}
+.sample-roads {
+  width: 28px;
+  border-top: 2px solid #805525;
 }
 .layer-list button {
   justify-content: flex-start;
@@ -581,6 +617,8 @@ article p {
 }
 .layer-list .planned-toggle {
   text-align: left;
+  height: auto;
+  white-space: normal;
   padding-block: 8px;
   line-height: 1.35;
 }
@@ -599,6 +637,7 @@ article p {
 }
 .base-picker {
   display: flex;
+  flex: none;
   gap: 4px;
   background: #edf1f6;
   padding: 4px;
@@ -835,7 +874,7 @@ article p {
     position: absolute;
     right: 0;
     top: 58px;
-    max-height: min(55dvh, max(108px, 100dvh - var(--sheet) - 100px));
+    max-height: min(64dvh, 100dvh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     background: white;
     box-shadow: var(--lift);
     border-radius: 12px;
@@ -1131,7 +1170,7 @@ article p {
 }
 @media (height < 580px) and (width >= 760px) {
   .layer-list {
-    max-height: 30dvh;
+    max-height: min(56dvh, 100dvh - 144px);
   }
   .map-tools {
     bottom: calc(24px + env(safe-area-inset-bottom));

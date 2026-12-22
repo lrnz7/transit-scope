@@ -481,3 +481,88 @@ footer:has(.save) > .save {
     transition: none !important;
   }
 }
+
+.index-tabs, .index-pins {
+  display: flex;
+  gap: 8px;
+}
+.index-tabs {
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 8px;
+}
+.index-tabs button {
+  flex: 1;
+  font-weight: 650;
+  color: var(--muted);
+  border-radius: 0;
+}
+.index-tabs button[aria-pressed='true'] {
+  color: var(--blue);
+  box-shadow: inset 0 -3px var(--blue);
+}
+.index-pins > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.index-pins strong {
+  display: block;
+  font-size: 24px;
+}
+.access-index p {
+  color: var(--muted);
+  margin-block: 4px 8px;
+}
+.access-index button {
+  width: 100%;
+  padding-inline: 8px;
+  color: var(--blue);
+  font-weight: 650;
+}
+.access-index > button {
+  justify-content: space-between;
+}
+.access-index button[aria-pressed='true'] {
+  background: #edf1fa;
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+.access-index input {
+  width: 100%;
+  height: 44px;
+  accent-color: var(--blue);
+}
+@media (width < 760px) {
+  main:not(.expanded) .pin-info,
+  main:not(.expanded) .access-index > :is(h3, button, input),
+  main:not(.expanded) .verdict {
+    display: none;
+  }
+  main:not(.expanded) .index-tabs {
+    margin-bottom: 4px;
+  }
+  main:not(.expanded) .slot-pair {
+    margin: 0;
+  }
+  main:not(.expanded) .slot-pair button {
+    padding-block: 4px;
+  }
+  main:not(.expanded) .access-index p {
+    margin: 0;
+    font-size: 13px;
+  }
+  main:not(.expanded) .index-pins strong {
+    font-size: 20px;
+  }
+}
+@media (width < 760px) and (height < 565px) {
+  main:not(.expanded) .mode-picker {
+    display: none;
+  }
+}
+.index-pins button {
+  color: var(--ink);
+}
+.index-pins button[aria-pressed='true'] {
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}

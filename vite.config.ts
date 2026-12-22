@@ -7,6 +7,9 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig(({ mode }) => ({
   base: '/',
   define: {
+    'import.meta.env.ROAD_FILES': JSON.stringify(
+      ['toll-gates', 'arterial-roads'].filter((name) => existsSync(`public/data/${name}.geojson`)),
+    ),
     'import.meta.env.BUS_CATEGORIES': JSON.stringify(
       ['brt', 'transjabo', 'nonbrt'].filter((key) =>
         ['routes', 'stops'].every((name) => existsSync(`public/data/bus-${key}-${name}.geojson`)),
@@ -37,8 +40,13 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,geojson}'],
-        globIgnores: ['**/bus-*.geojson'],
+        globIgnores: ['**/bus-*.geojson', '**/toll-gates.geojson', '**/arterial-roads.geojson'],
         runtimeCaching: [
+          {
+            urlPattern: /\/data\/(toll-gates|arterial-roads)\.geojson$/,
+            handler: 'NetworkFirst',
+            options: { cacheName: 'transitscope-roads', cacheableResponse: { statuses: [200] } },
+          },
           {
             urlPattern: /\/data\/bus-(brt|transjabo|nonbrt)-(routes|stops)\.geojson$/,
             handler: 'NetworkFirst',

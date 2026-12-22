@@ -1,6 +1,13 @@
 # Riwayat TransitScope
 
-## Fase 6 · Belum dirilis
+## Fase 7 · Belum dirilis
+
+* Panel skor menambahkan Tol dan SAW, tiga preset bobot, slider dan klasifikasi untuk satu atau dua pin.
+* Panel lapisan mengelompokkan jaringan dan menyediakan aksi Hanya ini untuk Jalan & Tol. Peta dasar tetap terlihat saat daftar bergulir.
+* Gerbang tol dan jalan arteri memakai data opsional yang divalidasi saat tersedia. Rute Non-BRT terpilih tetap tersorot di bawah zoom 13.
+* Versi paket diselaraskan dengan tag v4.3.0.
+
+## Fase 6 · v4.3.0
 
 * Pergantian CARTO dan OSM mempertahankan kelas Leaflet saat hotspot aktif. Hotspot Akses kini memakai gradasi radial pada canvas dan menghitung skor di posisi kursor.
 * Di desktop tanpa layar sentuh, kursor di tepi peta menggeser tampilan. Panel dan dialog menghentikan pergeseran.

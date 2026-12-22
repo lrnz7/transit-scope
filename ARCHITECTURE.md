@@ -25,7 +25,7 @@ Pada desktop tanpa layar sentuh, `edgePan.ts` memakai `requestAnimationFrame` da
 2. Vite mendeteksi setiap pasangan GeoJSON saat mulai. Sakelar awalnya mati dan hanya tersedia jika kedua berkas ada. Workbox mengecualikan bus dari precache. Setelah pengguna mengaktifkan kategori, `useFeed` memuat pasangan itu dan Workbox menyimpan respons dengan strategi NetworkFirst. Mematikan kategori membatalkan permintaan yang masih berlangsung.
 3. `BusLayer` mengelola garis dan area interaksi transparan 14 piksel. Saat zoom melintasi 13 atau 15, grup halte diperbarui dan halte bersama digabung menurut `stop_id`. Sorotan lintas kategori mengikuti `route_id`. Saat kursor keluar, pilihan klik sebelumnya kembali disorot.
 4. Garis, area interaksi dan halte menghentikan propagasi klik. `MapView` memakai klik kosong pertama untuk menghapus pilihan aktif. Data bus tetap di luar `loadNetwork()`, filter moda rel dan `analyze()`.
-5. Rute Non-BRT hanya tersedia saat BRT aktif. Mematikan BRT juga mematikan submenu. Garis Non-BRT muncul mulai zoom 13 dan halte mulai zoom 15.
+5. Rute Non-BRT hanya tersedia saat BRT aktif. Mematikan BRT juga mematikan submenu. Garis Non-BRT muncul mulai zoom 13 dan halte mulai zoom 15. Di bawah zoom 13 hanya garis dan area klik rute terpilih yang bertahan hingga pengguna menutup pilihan.
 
 ## Overlay Rencana 2045
 
@@ -54,3 +54,9 @@ Nama stasiun dan kota dicari lokal. Tombol alamat dan Enter mengirim teks ke Nom
 - `vite.config.ts` memakai vite-plugin-pwa dan Workbox dengan autoUpdate. Precache menyimpan aplikasi, font, ikon dan GeoJSON. CacheFirst menyimpan hingga 600 tile sukses selama maksimal 14 hari di transitscope-tiles. Area tanpa cache dapat kehilangan detail jalan. Analisis lokal dan favorit tetap tersedia setelah instalasi.
 - `vercel.json` mengarahkan rute SPA ke index.html dan mencegah cache HTTP lama untuk sw.js. Vite menghasilkan dist untuk root /.
 - `tests/` berisi tes Node untuk data, skor, perbandingan, geocoding dan penyimpanan. Jalankan `node scripts/validate-geojson.mjs`, `npm test` dan `npm run build`. Bukti interaksi browser dicatat di [VERIFICATION.md](VERIFICATION.md).
+
+## Indeks Tol dan SAW
+
+Vite mendeteksi [dua GeoJSON opsional](docs/TOLL_AND_ARTERIAL.md) saat server mulai atau saat build. `src/Roads.tsx` memuat gerbang saat lapisannya aktif atau pengguna membuka Tol atau SAW. Arteri dimuat hanya untuk peta. Workbox memakai NetworkFirst setelah permintaan pertama dan mengecualikan kedua berkas dari precache. Berkas yang absen tidak memicu permintaan jaringan.
+
+`src/lib/saw.ts` menghitung jarak lokal, skor tol, normalisasi bobot, skor gabungan dan klasifikasi. `src/AccessIndex.tsx` memakai laporan transit yang sama untuk pin A dan B dan membagikan satu bobot antar-pin. Fokus gerbang bersifat sementara. Aksi Hanya ini menyembunyikan rel tanpa menghapus filter analisis, mematikan bus, hotspot dan rencana, lalu mengaktifkan kedua lapisan jalan. Pemilih peta dasar berada di luar area gulir daftar lapisan.

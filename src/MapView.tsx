@@ -6,6 +6,7 @@ import type { Position } from 'geojson'
 import { attachBase, type Base } from './lib/basemap'
 import { mapBounds } from './lib/geocoding'
 import { BusLayer, type BusCategory } from './BusLayer'
+import { RoadLayer, type RoadLayers } from './Roads'
 import { LocateButton } from './LocateButton'
 import { Hotspot } from './Hotspot'
 import { edgePan } from './lib/edgePan'
@@ -79,7 +80,7 @@ function focusPins(map: L.Map, reports: Reports) {
   })
 }
 
-interface Props {
+interface Props extends RoadLayers {
   hotspot: boolean
   bus: BusCategory[]
   planned: boolean
@@ -227,7 +228,7 @@ export function MapView(props: Props) {
   }, [map, reports.A?.point, reports.B?.point, selected, navigation, comparing])
   const detailed = map && map.getZoom() >= 13
   useLayoutEffect(() => {
-    if (!map) return
+    if (!map || !modes.length) return
     const group = L.layerGroup().addTo(map)
     const order: Slot[] = active === 'A' ? ['B', 'A'] : ['A', 'B']
     for (const slot of order)
@@ -323,6 +324,7 @@ export function MapView(props: Props) {
           }
         }}
       />
+      {map && <RoadLayer map={map} gates={props.gates} roads={props.roads} />}
       {map && props.bus.length > 0 && (
         <BusLayer map={map} enabled={props.bus} reset={resetBus} />
       )}
@@ -577,7 +579,7 @@ function Markers({
           </div>
         )
       })}
-      {rings()}
+      {!!modes.length && rings()}
       {pins.map(({ slot, pt }, i) => (
         <div
           key={slot}
