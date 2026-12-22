@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -6,6 +7,9 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig(({ mode }) => ({
   base: '/',
   define: {
+    'import.meta.env.HAS_BUS_DATA': JSON.stringify(
+      ['routes', 'stops'].every((name) => existsSync(`public/data/bus-${name}.geojson`)),
+    ),
     'import.meta.env.VITE_CARTO_API_KEY': JSON.stringify(
       loadEnv(mode, process.cwd(), 'VITE_CARTO_API_KEY').VITE_CARTO_API_KEY?.trim() ?? '',
     ),

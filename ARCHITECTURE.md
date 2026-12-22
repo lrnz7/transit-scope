@@ -11,6 +11,13 @@ TransitScope adalah aplikasi satu halaman yang menjalankan analisis rel di brows
 5. Skor menggabungkan kedekatan (60), jumlah moda unik dalam 1.500 meter (25) dan akses hub dalam radius itu (15). Fungsi compare menentukan pemenang dan selisih. Estimasi tidak memperhitungkan hambatan fisik.
 6. Leaflet mengubah urutan koordinat untuk tampilan dan memakai preferCanvas untuk jalur, lingkaran dan garis penghubung. `src/lib/railColors.ts` memetakan koridor dan cabang ke warna operator.
 
+## Lapisan bus opsional
+
+1. [Konverter GTFS](docs/GTFS.md) menghubungkan rute dan perjalanan lewat `route_id`, mengurutkan titik tiap `shape_id` dan memakai `trip_id` di `stop_times.txt` untuk memetakan halte. Konversi lokal memeriksa batas koordinat sebelum menulis hasil.
+2. Saat dev server atau build dimulai, Vite memeriksa keberadaan `public/data/bus-routes.geojson` dan `public/data/bus-stops.geojson`. Tanpa pasangan lengkap, panel menonaktifkan sakelar dan menjelaskan bahwa data belum diimpor. Workbox memasukkan GeoJSON yang tersedia ke precache.
+3. Sakelar `bus` di `App` awalnya mati. Saat aktif, `MapView` memasang `BusLayer` yang memuat kedua berkas dan membuat grup Leaflet terpisah. Popup menggunakan `ModeIcon` dan warna GTFS. Klik tidak diteruskan ke pin. Saat komponen dilepas, permintaan dibatalkan, popup dan grup dihapus.
+4. Data bus tidak masuk ke `loadNetwork()`, filter moda rel, atau parameter `analyze()`. Mengubah sakelar bus tidak memicu penghitungan ulang laporan.
+
 ## Overlay Rencana 2045
 
 - `public/data/planned-lines.geojson` menyimpan LineString dan moda. `planned-stations.geojson` menyimpan Point dan ID koridor terkait. Validator memeriksa ID, geometri, batas wilayah, kecocokan titik dengan simpul garis, serta nilai persis `status`, `source` dan `disclaimer`. Simpul yang berimpit dengan stasiun aktif seperti Harjamukti cukup disimpan sebagai koordinat garis. Validator menolak status `planned` di berkas aktif.

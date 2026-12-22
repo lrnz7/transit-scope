@@ -5,6 +5,7 @@ import L from 'leaflet'
 import type { Position } from 'geojson'
 import { attachBase, type Base } from './lib/basemap'
 import { mapBounds } from './lib/geocoding'
+import { BusLayer } from './BusLayer'
 import { LocateButton } from './LocateButton'
 import type { Network, Station } from './lib/network'
 import { loadPlanned } from './lib/planned'
@@ -77,6 +78,7 @@ function focusPins(map: L.Map, reports: Reports) {
 }
 
 interface Props {
+  bus: boolean
   planned: boolean
   network: Network
   base: Base
@@ -302,6 +304,7 @@ export function MapView(props: Props) {
           }
         }}
       />
+      {map && props.bus && <BusLayer map={map} />}
       {map && createPortal(<Markers {...props} map={map} />, map.getPane('markerPane')!)}
       <div className="credit">
         {props.planned && plannedError && <span role="alert">Rencana 2045 gagal dimuat</span>}
@@ -432,7 +435,7 @@ function Markers({
       }
   const available = L.bounds(toLayer(frame.left, frame.top), toLayer(frame.right, frame.bottom))
   const controls = [L.bounds(toLayer(w - 85, frame.bottom - 200), toLayer(w, h))]
-  if (!mobile()) controls.push(L.bounds(toLayer(w - 312, 0), toLayer(w, 390)))
+  if (!mobile()) controls.push(L.bounds(toLayer(w - 332, 0), toLayer(w, 465)))
   const clear = (box: L.Bounds) =>
     available.contains(box) &&
     !controls.some((b) => b.intersects(box)) &&

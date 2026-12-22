@@ -1,3 +1,10 @@
+# Fase 5 · 5.0.0-alpha / Unreleased
+
+- Basis `e94307b`. Empat GeoJSON serta `src/lib/scoring.ts` identik dengan basis. Portal PPID TransJakarta mengembalikan HTTP 403 sebelum ZIP diperoleh. Pengujian bus hanya memakai fixture sintetis di `tests/fixtures/gtfs/`.
+- Validator lulus untuk 125 stasiun dan 11 lintasan aktif serta 77 titik dan 11 koridor rencana. Semua 19 tes Node lulus, termasuk lima tes GTFS untuk folder, ZIP, filter, urutan titik, deduplikasi, relasi halte, ketiadaan jadwal halte dan batas koordinat. Build TypeScript dan PWA tanpa data bus lulus dengan 15 entri precache.
+- Chromium 1366 × 850 dan 360 × 740 dengan tile simulasi. Tanpa berkas bus, sakelar mati dan nonaktif, pesan impor terlihat, tidak ada permintaan GeoJSON bus atau error konsol.
+- Dengan penanda ketersediaan Vite diaktifkan untuk pengujian dan respons lokal dari hasil konversi fixture, Spasi mengaktifkan dua garis dan tiga halte. Popup Halte Uji B menampilkan rute 1 dan D11. Klik garis dan halte mempertahankan skor 98/100. Mematikan sakelar melepas kelima fitur dan popup.
+
 # Verifikasi TransitScope v4.2.1
 
 - Validator GeoJSON, 14 tes Node dan build PWA lulus. Semua GeoJSON dan `src/lib/scoring.ts` identik dengan `b530f9d`.

@@ -1,0 +1,6 @@
+trip_id,stop_id,stop_sequence
+t1,a,1
+t1,b,2
+t2,b,2
+t3,b,1
+t3,c,2

@@ -1,0 +1,4 @@
+stop_id,stop_name,stop_lat,stop_lon
+a,Halte Uji A,-6.21,106.81
+b,Halte Uji B,-6.20,106.83
+c,Halte Uji C,-6.19,106.84

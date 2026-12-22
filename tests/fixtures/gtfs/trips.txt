@@ -1,0 +1,4 @@
+route_id,trip_id,shape_id
+test-a,t1,s1
+test-a,t2,s1
+test-b,t3,s2

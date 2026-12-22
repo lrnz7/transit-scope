@@ -511,12 +511,31 @@ article p {
 [aria-checked='false'] .swatch {
   opacity: 0.35;
 }
+.layer-list button[role='switch']:disabled {
+  opacity: 1;
+  color: #536278;
+}
+.bus-note {
+  margin: 0 9px 6px;
+  color: #475569;
+  font-size: 13px;
+}
+.bus-route {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.bus-route svg,
+.layer-list .switch {
+  flex-shrink: 0;
+}
 .planned-sample {
   width: 27px;
   border-top: 3px dashed #64748b;
 }
 .layer-list {
-  width: min(288px, 94vw);
+  width: min(308px, calc(100vw - 24px));
 }
 .base-picker {
   display: flex;

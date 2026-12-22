@@ -231,6 +231,8 @@ function Filters({
   toggle,
   planned,
   togglePlanned,
+  bus,
+  toggleBus,
   base,
   setBase,
 }: {
@@ -239,6 +241,8 @@ function Filters({
   toggle: (mode: string) => void
   planned: boolean
   togglePlanned: () => void
+  bus: boolean
+  toggleBus: () => void
   base: Base
   setBase: (base: Base) => void
 }) {
@@ -325,6 +329,21 @@ function Filters({
               <i />
             </span>
           </button>
+          <button
+            role="switch"
+            aria-checked={bus}
+            disabled={!import.meta.env.HAS_BUS_DATA}
+            onClick={toggleBus}
+          >
+            <ModeIcon line={{ id: 'bus', mode: 'bus', color: '#176b78' }} />
+            Bus (TransJakarta / BisKita)
+            <span className="switch" aria-hidden>
+              <i />
+            </span>
+          </button>
+          {!import.meta.env.HAS_BUS_DATA && (
+            <p className="bus-note">Data GTFS bus belum diimpor.</p>
+          )}
         </div>
       )}
     </section>
@@ -550,6 +569,7 @@ function App({ network }: { network: Network }) {
   const [active, setActive] = useState<Slot>('A')
   const [favorites, setFavorites] = useState<'list' | 'save' | null>(null)
   const [selected, select] = useState<Station | null>(null)
+  const [bus, setBus] = useState(false)
   const [planned, setPlanned] = useState(false)
   const [modes, setModes] = useState(network.modes)
   const [sheet, setSheet] = useState<SheetState>('half')
@@ -727,10 +747,13 @@ function App({ network }: { network: Network }) {
         toggle={toggle}
         planned={planned}
         togglePlanned={() => setPlanned((on) => !on)}
+        bus={bus}
+        toggleBus={() => setBus((on) => !on)}
         base={base}
         setBase={setBase}
       />
       <MapView
+        bus={bus}
         planned={planned}
         navigation={navigation}
         comparing={comparing}

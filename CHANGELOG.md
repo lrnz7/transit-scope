@@ -1,5 +1,10 @@
 # Riwayat TransitScope
 
+## 5.0.0-alpha / Unreleased · Fase 5
+
+- Menambahkan [impor GTFS bus](docs/GTFS.md) dari ZIP atau folder dengan filter rute dan pemeriksaan koordinat.
+- Lapisan bus opsional menampilkan garis, halte dan rute yang dilayani. Sakelar mati saat aplikasi dibuka. Skor tetap memakai jaringan rel. Rilis ini belum menyertakan data bus operator.
+
 ## v4.2.1 · Zoom dan ikon moda
 
 - Pada zoom 19, peta CARTO memperbesar tile level 18. OSM tetap memakai level 19.
