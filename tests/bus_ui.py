@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 
 SERVER = """
 import { createServer } from 'vite'
-for (const keys of [[], ['brt','transjabo']]) {
+for (const keys of [[], ['brt','transjabo','nonbrt']]) {
   const server = await createServer({
     logLevel: 'error',
     server: { host: '127.0.0.1', port: 0 },
@@ -27,7 +27,7 @@ TRACK = """
 () => {
   const paths = []
   L.Path.addInitHook(function () {
-    if (['#007788', '#BE5821'].includes(this.options.color)) paths.push(this)
+    if (['#007788', '#BE5821', '#64748b'].includes(this.options.color)) paths.push(this)
   })
   window.busPaths = () => paths.filter(p => p._map)
   window.stops = () => busPaths().filter(p => p instanceof L.CircleMarker)
@@ -126,13 +126,47 @@ def check(browser, url, folder, width, available):
     page.mouse.click(width / 2, 440)
     page.locator('.pin[data-slot="B"]').wait_for(state="attached")
     assert len(requests) == 4
+    page.get_by_role("button", name="Lapisan peta").click()
+    feeder = page.get_by_role("switch", name="Rute Non-BRT")
+    assert feeder.get_attribute("aria-checked") == "false"
+    page.evaluate("view.setView([-6.24,106.81], 12, {animate:false});void 0")
+    feeder.click()
+    feeder.press("Escape")
+    page.wait_for_function("performance.getEntriesByType('resource').filter(e => e.name.includes('bus-nonbrt')).length === 2")
+    assert sorted(requests[4:]) == ["bus-nonbrt-routes.geojson", "bus-nonbrt-stops.geojson"]
+    assert page.evaluate("lines().length") == 2
+    page.evaluate("view.setZoom(13, {animate:false}); void 0")
+    page.wait_for_function("lines().length === 3")
+    assert page.evaluate("styles()[2]") == [2, 0.45]
+    page.evaluate("watch()")
+    page.mouse.move(width / 2, 376)
+    page.locator(".bus-tooltip").filter(has_text="1A").wait_for()
+    assert page.evaluate("lines()[2].options.color") == "#006aff"
+    page.mouse.click(width / 2, 376)
+    page.locator(".leaflet-popup-content").filter(has_text="1A").wait_for()
+    assert page.evaluate("clicks.at(-1)") == [14, True]
+    page.get_by_role("button", name="Lapisan peta").click()
+    brt.click()
+    assert not feeder.count()
+    brt.click()
+    assert feeder.get_attribute("aria-checked") == "false"
     assert not errors, errors
     page.close()
 
 
 def main():
     with TemporaryDirectory() as folder, sync_playwright() as pw:
-        subprocess.run([sys.executable, "scripts/gtfs_to_geojson.py", "tests/fixtures/gtfs",
+        source = Path(folder) / "input"
+        shutil.copytree("tests/fixtures/gtfs", source)
+        for name, rows in {
+            "routes": "feeder,1A,Uji feeder,007788",
+            "trips": "feeder,t4,s3",
+            "shapes": "s3,-6.24,106.8,1\ns3,-6.24,106.82,2",
+            "stop_times": "t4,a,1",
+        }.items():
+            with (source / (name + ".txt")).open("a") as file:
+                print(rows, file=file)
+        subprocess.run([sys.executable, "scripts/gtfs_to_geojson.py", source,
                         "--split-categories", "--output", folder], check=True)
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         server = subprocess.Popen(["node", "--input-type=module", "-e", SERVER],

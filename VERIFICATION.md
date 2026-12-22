@@ -1,3 +1,20 @@
+# Fase 6 · Belum dirilis
+
+## Hotspot radial dan Non-BRT
+
+- Basis `16b6e3d`. Validator lulus untuk 125 stasiun, 11 lintasan, 77 titik dan 11 koridor rencana. `npm test` lulus 25/25. `npm run build` menghasilkan 15 entri precache.
+- `python tests/hotspot_ui.py` memeriksa ukuran tile yang berhasil dimuat, kelas Leaflet dan filter setelah tiga siklus CARTO ↔ OSM dengan hotspot aktif, lalu setelah hotspot mati. Chromium memakai tile pengganti lokal. Tes juga memeriksa hover D11, pergeseran di tepi kanan, penghentian di panel dan pesan saat data Non-BRT belum ada.
+- Pada build produksi di Chromium, tiga aktivasi pertama setelah muat ulang membutuhkan 23,5–32,2 ms pada 1366 × 768 dan 22,5–27,4 ms pada emulasi sentuh 390 × 844. Pengukuran dimulai saat klik dan berakhir ketika piksel pusat canvas berisi warna. Waktu dapat berbeda pada perangkat lain.
+- `python tests/bus_ui.py` menguji empat kombinasi ukuran layar dan ketersediaan data. Impor sementara menguji pemuatan Non-BRT sesuai permintaan, garis mulai zoom 13, sorotan dan klik 6 px dari garis tanpa propagasi. Repositori belum memuat sumber GTFS mentah untuk Non-BRT. Semua data uji tetap di luar `public/data/`.
+
+## Implementasi awal dengan hexbin
+
+- Basis `3b30401`. Seluruh `public/data/` dan `src/lib/scoring.ts` tetap sama. `node scripts/validate-geojson.mjs` lulus untuk 125 stasiun, 11 lintasan, 77 titik dan 11 koridor rencana.
+- `npm test` lulus 25/25 termasuk geometri, skor pusat sel, identifikasi sel, opasitas dan CSS tooltip. `npm run build` lulus dengan 16 entri precache.
+- `python tests/hotspot_ui.py` di Chromium memeriksa sakelar awal mati, aktivasi lewat spasi, filter OSM saat berganti basemap, penggunaan ulang grid, hover dan perpindahan pin. Tes memakai tile lokal pengganti untuk kedua penyedia. GTFS berasal dari repositori. D11 · Depok - Cawang Sentral via Cibubur tampil satu baris, 268,47 × 32 px.
+- Pada lebar 320, 360, 768 dan 1366 px, kontrol yang diuji mencapai 44 × 44 px tanpa luapan horizontal halaman. `python tests/bus_ui.py` lulus empat skenario desktop dan ponsel, dengan dan tanpa data uji sementara.
+- Setelah service worker produksi siap, Chromium memuat ulang aplikasi secara offline. Aktivasi pertama menggambar sel dan menampilkan skor 62/100 untuk sel dekat Palmerah (603 m). Emulasi 390 × 844 px dengan inset atas 47 px dan bawah 34 px menghasilkan padding bawah 34 px pada lembar terbuka. Perangkat iOS fisik belum diuji.
+
 # Fase 5 · 5.0.0-alpha / Unreleased
 
 - Basis `4a06a8c`. Keempat GeoJSON dan `src/lib/scoring.ts` tidak berubah. Validator lulus untuk 125 stasiun dan 11 lintasan aktif serta 77 titik dan 11 koridor rencana. Build PWA lulus dengan 15 entri precache.

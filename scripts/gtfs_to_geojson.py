@@ -49,7 +49,7 @@ def category(code):
         return "brt"
     if code.startswith(("B", "D", "S", "T", "P")):
         return "transjabo"
-    return None
+    return "nonbrt"
 
 
 def convert(files, selected, split):
@@ -57,7 +57,7 @@ def convert(files, selected, split):
         if name not in files:
             raise ValueError(f"{name} tidak ditemukan")
 
-    groups = ("brt", "transjabo") if split else ("",)
+    groups = ("brt", "transjabo", "nonbrt") if split else ("",)
     outputs = {group: {"routes": [], "stops": []} for group in groups}
     routes = {}
     group_of = {}
@@ -70,8 +70,6 @@ def convert(files, selected, split):
             filtered = True
             continue
         group = category(code) if split else ""
-        if group is None:
-            continue
         if selected and rid not in selected and short not in selected:
             continue
         if rid in routes:
@@ -161,7 +159,7 @@ def convert(files, selected, split):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="Folder atau ZIP GTFS")
-    parser.add_argument("--split-categories", action="store_true", help="Pisahkan BRT dan Transjabodetabek")
+    parser.add_argument("--split-categories", action="store_true", help="Pisahkan BRT, Non-BRT dan Transjabodetabek")
     parser.add_argument("--routes", help="route_id atau route_short_name, dipisahkan koma")
     parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parents[1] / "public/data")
     args = parser.parse_args()

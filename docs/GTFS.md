@@ -20,15 +20,18 @@ Input juga bisa berupa folder TXT. Gunakan `--output ~/Downloads/cek-gtfs` untuk
 | --- | --- | --- |
 | BRT | Tepat 1 sampai 14 | `bus-brt-routes.geojson`, `bus-brt-stops.geojson` |
 | Transjabodetabek | Awalan B, D, S, T atau P | `bus-transjabo-routes.geojson`, `bus-transjabo-stops.geojson` |
+| Non-BRT | Kode lain setelah pengecualian JAK | `bus-nonbrt-routes.geojson`, `bus-nonbrt-stops.geojson` |
 
-Tambahkan `--routes 1,14,D11,D41` untuk membatasi ID atau kode. Tanpa `--split-categories`, skrip tetap menghasilkan `bus-routes.geojson` dan `bus-stops.geojson` untuk penggunaan terpisah. Aplikasi membaca empat berkas kategori saja.
+Tambahkan `--routes 1,14,D11,D41` untuk membatasi ID atau kode. Tanpa `--split-categories`, skrip tetap menghasilkan `bus-routes.geojson` dan `bus-stops.geojson` untuk penggunaan terpisah. Aplikasi membaca pasangan berkas per kategori.
 
 - Satu garis mewakili satu `shape_id` per kategori. Rute tambahan tersimpan di `other_routes`. Satu titik mewakili satu `stop_id` dengan `route_ids` dalam kategori tersebut. Tanpa `stop_times.txt`, impor kategori atau berfilter menghasilkan koleksi halte kosong.
 - Skrip memeriksa bujur 106,2–107,35 dan lintang −6,95 hingga −5,85 sebelum membulatkan koordinat ke lima desimal. Geometri mengikuti urutan titik GTFS.
 
 ## Periksa hasil
 
-Di QGIS, tambahkan keempat GeoJSON dengan WGS 84 (EPSG:4326). Periksa urutan `shape_pt_sequence` dan cocokkan rute di satu halte bersama dengan `stop_times.txt` serta `trips.txt`.
+Di QGIS, tambahkan keenam GeoJSON dengan WGS 84 (EPSG:4326). Periksa urutan `shape_pt_sequence` dan cocokkan rute di satu halte bersama dengan `stop_times.txt` serta `trips.txt`.
+
+Aktifkan BRT untuk membuka submenu **Rute Non-BRT**. Jika pasangan berkas belum ada saat Vite mulai, aplikasi menampilkan pesan ketersediaan. Saat submenu aktif, garis muncul mulai zoom 13 dan halte mulai zoom 15.
 
 Mulai ulang `npm run dev` setelah impor atau jalankan `npm run build && npm run preview`. Aktifkan tiap kategori di **Lapisan peta**. Berkas diunduh saat pertama diaktifkan. Halte BRT muncul mulai zoom 13, Transjabodetabek mulai zoom 15. Arahkan kursor untuk melihat rute atau klik untuk mempertahankan sorotan. Klik peta kosong sekali untuk membatalkan pilihan sebelum memindahkan pin.
 

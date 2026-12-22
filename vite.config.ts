@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => ({
   base: '/',
   define: {
     'import.meta.env.BUS_CATEGORIES': JSON.stringify(
-      ['brt', 'transjabo'].filter((key) =>
+      ['brt', 'transjabo', 'nonbrt'].filter((key) =>
         ['routes', 'stops'].every((name) => existsSync(`public/data/bus-${key}-${name}.geojson`)),
       ),
     ),
@@ -40,7 +40,7 @@ export default defineConfig(({ mode }) => ({
         globIgnores: ['**/bus-*.geojson'],
         runtimeCaching: [
           {
-            urlPattern: /\/data\/bus-(brt|transjabo)-(routes|stops)\.geojson$/,
+            urlPattern: /\/data\/bus-(brt|transjabo|nonbrt)-(routes|stops)\.geojson$/,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'transitscope-bus',

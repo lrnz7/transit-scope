@@ -7,6 +7,8 @@ import { attachBase, type Base } from './lib/basemap'
 import { mapBounds } from './lib/geocoding'
 import { BusLayer, type BusCategory } from './BusLayer'
 import { LocateButton } from './LocateButton'
+import { Hotspot } from './Hotspot'
+import { edgePan } from './lib/edgePan'
 import type { Network, Station } from './lib/network'
 import { loadPlanned } from './lib/planned'
 import { colorFor } from './lib/railColors'
@@ -78,6 +80,7 @@ function focusPins(map: L.Map, reports: Reports) {
 }
 
 interface Props {
+  hotspot: boolean
   bus: BusCategory[]
   planned: boolean
   network: Network
@@ -121,10 +124,18 @@ export function MapView(props: Props) {
     })
     focusPoint(view, initialPoint, homeZoom(), false)
     trackMarkers(view)
-    view.on('moveend', () => refresh((n) => n + 1))
+    let pending = 0
+    const updateMarkers = () => refresh((n) => n + 1)
+    view.on('moveend', () => {
+      clearTimeout(pending)
+      if (view.getContainer().hasAttribute('data-edge-pan'))
+        pending = window.setTimeout(updateMarkers, 80)
+      else updateMarkers()
+    })
     L.control.scale({ imperial: false, maxWidth: 100 }).addTo(view)
     setMap(view)
     return () => {
+      clearTimeout(pending)
       view.remove()
     }
   }, [])
@@ -184,9 +195,12 @@ export function MapView(props: Props) {
       group.remove()
     }
   }, [map, props.planned])
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (map) return attachBase(map, base, setMissingTiles)
   }, [map, base])
+  useEffect(() => {
+    if (map) return edgePan(map)
+  }, [map])
   useEffect(() => {
     if (!map) return
     const drop = (e: L.LeafletMouseEvent) => {
@@ -296,6 +310,7 @@ export function MapView(props: Props) {
       <div
         ref={element}
         className="map"
+        data-hotspot={props.hotspot}
         aria-label={
           'Peta jaringan rel. Gunakan panah, lalu Enter untuk menaruh Pin ' +
           active +
@@ -313,6 +328,7 @@ export function MapView(props: Props) {
       )}
       {map && createPortal(<Markers {...props} map={map} />, map.getPane('markerPane')!)}
       <div className="credit">
+        {map && <Hotspot map={map} network={network} enabled={props.hotspot} />}
         {props.planned && plannedError && <span role="alert">Rencana 2045 gagal dimuat</span>}
         {missingTiles && <span role="status">Peta jalan tidak tersedia</span>}
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
