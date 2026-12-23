@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import L from 'leaflet'
-import { loadPlanned, visibleProposal, type PlanFilters, type Proposal } from './lib/planned'
+import { lineStyle, lineTitle, loadPlanned, visibleProposal, type PlanFilters, type Proposal } from './lib/planned'
 
-const dash: Record<string, string> = { M: '10 5', DT: '2 5', LT: '12 4 2 4', LB: '4 5' }
 const pale = new Set(['BT','TB','LW','PG','DC','TC'])
 
 function popup(items: Proposal[]) {
@@ -10,9 +9,10 @@ function popup(items: Proposal[]) {
   div.className = 'jutpi-popup'
   for (const {properties:p} of items) {
     const title = document.createElement('strong')
-    title.textContent = p.stops.map(s => s.nama).join(' – ')
+    title.textContent = lineTitle(p.line)
     div.append(title)
     const lines = [
+      p.stops.map(s => s.nama).join(' – '),
       p.stops.map(s => s.id + ' (PDF ' + s.kode_pdf + ')').join(' → '),
       p.tier ? 'Tier ' + p.tier : 'Cek / Parsial',
       'source_type: ' + p.source_type,
@@ -90,11 +90,11 @@ export default function JutpiLayer({map,onError,filters}: {
         continue
       }
       const track = geometry.coordinates.map(([x,y]) => L.latLng(y,x))
-      const dashArray = dash[p.line] ?? '7 5'
+      const { dashArray, weight } = lineStyle(p.line)
       const optionsLine = {...style, dashArray, lineCap:'butt' as const, smoothFactor:0}
-      const casing = L.polyline(track,{...optionsLine,interactive:false,weight:5,
+      const casing = L.polyline(track,{...optionsLine,interactive:false,weight:weight + 2,
         color:pale.has(p.line) ? '#27374a' : '#fff'}).addTo(group)
-      const route = L.polyline(track,{...optionsLine,color:p.hex,weight:3,className:'jutpi-'+p.line})
+      const route = L.polyline(track,{...optionsLine,color:p.hex,weight,className:'jutpi-'+p.line})
         .bindPopup(() => popup([item]),options).addTo(group)
       if (p.key === 'DC-02>DC-03' || p.key === 'DT-02>DT-03') {
         onZoom.push(() => {

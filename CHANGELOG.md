@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+* Lapisan peta kini menyediakan filter moda dan contoh garis untuk jaringan 2045. Popup menampilkan moda, kode lin dan rute di atas nama stasiun atau segmen.
+
 * Lapisan JUTPI 3 kini mencakup tiga tier dengan 388 titik dan 383 segmen termasuk data parsial. BK terhubung dari Bekasi Barat ke Cibatu. J dan LT Nambo memakai ring di atas jalur aktif. Popup memuat ID, sumber, status verifikasi dan peringatan. Menu Lapisan peta dan panel analisis menandai saat layer aktif.
 
 * Parser JUTPI 3 membedakan titik tersembunyi dan titik yang perlu diperiksa, mewajibkan jenis sumber koordinat dan memperingatkan posisi di luar Jabodetabek.

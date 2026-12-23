@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Analytics } from '@vercel/analytics/react'
 import {
@@ -244,10 +244,7 @@ const roadLabels = { gates: 'Gerbang Tol', roads: 'Jalan Arteri' }
 type RoadKey = keyof typeof roadLabels
 const noModes: string[] = []
 
-function revealOptions(options: HTMLDivElement | null) {
-  const scroll = options?.closest('.layer-scroll')
-  if (scroll) scroll.scrollTop = scroll.scrollHeight
-}
+const JutpiOptions = lazy(() => import('./JutpiOptions'))
 
 function Filters({
   visibility,
@@ -437,33 +434,19 @@ function Filters({
               className="planned-toggle"
               role="switch"
               aria-checked={!!planned}
-              onClick={() => setPlanned(planned ? null : { tier1: true, tier2: false, tier3: false, partial: false })}
+              onClick={() => setPlanned(planned ? null : {
+                tier1: true, tier2: false, tier3: false, partial: false,
+                modes: { krl: true, mrt: true, lrt: true, local: true },
+              })}
             >
               <span className="planned-sample" aria-hidden />
               Jaringan Rel 2045 (JUTPI 3)
               <span className="switch" aria-hidden><i /></span>
             </button>
             {planned && (
-              <div className="jutpi-options" role="group" aria-label="Jaringan Rel 2045"
-                ref={revealOptions}>
-                {planError && <small role="alert">Data gagal dimuat. Matikan dan nyalakan kembali layer.</small>}
-                {([
-                  ['tier1', 'Tier 1 · Sambungan & Infill'],
-                  ['tier2', 'Tier 2 · Jalur Baru / Tutup Gap'],
-                  ['tier3', 'Tier 3 · Overlap / Jangka Panjang'],
-                ] as const).map(([key, label]) => (
-                  <button key={key} role="switch" aria-checked={planned[key]} className="planned-toggle"
-                    onClick={() => setPlanned({...planned, [key]: !planned[key]})}>
-                    {label}
-                    <span className="switch" aria-hidden><i /></span>
-                  </button>
-                ))}
-                <button role="switch" aria-checked={planned.partial} className="planned-toggle"
-                  onClick={() => setPlanned({...planned, partial: !planned.partial})}>
-                  Tampilkan data Cek / Parsial
-                  <span className="switch" aria-hidden><i /></span>
-                </button>
-              </div>
+              <Suspense fallback={<small>Memuat filter…</small>}>
+                <JutpiOptions planned={planned} setPlanned={setPlanned} planError={planError} />
+              </Suspense>
             )}
           </div>
         </div>
