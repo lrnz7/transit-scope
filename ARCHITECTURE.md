@@ -2,6 +2,10 @@
 
 Jangkau adalah aplikasi satu halaman yang menghitung akses rel, akses tol dan skor gabungan di browser. Vite membangun React dan TypeScript, Tailwind CSS dan CSS aplikasi mengatur antarmuka. Leaflet menampilkan peta. Turf.js menangani geometri analisis.
 
+## Data rencana JUTPI 3
+
+[Audit dan format impor](docs/jutpi3/README.md) berada di luar aplikasi. Skrip Node membaca katalog lokal dan GeoJSON WGS84 dengan jenis sumber serta status verifikasi per fitur. Parser memisahkan visibilitas awal, kebutuhan pemeriksaan stasiun dan peringatan koordinat. Data ini tidak masuk ke public, cache PWA, SAW, peringkat atau perhitungan akses.
+
 ## v6.0.0
 
 Jangkau — Peta Akses Jabodetabek adalah nama tampilan di web dan manifest PWA. Nama paket `transit-scope`, basis data `transitscope`, kunci penyimpanan dan ikon tetap sama. Unduhan memakai nama `Jangkau-SAW.csv` dan `jangkau-favorit.json`.
