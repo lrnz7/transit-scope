@@ -91,7 +91,10 @@ test('cakupan lima lin KRL, cabang dan urutan stasiun perpanjangan', () => {
     'metland-telagamurni',
     'cikarang',
   ])
-  assert.deepEqual(corridor('cikarang').slice(4, 7), ['karet', 'bni-city', 'sudirman'])
+  assert.deepEqual(corridor('cikarang').slice(3, 6), ['tanah-abang', 'bni-city', 'sudirman'])
+  assert.ok(!points.features.some((s) => s.properties.id === 'karet'))
+  const bni = points.features.find((s) => s.properties.id === 'bni-city')
+  assert.deepEqual(bni.properties.corridors, ['cikarang', 'basoetta'])
   assert.deepEqual(corridor('rangkasbitung').slice(-13), [
     'serpong',
     'cisauk',

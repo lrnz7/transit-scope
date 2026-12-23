@@ -555,6 +555,7 @@ article p {
   opacity: 1;
   color: #536278;
 }
+.leaflet-tooltip.rail-tooltip,
 .leaflet-tooltip.bus-tooltip,
 .leaflet-tooltip.hotspot-tooltip {
   width: max-content;
@@ -566,6 +567,7 @@ article p {
   font-variant-numeric: tabular-nums;
   color: #142137;
 }
+.leaflet-tooltip.rail-tooltip { max-width: min(280px, 43vw); }
 .bus-tooltip > span > span {
   display: block;
 }

@@ -111,6 +111,7 @@ export function MapView(props: Props) {
   const initialized = useRef(false)
   const element = useRef<HTMLDivElement>(null)
   const scale = useRef<HTMLSpanElement>(null)
+  const railPaths = useRef(new Map<L.Polyline, string>())
   const resetBus = useRef<(() => void) | null>(null)
   const [map, setMap] = useState<L.Map>()
   const [plannedError, setPlannedError] = useState(false)
@@ -238,6 +239,36 @@ export function MapView(props: Props) {
     initialized.current = true
     lastNavigation.current = navigation
   }, [map, reports, selected, navigation, comparing])
+  useEffect(() => {
+    if (!map || !modes.length) return
+    const tip = L.tooltip({ className: 'rail-tooltip', offset: [8, -12] })
+    const label = document.createElement('span')
+    let timeout: number | undefined
+    function hide() {
+      clearTimeout(timeout)
+      tip.remove()
+    }
+    function show(event: L.LeafletMouseEvent) {
+      if (event.originalEvent.buttons || resetBus.current) return hide()
+      const names = new Set<string>()
+      const radius = event.type === 'click' ? 10 : 5
+      for (const [path, name] of railPaths.current) {
+        const point = path.closestLayerPoint(event.layerPoint)
+        if (point && point.distanceTo(event.layerPoint) <= radius) names.add(name)
+      }
+      if (!names.size) return hide()
+      clearTimeout(timeout)
+      label.textContent = [...names].join(' · ')
+      tip.setLatLng(event.latlng).setContent(label).addTo(event.target)
+      if (event.type === 'click') timeout = window.setTimeout(hide, 2400)
+    }
+    const events = { mousemove: show, click: show, mouseout: hide, dragstart: hide, zoomstart: hide }
+    map.on(events)
+    return () => {
+      map.off(events)
+      hide()
+    }
+  }, [map, modes])
   const detailed = map && map.getZoom() >= 13
   useLayoutEffect(() => {
     if (!map || !modes.length) return
@@ -258,6 +289,11 @@ export function MapView(props: Props) {
           },
         }).addTo(group)
       })
+    const paths = railPaths.current
+    function drawRail(coords: L.LatLng[], style: L.PathOptions, name: string) {
+      const path = L.polyline(coords, { ...style, interactive: false }).addTo(group)
+      paths.set(path, name)
+    }
     const visible = network.lines.filter((l) => modes.includes(l.properties.mode))
     const routes = visible.filter((l) => l.properties.id !== 'basoetta')
     const basoetta = visible.find((l) => l.properties.id === 'basoetta')
@@ -284,18 +320,18 @@ export function MapView(props: Props) {
         )
           count++
       }
-      const style = { color: colorFor(properties), weight: stroke, interactive: false }
-      if (count > 1)
-        L.polyline(coords.slice(0, count), { ...style, dashArray: '10 14' }).addTo(group)
-      L.polyline(coords.slice(Math.max(0, count - 1)), style).addTo(group)
+      const style = { color: colorFor(properties), weight: stroke }
+      const name = properties.mode + ' · ' + properties.name
+      if (count > 1) drawRail(coords.slice(0, count), { ...style, dashArray: '10 14' }, name)
+      drawRail(coords.slice(Math.max(0, count - 1)), style, name)
     }
     // Draw the complete airport service last, without a white casing over shared tracks.
     if (basoetta) {
-      L.polyline(basoetta.geometry.coordinates.map(ll), {
-        color: colorFor(basoetta.properties),
-        weight: 2,
-        interactive: false,
-      }).addTo(group)
+      drawRail(
+        basoetta.geometry.coordinates.map(ll),
+        { color: colorFor(basoetta.properties), weight: 3 },
+        basoetta.properties.name,
+      )
     }
     for (const slot of order) {
       const report = reports[slot]
@@ -319,6 +355,7 @@ export function MapView(props: Props) {
       }
     }
     return () => {
+      paths.clear()
       group.remove()
     }
   }, [map, network, reports, active, modes, detailed])

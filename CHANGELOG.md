@@ -5,8 +5,9 @@
 * Nama aplikasi menjadi Jangkau — Peta Akses Jabodetabek di web dan PWA. Ekspor memakai nama Jangkau. Favorit dan cadangan lama tetap dapat dibuka.
 * Kategori akses menjadi Ramah transportasi umum, Lebih enak bawa mobil, Akses seimbang dan Akses terbatas. Ambang skor tetap sama.
 * Baris peringkat yang dibuka menampilkan tiga indikator ringkas di bawah label lokasi.
-* Commuter Line Basoetta kini menghubungkan Bogor dan Bandara Soekarno-Hatta melalui Manggarai. Ekspor lokal Overpass Turbo memuat dua arah layanan (OSM 17675694 dan 17675695). Satu stasiun baru dan tujuh simpul bersama membawa total jaringan ke 126 stasiun dan 12 lintasan.
-* Garis Basoetta berwarna navy `#1E3A8A` selebar 2 piksel berada di atas rel reguler dan berlanjut dari Batuceper hingga bandara.
+* Commuter Line Basoetta kini menghubungkan Bogor dan Bandara Soekarno-Hatta melalui Manggarai. Ekspor lokal Overpass Turbo memuat dua arah layanan (OSM 17675694 dan 17675695). Karet bergabung dengan BNI City. Jaringan aktif berisi 125 stasiun dan 12 lintasan.
+* Arahkan kursor atau ketuk jalur rel untuk melihat nama layanan. Ketukan tetap memasang pin.
+* Garis Basoetta berwarna navy `#1E3A8A` selebar 3 piksel berada di atas rel reguler dan berlanjut dari Batuceper hingga bandara.
 * Tautan produksi mengarah ke [Jangkau](https://jangkau-jabodetabek.vercel.app/).
 * Peta dimulai di Monas pada zoom 11 tanpa pin otomatis. Hapus semua mengosongkan perbandingan tanpa keluar dari Bandingkan.
 * Hotspot menyatu dengan peta dasar dan makin transparan saat diperbesar. Rumus skor tetap sama.
