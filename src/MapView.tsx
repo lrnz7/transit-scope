@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ComponentProps } from 'react'
 import { createPortal } from 'react-dom'
 import { CornersOut, Crosshair, Minus, Plus, PersonSimpleWalk } from '@phosphor-icons/react'
 import L from 'leaflet'
@@ -12,11 +12,21 @@ import { LocateButton } from './LocateButton'
 import { Hotspot } from './Hotspot'
 import { edgePan } from './lib/edgePan'
 import type { Network, Station } from './lib/network'
-import type { PlanFilters } from './lib/planned'
+import type { PlanFilters, PlanState } from './lib/planned'
 import { colorFor } from './lib/railColors'
 import { radii, type Report } from './lib/scoring'
 
-const JutpiLayer = lazy(() => import('./JutpiLayer'))
+class PlanBoundary extends Component<ComponentProps<typeof import('./JutpiLayer').default>> {
+  // Retry mounts a fresh lazy component so a rejected import is not reused.
+  Layer = lazy(() => import('./JutpiLayer'))
+  state = {failed:false}
+  static getDerivedStateFromError() { return {failed:true} }
+  componentDidCatch() { this.props.report({status:'error',visibleCount:0}) }
+  render() {
+    const Layer = this.Layer
+    return this.state.failed ? null : <Suspense fallback={null}><Layer {...this.props} /></Suspense>
+  }
+}
 
 const monas: L.LatLngTuple = [-6.1754, 106.8272]
 function resetView(map: L.Map) {
@@ -87,7 +97,9 @@ interface Props extends RoadLayers {
   hotspot: boolean
   bus: BusCategory[]
   planned: PlanFilters | null
-  onPlanError: (error: boolean) => void
+  onPlanState: (state: PlanState) => void
+  planAttempt: number
+  makeSpace: () => void
   network: Network
   base: Base
   navigation: MapNavigation
@@ -108,6 +120,7 @@ export function MapView(props: Props) {
   const scale = useRef<HTMLSpanElement>(null)
   const railPaths = useRef(new Map<L.Polyline, string>())
   const resetBus = useRef<(() => void) | null>(null)
+  const planHit = useRef<((event: L.LeafletMouseEvent) => boolean) | null>(null)
   const [map, setMap] = useState<L.Map>()
   const [missingTiles, setMissingTiles] = useState(false)
   const [, refresh] = useState(0)
@@ -156,7 +169,7 @@ export function MapView(props: Props) {
     if (!map) return
     const drop = (e: L.LeafletMouseEvent) => {
       if (resetBus.current) resetBus.current()
-      else place([e.latlng.lng, e.latlng.lat])
+      else if (!planHit.current?.(e)) place([e.latlng.lng, e.latlng.lat])
     }
     map.on('click', drop)
     return () => {
@@ -340,7 +353,8 @@ export function MapView(props: Props) {
         }}
       />
       {map && props.planned && (
-        <JutpiLayer map={map} onError={props.onPlanError} filters={props.planned} />
+        <PlanBoundary key={props.planAttempt} map={map} report={props.onPlanState}
+          makeSpace={props.makeSpace} filters={props.planned} hit={planHit} />
       )}
       {map && <RoadLayer map={map} gates={props.gates} roads={props.roads} />}
       {map && props.bus.length > 0 && <BusLayer map={map} enabled={props.bus} reset={resetBus} />}

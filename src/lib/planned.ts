@@ -16,6 +16,11 @@ export type PlanFilters = {
   modes: Record<Mode['id'], boolean>
 }
 
+export function changePlan(focus: boolean, saved: PlanFilters | null, next: PlanFilters | null) {
+  if (focus && next) return { focus: false, planned: saved ?? next }
+  return { focus, planned: next }
+}
+
 const byLine = new Map<string, Mode>()
 for (const mode of planModes) for (const code of mode.lines) byLine.set(code, mode)
 
@@ -71,12 +76,42 @@ export function visibleProposal({properties:p,geometry}: Proposal, filters: Plan
   return filters[key]
 }
 
+export type PlanState =
+  | { status: 'loading' | 'error'; visibleCount: 0 }
+  | { status: 'ready'; visibleCount: number; items: Proposal[]; open: (key: string) => void }
+
+const text = (value: unknown) => typeof value === 'string' && value.trim().length > 0
+const texts = (value: unknown) => Array.isArray(value) && value.every(text)
+function position(value: unknown) {
+  return Array.isArray(value) && value.length === 2 && value.every(Number.isFinite) &&
+    value[0] >= 105 && value[0] <= 108 && value[1] >= -8 && value[1] <= -5
+}
+
+function validProposal(f: Proposal) {
+  if (f?.type !== 'Feature' || !f.geometry || !f.properties) return false
+  const {geometry:g, properties:p} = f
+  if (g.type === 'Point') {
+    if (!position(g.coordinates)) return false
+  } else if (g.type !== 'LineString' || p.line === 'BT' || !Array.isArray(g.coordinates) ||
+    g.coordinates.length < 2 || !g.coordinates.every(position)) return false
+  return byLine.has(p.line) && [1,2,3,null].includes(p.tier) &&
+    typeof p.hex === 'string' && /^#[0-9a-f]{6}$/i.test(p.hex) &&
+    text(p.source) && ['existing_corridor','indicative_pdf','osm_verified'].includes(p.source_type) &&
+    [p.verified,p.defaultOff,p.needsCheck].every(v => typeof v === 'boolean') &&
+    texts(p.flags) && texts(p.notes) && Array.isArray(p.stops) &&
+    p.stops.length === (g.type === 'Point' ? 1 : 2) &&
+    p.stops.every(s => s && [s.id,s.kode_pdf,s.simpul,s.nama].every(text) &&
+      s.id.startsWith(p.line + '-')) &&
+    p.key === p.stops.map(s => s.id).join('>')
+}
+
 export async function loadPlanned(signal: AbortSignal): Promise<Proposal[]> {
   const response = await fetch('/data/jutpi3.geojson', { signal })
   if (!response.ok) throw new Error('JUTPI 3')
-  const {features} = await response.json()
-  if (!Array.isArray(features) || !features.length ||
-      features.some(f => !f.properties?.stops?.length || !f.geometry || !byLine.has(f.properties.line)))
+  const collection = await response.json()
+  const features: Proposal[] = collection?.features
+  if (collection?.type !== 'FeatureCollection' || !Array.isArray(features) || !features.length ||
+      !features.every(validProposal) || new Set(features.map(f => f.properties.key)).size !== features.length)
     throw new Error('GeoJSON JUTPI 3 tidak valid')
   return features
 }

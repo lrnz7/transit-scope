@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {distance} from '@turf/distance'
 import {readFileSync, writeFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {parseSnapped, isPlanConnector} from './jutpi3.mjs'
@@ -37,7 +38,7 @@ for (const [key,{geometry}] of lines) {
   if (coords.length > 2) overrides.set(key,coords.slice(1,-1))
 }
 
-function location(id) {
+export function location(id) {
   const ref = refs[id]
   assert(ref, 'Tidak ada koordinat untuk '+id)
   if (Array.isArray(ref)) return ref
@@ -48,20 +49,50 @@ function location(id) {
   return tracks.get(line)[index]
 }
 
-function endpoint(id, qgisPosition) {
-  if (id === 'S-11' || points.has(id)) return location(id)
-  return qgisPosition
+const manual = new Map([
+  ['L-19', 'Usulan Tanjung Barat ditempatkan manual pada jalur L, terpisah dari stasiun aktif.'],
+  ['PT-08', 'Usulan Tebet ditempatkan manual pada jalur PT, terpisah dari stasiun aktif.'],
+])
+
+export function checkStation({properties:p,geometry}) {
+  if (geometry.type !== 'Point' || p.source_type !== 'existing_corridor') return
+  if (manual.has(p.key)) {
+    assert.deepEqual(geometry.coordinates, location(p.key),p.key)
+    return
+  }
+  const id = p.source.match(/^stations\.geojson#(.+)$/)?.[1]
+  assert(stations.has(id),p.key+' sumber stasiun tidak dikenal')
+  const meters = distance(geometry.coordinates,stations.get(id),{units:'meters'})
+  assert(meters <= 1,p.key+' bergeser '+meters.toFixed(2)+' m dari '+id)
+}
+
+const same = (a,b) => a[0] === b[0] && a[1] === b[1]
+function segmentCoordinates(from,to,key) {
+  const start = location(from), end = location(to)
+  assert.notDeepEqual(start,end,key)
+  let middle = overrides.get(key) ?? []
+  // Ekspor Senen melintasi titik tujuan beberapa kali. Pertahankan lintasan pertama.
+  if (key === 'J-07>J-06') {
+    const arrival = middle.findIndex(xy => same(xy,end))
+    if (arrival >= 0) middle = middle.slice(0,arrival)
+  }
+  const clean = [start,...middle,end].filter((xy,i,a) => !i || !same(xy,a[i-1]))
+  assert(clean.length >= 2,key)
+  return clean
 }
 
 function syncPoints() {
   const changed = []
-  for (const [id,{geometry}] of points) {
+  for (const [id,{geometry,properties}] of points) {
+    if (properties.source_type === 'existing_corridor') continue
     const [x,y] = location(id)
     const [lon,lat] = geometry.coordinates
     if (x !== lon || y !== lat) changed.push([id,[lon,lat]])
   }
   for (const [id,xy] of changed) refs[id] = xy
-  for (const [id,{geometry}] of points) assert.deepEqual(location(id),geometry.coordinates,id)
+  for (const [id,{geometry,properties}] of points) {
+    if (properties.source_type !== 'existing_corridor') assert.deepEqual(location(id),geometry.coordinates,id)
+  }
   console.log('Titik berubah:',changed.length)
 }
 
@@ -82,18 +113,15 @@ export function buildNetwork() {
         const key = from+'>'+to
         const segment = lines.get(key)
         assert(segment,key)
-        const raw = segment.geometry.coordinates
-        const start = endpoint(from,raw[0])
-        const end = endpoint(to,raw.at(-1))
-        assert.notDeepEqual(start,end,key)
-        const coordinates = [start,...(overrides.get(key) ?? []),end]
+        const coordinates = segmentCoordinates(from,to,key)
         features.push({...segment,geometry:{type:'LineString',coordinates}})
       }
     }
   }
   assert.equal(features.length,points.size+lines.size)
   const result = parseSnapped(catalog,{type:'FeatureCollection',features})
-  for (const {properties:p} of result.features) {
+  for (const feature of result.features) {
+    const p = feature.properties
     p.line = p.ids[0].split('-')[0]
     p.hex = catalog.lines.find(l => l.id === p.line).hex
     p.stops = p.ids.map(id => {
@@ -101,6 +129,11 @@ export function buildNetwork() {
       return {id,nama,kode_pdf,simpul}
     })
     if (p.source_type === 'indicative_pdf') p.notes.push(estimate)
+    if (manual.has(p.key)) {
+      p.source = 'Penempatan manual QGIS · '+p.key
+      p.notes.push(manual.get(p.key))
+    }
+    checkStation(feature)
     Object.assign(p,p.ids.length === 1 ? {id:p.ids[0]} : {from:p.ids[0],to:p.ids[1]})
   }
   return result

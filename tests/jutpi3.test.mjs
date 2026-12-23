@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { parseSnapped } from '../scripts/jutpi3.mjs'
+import { checkStation, location } from '../scripts/jutpi3-network.mjs'
 
 const catalog = JSON.parse(readFileSync(new URL('../docs/jutpi3/catalog.json', import.meta.url)))
 const rows = catalog.lines.flatMap(l => l.stations)
@@ -163,7 +164,7 @@ test('Bekasi Barat sampai Cibatu tersambung, Nambo mengikuti rel aktif sampai Ci
   assert.notDeepEqual(points.get('CB-15').geometry.coordinates,points.get('LT-16').geometry.coordinates)
 })
 
-test('Titik QGIS dan seluruh vertex perantara tetap sama setelah regenerasi', () => {
+test('Semua 415 referensi kanonis terpakai dan lengkungan manual tetap utuh', () => {
   const source = name => JSON.parse(readFileSync(
     new URL('../docs/jutpi3/'+name+'-qgis-fixed.geojson',import.meta.url),
   )).features
@@ -171,18 +172,29 @@ test('Titik QGIS dan seluruh vertex perantara tetap sama setelah regenerasi', ()
   const qgisLines = source('lines')
   assert.equal(qgisPoints.length,points.size)
   assert.equal(qgisLines.length,segments.size)
+  const refs = JSON.parse(readFileSync(new URL('../docs/jutpi3/coordinates.json',import.meta.url)))
+  const used = new Set(points.keys())
+  const restored = ['J-06','TB-29','S-09','S-14','PT-12']
   for (const {properties:p,geometry} of qgisPoints) {
-    assert.deepEqual(points.get(p.id).geometry.coordinates,geometry.coordinates,p.id)
+    const xy = points.get(p.id).geometry.coordinates
+    assert.deepEqual(xy,location(p.id),p.id)
+    if (restored.includes(p.id)) assert.equal(refs[p.id],p.source.split('#')[1])
+    else assert.deepEqual(xy,geometry.coordinates,p.id)
   }
   const stations = JSON.parse(readFileSync(new URL('../public/data/stations.geojson',import.meta.url)))
   const manggarai = stations.features.find(f => f.properties.id === 'manggarai').geometry.coordinates
-  const position = id => id === 'S-11' ? manggarai : points.get(id)?.geometry.coordinates
   for (const {properties:p,geometry} of qgisLines) {
     const actual = segments.get(p.key).geometry.coordinates
-    const start = position(p.from) ?? geometry.coordinates[0]
-    const end = position(p.to) ?? geometry.coordinates.at(-1)
-    assert.deepEqual(actual,[start,...geometry.coordinates.slice(1,-1),end],p.key)
+    used.add(p.from).add(p.to)
+    assert.deepEqual(actual[0],location(p.from),p.key)
+    assert.deepEqual(actual.at(-1),location(p.to),p.key)
+    const trimmed = ['L-20>L-21','BA-34>BA-35','BA-35>BA-36','DT-10>DT-11']
+    const expected = p.key === 'J-07>J-06' ? geometry.coordinates.slice(1,8)
+      : geometry.coordinates.slice(trimmed.includes(p.key) ? 2 : 1,-1)
+    assert.deepEqual(actual.slice(1,-1),expected,p.key)
   }
+  assert.equal(used.size,415)
+  assert.deepEqual(used,new Set(Object.keys(refs)))
   assert.equal(segments.get('S-08>S-09').geometry.coordinates.length,4)
   assert.equal(segments.get('S-10>S-11').geometry.coordinates.length,9)
   assert.deepEqual(segments.get('S-10>S-11').geometry.coordinates.at(-1),manggarai)
@@ -195,6 +207,10 @@ test('Atribut sumber QGIS tetap utuh dan flag serta catatan berupa teks', () => 
     for (const {properties:p} of JSON.parse(readFileSync(path)).features) {
       const actual = (points.get(p.key) ?? segments.get(p.key)).properties
       for (const [field,value] of Object.entries(actual)) {
+        if (['L-19','PT-08'].includes(p.key) && ['source','notes'].includes(field)) {
+          assert.match(String(value),/manual/)
+          continue
+        }
         if (field === 'flags' || field === 'notes') {
           assert(value.every(text => typeof text === 'string'),p.key)
           assert.equal(value.length,p[field].length,p.key)
@@ -202,4 +218,46 @@ test('Atribut sumber QGIS tetap utuh dan flag serta catatan berupa teks', () => 
       }
     }
   }
+})
+
+test('Hanya dua posisi manual dikecualikan dari toleransi stasiun 1 m', () => {
+  const existing = [...points.values()].filter(f => f.properties.source_type === 'existing_corridor')
+  assert.equal(existing.length,72)
+  for (const point of existing) {
+    checkStation(point)
+    const p = point.properties
+    const moved = structuredClone(point)
+    moved.geometry.coordinates[0] += 0.001
+    assert.throws(() => checkStation(moved))
+    if (['L-19','PT-08'].includes(p.key)) {
+      assert(!p.source.includes('stations.geojson'))
+      assert.match(p.notes.join(' '),/terpisah/)
+    } else assert.match(p.source,/^stations\.geojson#/)
+  }
+})
+
+// Open polylines may only touch at the shared endpoint of adjacent edges.
+function simple(coords) {
+  const cross = ([x,y],[u,v],[a,b]) => (u-x)*(b-y)-(v-y)*(a-x)
+  const overlaps = (a,b,c,d) => Math.max(a,b)>=Math.min(c,d) && Math.max(c,d)>=Math.min(a,b)
+  for (let i=1;i<coords.length;i++) {
+    const a=coords[i-1], b=coords[i]
+    if (String(a)===String(b)) return false
+    for (let j=i+1;j<coords.length;j++) {
+      const c=coords[j-1], d=coords[j]
+      if (j===i+1) {
+        if (cross(a,b,d)===0 && (b[0]-a[0])*(d[0]-b[0])+(b[1]-a[1])*(d[1]-b[1])<0) return false
+      } else if ([0,1].every(k=>overlaps(a[k],b[k],c[k],d[k])) &&
+        cross(a,b,c)*cross(a,b,d)<=0 && cross(c,d,a)*cross(c,d,b)<=0) return false
+    }
+  }
+  return true
+}
+
+test('383 garis sederhana tanpa langkah nol, persilangan atau putar balik', () => {
+  assert(!simple([[0,0],[1,1],[0,1],[1,0]]))
+  assert(!simple([[0,0],[1,0],[0.5,0]]))
+  assert(!simple([[0,0],[0,0],[1,0]]))
+  assert.equal(segments.size,383)
+  for (const [key,f] of segments) assert(simple(f.geometry.coordinates),key)
 })

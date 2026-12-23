@@ -27,11 +27,24 @@ Jalankan `node scripts/jutpi3-network.mjs` untuk membangun `public/data/jutpi3.g
 
 ## Sinkronisasi QGIS
 
-Setelah mengganti ekspor WGS84, jalankan `node scripts/jutpi3-network.mjs --sync-points` untuk menyinkronkan titik dan membangun ulang GeoJSON. Perintah tanpa opsi membaca posisi dari `coordinates.json`. Referensi yang masih menghasilkan posisi yang sama dipertahankan. ID titik harus cocok dengan key dan segmen harus memakai urutan from>to di katalog.
+Setelah mengganti ekspor WGS84, jalankan `node scripts/jutpi3-network.mjs --sync-points` untuk menyinkronkan titik indikatif dan membangun ulang GeoJSON. Titik `existing_corridor` tetap mengikuti `coordinates.json`. Perintah tanpa opsi hanya menghasilkan GeoJSON publik. Pertahankan kedua ekspor QGIS di Git sebagai masukan. ID titik harus cocok dengan key dan segmen harus memakai urutan from>to di katalog.
 
-Setiap regenerasi membaca vertex perantara dari `lines-qgis-fixed.geojson`. Ujung segmen mengikuti posisi titik dengan ID terkait. Untuk S-11, kedua segmen memakai posisi stasiun aktif `manggarai` melalui `coordinates.json`. Simpul penghubung lain tanpa fitur titik di overlay mengikuti ujung garis QGIS. Aturan ini menyelaraskan 43 ujung yang berbeda pada ekspor awal. Segmen J-07>J-06 memiliki vertex berulang di ekspor dan dipertahankan sesuai sumber.
+Sejak v7, semua ujung segmen mengikuti 415 referensi kanonis, termasuk simpul tanpa titik overlay. M-08 Lebak Bulus dan S-06 Velodrome kini tepat bertemu stasiun aktif, seperti S-11 Manggarai. Generator mempertahankan vertex perantara QGIS, membuang posisi identik berurutan dan menghentikan J-07>J-06 saat pertama mencapai Pasar Senen. L-20>L-21, BA-34>BA-35, BA-35>BA-36 dan DT-10>DT-11 masing-masing kehilangan satu langkah nol.
 
-Atribut asal dan status verifikasi tetap mengikuti sumber masing-masing fitur. Flag dan catatan dibangun kembali dari katalog karena QGIS mengubah sebagian daftar teks menjadi angka nol. Field tambahan ekspor seperti fid tidak masuk ke skema publik.
+J-06 dan TB-29 memakai `pasar-senen`, S-09 memakai `pasar-pramuka`, S-14 memakai `dukuh-atas` dan PT-12 memakai `bendungan-hilir`. Generator memeriksa jarak 70 titik terhadap stasiun rujukan dengan toleransi 1 m. Hanya L-19 Tanjung Barat dan PT-08 Tebet dikecualikan. Keduanya mengikuti penempatan manual usulan jalur L dan PT, masing-masing 804,8 m dan 213,5 m dari stasiun aktif. Sumber dan catatannya menyebutkan keputusan ini. Seluruh fitur tetap belum terverifikasi. Flag serta catatan katalog menghindari kehilangan teks saat ekspor QGIS.
+
+### Simpul dengan beberapa lokasi
+
+Jarak antartitik dihitung dengan Turf pada koordinat WGS84 hasil regenerasi. Klasifikasi berikut adalah rekomendasi peninjauan. Pertahankan ID dan koordinat masing-masing sampai ada bukti lapangan.
+
+| Simpul | Titik yang dibandingkan | Jarak | Rekomendasi |
+|---|---|---:|---|
+| C-02 | J-08 Kramat dan S-09 Pasar Pramuka | 941,99 m | Perlakukan sebagai stasiun terpisah. |
+| C-12 | TB-25 Cideng dan S-18 Tanah Abang | 1.089,86 m | Periksa kemungkinan pasangan transfer dan akses pejalan kaki. |
+| CB-18 | CB-18 dan BG-10 Sukaraja terhadap BT-01 | 860,70 m | CB-18 dan BG-10 berimpit (0 m). Pertahankan halte trem terpisah. |
+| T-09 | DT-28 Poris Plawad dan DT-29 Batu Ceper | 470,62 m | Periksa hubungan transfer dan identitas kedua stasiun. |
+
+Pemeriksaan bentuk menunjukkan perubahan arah terakhir pada M-07>M-08 sekitar 68,2° dan pada S-08>S-09 sekitar 42,1°. S-09>S-10 tetap berupa garis dua titik. Ketiganya sederhana dan tidak berbalik arah. Tinjau belokan tersebut pada skala lokal sebelum memakai gambar sebagai acuan trase.
 
 ## Pembagian berdasarkan ID
 
