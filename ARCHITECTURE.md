@@ -6,7 +6,7 @@ TransitScope adalah aplikasi satu halaman yang menghitung akses rel, akses tol d
 
 1. Saat aplikasi dibuka, `src/lib/network.ts` mengambil dua FeatureCollection dari `public/data/`. Point stasiun menyimpan koordinat [lon, lat], ID, nama, kota, wilayah, moda, koridor, status hub dan tetangga per koridor. LineString menyimpan urutan ID stasiun dan geometri rel.
 2. Aplikasi mengindeks stasiun dan lintasan menurut ID. `scripts/validate-geojson.mjs` memeriksa skema, keunikan, batas geografis, urutan titik pada garis, hubungan dua arah, moda dan tetangga. Jalankan validator sebelum build.
-3. `src/main.tsx` menyimpan pin A dan B, slot aktif, mode serta filter. Memoisasi membatasi analisis ke perubahan jaringan, pin, mode atau filter. Pan dan zoom diproses di `src/MapView.tsx`.
+3. `src/main.tsx` menyimpan array hingga lima pin beserta label, slot aktif, mode serta filter. Memoisasi membatasi analisis ke perubahan jaringan, pin, mode atau filter. Pan dan zoom diproses di `src/MapView.tsx`.
 4. `src/lib/scoring.ts` menyaring stasiun berdasarkan moda aktif. Turf menghitung jarak lurus dan lingkaran 400, 800 dan 1.500 meter. Fungsi analyze mengurutkan jarak, mengambil tiga stasiun terdekat dan membulatkan waktu jalan kaki ke atas pada 80 meter per menit.
 5. Skor menggabungkan kedekatan (60), jumlah moda unik dalam 1.500 meter (25) dan akses hub dalam radius itu (15). Fungsi compare menentukan pemenang dan selisih. Estimasi tidak memperhitungkan hambatan fisik.
 6. Leaflet mengubah urutan koordinat untuk tampilan dan memakai preferCanvas untuk jalur, lingkaran dan garis penghubung. `src/lib/railColors.ts` memetakan koridor dan cabang ke warna operator.
@@ -47,25 +47,31 @@ Pada desktop tanpa layar sentuh, `edgePan.ts` memakai `requestAnimationFrame` da
 
 - `public/data/planned-lines.geojson` menyimpan LineString dan moda. `planned-stations.geojson` menyimpan Point dan ID koridor terkait. Validator memeriksa ID, geometri, batas wilayah, kecocokan titik dengan simpul garis, serta nilai persis `status`, `source` dan `disclaimer`. Simpul yang berimpit dengan stasiun aktif seperti Harjamukti cukup disimpan sebagai koordinat garis. Validator menolak status `planned` di berkas aktif.
 - `App` memisahkan sakelar `planned` (awalnya `false`) dari `modes`. Saat aktif, efek di `MapView` meminta kedua berkas melalui `src/lib/planned.ts` dan memasang satu Leaflet LayerGroup. Workbox memasukkan keempat GeoJSON ke precache. Kegagalan memuat usulan hanya menampilkan peringatan pada peta. Saat dinonaktifkan, efek membatalkan permintaan dan melepas grup beserta popup.
-- Klik pada fitur usulan membuka popup tanpa meneruskan klik ke penempatan pin. Data usulan tidak masuk ke `loadNetwork()`, indeks pencarian, favorit atau dependensi memo laporan A/B. `analyze()` di `src/lib/scoring.ts` hanya menerima koordinat pin, `network.stations` dan filter moda aktif.
+- Klik pada fitur usulan membuka popup tanpa meneruskan klik ke penempatan pin. Data usulan tidak masuk ke `loadNetwork()`, indeks pencarian, favorit atau dependensi memo laporan pin. `analyze()` di `src/lib/scoring.ts` hanya menerima koordinat pin, `network.stations` dan filter moda aktif.
 
 ## Gerbang tol, arteri dan indeks Gabungan
 
 Vite membentuk `ROAD_FILES` dari keberadaan `public/data/toll-gates.geojson` dan `public/data/arterial-roads.geojson` saat server mulai atau saat build. Setelah perubahan ketersediaan berkas, mulai ulang Vite atau buat build baru. Lihat [panduan persiapan data](docs/TOLL_AND_ARTERIAL.md) untuk skema, kueri dan pemeriksaan QGIS.
 
-* Kedua sakelar awalnya mati. `useRoadData` di `src/Roads.tsx` meminta Point gerbang saat sakelar aktif atau tab Tol atau Gabungan terbuka. Sakelar arteri memuat LineString dan MultiLineString untuk lapisan tipis tanpa interaksi. Arteri tidak masuk indeks.
+* Kedua sakelar awalnya mati. `useRoadData` di `src/Roads.tsx` memuat data saat ada pin atau sakelar terkait aktif. Visibilitas garis arteri terpisah dari koreksi skor.
 * Berkas yang absen tidak memicu permintaan. Permintaan yang tidak diperlukan lagi dibatalkan dengan AbortController. Hasil yang berhasil dimuat tetap tersedia dalam memori komponen. Selama pemuatan, panel menampilkan status. Data kosong atau gagal dimuat menghasilkan pemberitahuan dan nilai kosong, sehingga ketiadaan data tidak berubah menjadi skor nol.
-* `src/main.tsx` mengurutkan tiga gerbang terdekat per pin. Hanya gerbang pertama menentukan skor. Tombol × di Tol dan Gabungan menghapus pin beserta laporannya. Pin B hanya memiliki laporan dalam Compare. `src/AccessIndex.tsx` dan `src/MapView.tsx` menerima hasil yang sama, termasuk nama, koordinat, jarak dan skor. Perubahan bobot tidak memicu pencarian ulang.
-* Leaflet membalik koordinat untuk tampilan. Satu LayerGroup berisi hingga tiga garis putus-putus noninteraktif dari tiap pin dan satu cincin per gerbang tujuan. Dua pin yang memilih fitur yang sama berbagi cincin. Grup dilepas saat hasil berubah, inspector terbuka atau pengguna kembali ke Transit. Sakelar Gerbang Tol mengatur semua titik gerbang secara terpisah.
+* `src/main.tsx` mengurutkan tiga gerbang terdekat per pin. Hanya gerbang pertama menentukan skor. Tombol × di Tol dan Gabungan menghapus pin beserta laporannya. Single memakai pin A. Bandingkan memakai dua sampai lima pin. `src/AccessIndex.tsx` dan `src/MapView.tsx` menerima hasil yang sama, termasuk nama, koordinat, jarak dan skor. Perubahan bobot tidak memicu pencarian ulang.
+* Leaflet membalik koordinat untuk tampilan. Satu LayerGroup berisi hingga tiga garis putus-putus noninteraktif dari pin aktif dan satu cincin per gerbang tujuan. Tautan Rute membuka Google Maps dengan koordinat asal dan tujuan. Grup dilepas saat hasil berubah, inspector terbuka atau pengguna kembali ke Transit. Sakelar Gerbang Tol mengatur semua titik gerbang secara terpisah.
 * Fokus gerbang menyembunyikan lapisan lain sementara. Aksi Hanya ini mengaktifkan jalan dan tol, mematikan bus, hotspot serta rencana dan menyembunyikan rel dengan mempertahankan filter skor. Pemilih peta dasar berada di luar daftar yang bergulir.
+
+### Perbandingan dan koreksi arteri
+
+Dua pin mempertahankan tampilan berdampingan. Untuk 3–5 pin, `src/Ranking.tsx` memakai `rankAlternatives` sesuai indeks aktif. Urutan pin memecah seri secara stabil. Skor kosong berada paling bawah. Memilih baris mengaktifkan pin dan membuka indikator. Drawer dan CSV menggunakan data SAW yang sama, termasuk bobot dan skor sebelum koreksi. CSV menggunakan UTF-8 dengan BOM, pemisah titik koma dan desimal koma.
+
+`arterialLines` menyaring kelas OSM trunk dan primary. `nearestArterial` memproyeksikan pin ke tiap segmen pada bidang lokal dan membatasi proyeksi ke kedua ujungnya. Faktor 1 berlaku hingga 250 m, lalu turun linear hingga 0,75 pada 2.000 m dan tetap di sana. Tanpa ruas yang memenuhi syarat, jarak bernilai null dan faktor tetap 1.
 
 ### Perhitungan di `src/lib/saw.ts`
 
 `nearestGate` mencari minimum jarak Euclidean pada bidang lokal. Selisih bujur dikalikan kosinus lintang rata-rata. Panjang vektor sudut dalam radian dikalikan radius bumi 6.371.008,8 m. Panel membulatkan jarak ke meter. `tollScore` memakai jarak sebelum pembulatan dan menghitung `round(100 × max(0, 1 − jarak / 5000))`. Proksi ini mengabaikan jaringan jalan, arah akses dan kemacetan.
 
-`weights` membulatkan dan membatasi persentase Transit pada 0–100. Persentase Tol adalah sisanya. Pro-Transit memakai 70/30, Seimbang 50/50 (awal) dan Fokus Akses Tol 30/70. Kedua pin memakai bobot yang sama. `saw` membulatkan jumlah dua skor kali bobotnya setelah dibagi 100. Kedua indeks harus tersedia, termasuk saat salah satu bobot nol.
+`weights` membulatkan dan membatasi persentase Transit pada 0–100. Persentase Tol adalah sisanya. Pro-Transit memakai 70/30, Seimbang 50/50 (awal) dan Fokus Akses Tol 30/70. Semua pin memakai bobot yang sama. `saw` menghitung rata-rata berbobot, mengalikannya dengan faktor arteri lalu membulatkan satu kali. Kedua indeks harus tersedia, termasuk saat salah satu bobot nol.
 
-`classify` memakai skor asli agar perubahan prioritas tidak mengubah kategori wilayah. Jika kedua skor di bawah 40, hasilnya Terisolasi. Jika tidak, keunggulan minimal 20 poin untuk rel berarti Transit-Oriented dan untuk tol berarti Bergantung Mobil. Hasil lainnya Akses Seimbang. Panel Gabungan menampilkan arti kategori dan dua batang skor asli. Ambang klasifikasi dan jarak 5 km merupakan asumsi analisis.
+`classify` memakai skor asli agar perubahan prioritas tidak mengubah kategori wilayah. Jika kedua skor di bawah 40, hasilnya Terisolasi. Jika tidak, keunggulan minimal 20 poin untuk rel berarti Transit-Oriented dan untuk tol berarti Bergantung Mobil. Hasil lainnya Akses Seimbang. Drawer SAW menampilkan klasifikasi dan skor asli. Ambang klasifikasi dan jarak 5 km merupakan asumsi analisis.
 
 ## Antarmuka dan lokasi
 
@@ -74,7 +80,7 @@ Vite membentuk `ROAD_FILES` dari keberadaan `public/data/toll-gates.geojson` dan
 - `src/main.tsx` mengelola pencarian, inspector dan laporan tunggal. `src/Comparison.tsx` menampilkan pasangan laporan. `src/styles.css` dan `src/analysis.css` mengatur panel desktop dan lembar seluler di bawah 760 piksel.
 - `src/SheetHandle.tsx` menangkap pointer dan menggeser lembar lewat transform. React menyimpan posisi akhir closed, half atau full. Media query prefers-reduced-motion mematikan transisi.
 - `src/LocateButton.tsx` meminta lokasi hanya setelah tombol ditekan. Browser membutuhkan izin dan konteks aman. Hasil yang valid memindahkan pin aktif. Kegagalan tidak mengganti koordinat.
-- Klik peta mempertahankan zoom. Pemilihan hasil pencarian menggunakan flyTo dan pemusatan dua pin menggunakan flyToBounds. Titik awal Jakarta adalah contoh.
+- Klik peta mempertahankan zoom. Pemilihan hasil pencarian menggunakan flyTo dan pemusatan semua pin menggunakan flyToBounds. Titik awal Jakarta adalah contoh.
 
 ## Layanan peta
 
@@ -86,7 +92,7 @@ Nama stasiun dan kota dicari lokal. Tombol alamat dan Enter mengirim teks ke Nom
 
 ## Favorit di IndexedDB
 
-`src/Favorites.tsx` memanggil `src/lib/storage.ts`. Database `transitscope` versi 1 memiliki object store `favorites` dengan kunci `id` berupa UUID. Rekaman menyimpan `name`, `a`, `b`, `modes` dan `updatedAt`. Pin B bernilai null pada Single. Daftar diurutkan dari perubahan terbaru. Saat pemulihan, aplikasi mencocokkan moda dengan jaringan saat ini dan menghitung ulang laporan. Skor, geometri gerbang, bobot dan tile tidak disalin ke favorit.
+`src/Favorites.tsx` memanggil `src/lib/storage.ts`. Database `transitscope` versi 1 memiliki object store `favorites` dengan kunci `id` berupa UUID. Rekaman menyimpan `name`, `a`, `b`, `modes` dan `updatedAt`. Pin B bernilai null pada Single. Kolom opsional `extra` menyimpan hingga tiga koordinat tambahan dan `labels` menyimpan label setiap pin. Cadangan lama tetap valid. Daftar diurutkan dari perubahan terbaru. Saat pemulihan, aplikasi mencocokkan moda dengan jaringan saat ini dan menghitung ulang laporan. Skor, geometri gerbang, bobot dan tile tidak disalin ke favorit.
 
 Setiap operasi menunggu transaksi selesai sebelum menutup koneksi. Ekspor menghasilkan JSON berformat TransitScope versi 1. Impor memeriksa format, versi, isi setiap rekaman serta ID ganda sebelum menulis. Transaksi menambahkan ID baru dan melewati ID yang sudah tersimpan. Favorit bertahan antar-sesi pada profil browser dan origin yang sama selama data situs tersedia. Penghapusan data situs menghapus favorit lokal. Gunakan ekspor untuk cadangan dan perpindahan perangkat.
 
@@ -105,4 +111,4 @@ Ketiga cache runtime menyimpan respons HTTP 200. Bus, tol dan arteri dikecualika
 
 ## Verifikasi
 
-Jalankan `node scripts/validate-geojson.mjs` untuk jaringan rel dan berkas jalan opsional, `npm test` untuk tes Node termasuk konverter GTFS, lalu `npm run build` untuk TypeScript dan produksi PWA. Uji browser bus dan hotspot tersedia di `tests/bus_ui.py` dan `tests/hotspot_ui.py`. Untuk Tol dan Gabungan, periksa satu dan dua pin, gerbang yang sama, pergantian tab, kondisi berkas absen dan lebar layar kecil.
+Jalankan `node scripts/validate-geojson.mjs` untuk jaringan rel dan berkas jalan opsional, `npm test` untuk tes Node termasuk konverter GTFS, lalu `npm run build` untuk TypeScript dan produksi PWA. Uji browser bus dan hotspot tersedia di `tests/bus_ui.py` dan `tests/hotspot_ui.py`. Jalankan `python tests/ranking_ui.py` dengan Vite di localhost:5173, Playwright dan Chromium untuk memeriksa Single, Bandingkan, tautan rute, tabel dan ekspor CSV di empat ukuran layar.

@@ -1,7 +1,7 @@
 import { MapPin, X } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { presets, saw, weights, type NearestGates } from './lib/saw'
-import type { Reports, Slot } from './lib/scoring'
+import { presets, slots, weights, type Alternative, type NearestGates } from './lib/saw'
+import { ArterialChip, GateList } from './Ranking'
 import { metersText } from './MapView'
 
 export type IndexTab = 'Transit' | 'Tol' | 'Gabungan'
@@ -11,32 +11,16 @@ type Props = {
   setPercent: (percent: number) => void
   tab: 'Tol' | 'Gabungan'
   nearest: NearestGates
+  loadingRoads: boolean
   gateStatus: 'loading' | 'ready' | 'missing'
-  reports: Reports
+  rows: Alternative[]
   comparing: boolean
-  active: Slot
-  removePin: (slot: Slot) => void
-  choose: (slot: Slot) => void
+  active: number
+  removePin: (slot: number) => void
+  choose: (slot: number) => void
   transitEnabled: boolean
   focus: boolean
   toggleFocus: () => void
-}
-
-const descriptions = {
-  'Transit-Oriented': 'Akses rel unggul.',
-  'Akses Seimbang': 'Rel dan tol seimbang.',
-  'Bergantung Mobil': 'Akses tol unggul.',
-  Terisolasi: 'Akses keduanya minim.',
-}
-
-function ScoreBar({ label, value }: { label: string; value: number | null }) {
-  return (
-    <label className="score-bar">
-      {label}
-      <span>{value ?? '—'}</span>
-      {value !== null && <progress max={100} value={value} />}
-    </label>
-  )
 }
 
 function PriorityHelp() {
@@ -49,9 +33,7 @@ function PriorityHelp() {
       <span className="weight-order">Transit / Tol</span>
       <div id="priority-help" popover="auto">
         <b>Metode SAW</b>
-        <p>
-          Skor gabungan menjumlahkan skor Transit dan Tol setelah masing-masing dikalikan bobotnya.
-        </p>
+        <p>Jarak ke arteri mengoreksi jumlah skor Transit dan Tol berbobot.</p>
         <p>
           <b>Pro-Transit</b> memberi bobot 70% pada rel. <b>Seimbang</b> memberi masing-masing 50%.{' '}
           <b>Fokus Akses Tol</b> memberi bobot 70% pada tol.
@@ -69,8 +51,9 @@ export function AccessIndex({
   setPercent,
   tab,
   nearest,
+  loadingRoads,
   gateStatus,
-  reports,
+  rows,
   comparing,
   active,
   choose,
@@ -81,7 +64,6 @@ export function AccessIndex({
 }: Props) {
   const [manual, setManual] = useState(false)
   const w = weights(percent)
-  const slots: Slot[] = comparing ? ['A', 'B'] : ['A']
   const combined = tab === 'Gabungan'
   return (
     <section
@@ -93,72 +75,61 @@ export function AccessIndex({
           {gateStatus === 'missing' ? 'Data gerbang tol belum tersedia.' : 'Memuat gerbang tol…'}
         </p>
       )}
+      {combined && loadingRoads && <p role="status">Memuat jalan arteri…</p>}
       {combined && !transitEnabled && <p>Aktifkan moda rel untuk menghitung SAW.</p>}
-      <div className="index-pins" aria-live="polite">
-        {slots.map((slot) => {
-          const gate = nearest[slot][0]
-          const transit = transitEnabled ? (reports[slot]?.score ?? null) : null
-          const result = saw(transit, gate?.score ?? null, percent)
-          const score = combined ? result?.score : gate?.score
-          return (
-            <div key={slot} data-slot={slot}>
-              <div className="row access-pin">
-                {comparing ? (
-                  <button aria-pressed={active === slot} onClick={() => choose(slot)}>
-                    Pin {slot}
-                  </button>
+      {rows.length <= 2 && (
+        <div className="index-pins" aria-live="polite">
+          {Array.from({ length: comparing ? 2 : 1 }, (_, index) => {
+            const row = rows.find((item) => item.index === index)
+            const gate = nearest[index]?.[0]
+            const slot = slots[index]
+            return (
+              <div key={slot} data-slot={slot}>
+                <div className="row access-pin">
+                  {comparing ? (
+                    <button aria-pressed={active === index} onClick={() => choose(index)}>
+                      {row?.label ?? 'Pin ' + slot}
+                    </button>
+                  ) : (
+                    <>
+                      <MapPin size={21} weight="fill" aria-hidden />
+                      <b>Pin A</b>
+                    </>
+                  )}
+                  {row && (
+                    <button
+                      className="remove-pin"
+                      aria-label={'Hapus Pin ' + slot}
+                      onClick={() => removePin(index)}
+                    >
+                      <X />
+                    </button>
+                  )}
+                </div>
+                {!row ? (
+                  <p>Pilih titik di peta.</p>
                 ) : (
                   <>
-                    <MapPin size={21} weight="fill" aria-hidden />
-                    <b>Pin A</b>
+                    <div className="index-score">
+                      <strong>{row.score == null ? '–' : row.score + '/100'}</strong>
+                      {!combined && gate && <span>{metersText(gate.meters)}</span>}
+                    </div>
+                    {combined && !loadingRoads && <ArterialChip meters={row.arterialMeters} />}
                   </>
                 )}
-                {reports[slot] && (
-                  <button
-                    className="remove-pin"
-                    aria-label={'Hapus Pin ' + slot}
-                    onClick={() => removePin(slot)}
-                  >
-                    <X />
-                  </button>
-                )}
               </div>
-              {!reports[slot] ? (
-                <p>Pilih titik di peta.</p>
-              ) : (
-                <>
-                  <div className="index-score">
-                    <strong>{score == null ? '—' : score + '/100'}</strong>
-                    {!combined && gate && <span>· {metersText(gate.meters)}</span>}
-                  </div>
-                  {combined ? (
-                    <>
-                      {result && (
-                        <p className="access-summary" title={result.label}>
-                          {descriptions[result.label]}
-                        </p>
-                      )}
-                      <ScoreBar label="Transit" value={transit} />
-                      <ScoreBar label="Tol" value={gate?.score ?? null} />
-                    </>
-                  ) : (
-                    gate && (
-                      <ol className="gate-list" aria-label={'Gerbang terdekat Pin ' + slot}>
-                        {nearest[slot].map((item, i) => (
-                          <li key={i}>
-                            <span>{item.name}</span>
-                            <span>{metersText(item.meters)}</span>
-                          </li>
-                        ))}
-                      </ol>
-                    )
-                  )}
-                </>
-              )}
-            </div>
-          )
-        })}
-      </div>
+            )
+          })}
+        </div>
+      )}
+      {!combined &&
+        rows.length <= 2 &&
+        rows.map((row) => (
+          <div className="gate-group" key={row.index}>
+            {comparing && <b>{row.label}</b>}
+            <GateList row={row} gates={nearest[row.index]} />
+          </div>
+        ))}
       {combined ? (
         <>
           <PriorityHelp />

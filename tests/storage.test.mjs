@@ -65,3 +65,23 @@ test('tolak seluruh backup jika ada satu entri salah, tanpa mengubah data lama',
   assert.deepEqual(await listFavorites(), [old])
   await deleteFavorite(old.id)
 })
+
+test('favorit lima pin dan label bertahan saat ekspor dan impor', async () => {
+  const extra = [
+    [106.7, -6],
+    [106.8, -6],
+    [106.9, -6],
+  ]
+  const labels = ['Kos A', 'Kos B', '', '', 'Kos E']
+  const item = await saveFavorite('Kos', { ...pair, extra, labels })
+  const backup = await exportBackup()
+  await deleteFavorite(item.id)
+  await importBackup(backup)
+  assert.deepEqual(
+    (await listFavorites()).find((row) => row.id === item.id),
+    item,
+  )
+  await assert.rejects(saveFavorite('Enam', { ...pair, extra: [...extra, pair.a] }))
+  await assert.rejects(saveFavorite('Label', { ...pair, labels }))
+  await deleteFavorite(item.id)
+})

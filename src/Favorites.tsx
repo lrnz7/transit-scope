@@ -125,7 +125,11 @@ export function Favorites({ initial, close, restore }: Props) {
           <h2 tabIndex={-1} id="favorites-title">
             {title}
           </h2>
-          <button disabled={busy} aria-label="Tutup Favorit" onClick={() => dialog.current?.close()}>
+          <button
+            disabled={busy}
+            aria-label="Tutup Favorit"
+            onClick={() => dialog.current?.close()}
+          >
             <X />
           </button>
         </div>
@@ -158,13 +162,16 @@ export function Favorites({ initial, close, restore }: Props) {
                   if (backup)
                     run(async () => {
                       const { added, skipped } = await importBackup(await backup.text())
-                      return added + ' favorit ditambahkan. ' + skipped + ' ID sudah ada dan dilewati.'
+                      return (
+                        added + ' favorit ditambahkan. ' + skipped + ' ID sudah ada dan dilewati.'
+                      )
                     })
                 }}
               />
             </div>
             <small>
-              Impor mempertahankan favorit lokal dengan ID yang sama. Berkas berisi koordinat pribadi.
+              Impor mempertahankan favorit lokal dengan ID yang sama. Berkas berisi koordinat
+              pribadi.
             </small>
             {items === null ? (
               error ? (
@@ -192,7 +199,11 @@ export function Favorites({ initial, close, restore }: Props) {
                       {item.b ? <ArrowsLeftRight aria-hidden /> : <MapPin aria-hidden />}
                       <span>
                         <b>{item.name}</b>
-                        <small>{item.b ? 'Compare · A vs B' : 'Single · A'}</small>
+                        <small>
+                          {item.b
+                            ? 'Bandingkan · ' + (2 + (item.extra?.length ?? 0)) + ' pin'
+                            : 'Single · A'}
+                        </small>
                       </span>
                     </button>
                     <button
@@ -239,8 +250,10 @@ export function Favorites({ initial, close, restore }: Props) {
               <>
                 {view.page === 'save' && (
                   <p>
-                    {view.locations.b ? 'Pasangan A vs B' : 'Lokasi A'} ·{' '}
-                    {view.locations.modes.join(', ')}
+                    {view.locations.b
+                      ? 'Bandingkan · ' + (2 + (view.locations.extra?.length ?? 0)) + ' pin'
+                      : 'Lokasi A'}{' '}
+                    · {view.locations.modes.join(', ')}
                   </p>
                 )}
                 <label htmlFor="favorite-name">Nama favorit</label>
@@ -259,7 +272,9 @@ export function Favorites({ initial, close, restore }: Props) {
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => (view.page === 'save' ? dialog.current?.close() : go({ page: 'list' }))}
+                onClick={() =>
+                  view.page === 'save' ? dialog.current?.close() : go({ page: 'list' })
+                }
               >
                 Batal
               </button>

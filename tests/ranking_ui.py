@@ -1,0 +1,82 @@
+"""Run against a local Vite server with Playwright and Chromium."""
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from playwright.sync_api import sync_playwright
+
+url = os.getenv('TEST_URL', 'http://localhost:5173')
+with sync_playwright() as playwright, TemporaryDirectory() as folder:
+    browser = playwright.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium'))
+    for width in (1280, 768, 390, 320):
+        page = browser.new_page(viewport={'width': width, 'height': 800}, reduced_motion='reduce')
+        page.set_default_timeout(6000)
+        errors = []
+        page.on('pageerror', lambda exc: errors.append(str(exc)))
+        page.route('https://**/*', lambda route: route.abort())
+        page.goto(url)
+        def click(name):
+            page.get_by_role('button', name=name, exact=True).click()
+        def expand():
+            if width < 760 and page.locator('main').get_attribute('data-sheet') != 'full':
+                click('Buka laporan')
+        def place(i):
+            surface = page.locator('.map')
+            surface.focus()
+            for _ in range(i):
+                surface.press('ArrowRight')
+            page.wait_for_timeout(300)
+            surface.press('Enter')
+            expand()
+        def check_size():
+            assert page.locator('.sheet-body').evaluate('(e) => e.scrollWidth <= e.clientWidth'), width
+        expand()
+        click('Gabungan')
+        page.wait_for_selector('.arterial')
+        assert not page.locator('.calculation').evaluate('e => e.open')
+        click('Tol')
+        assert page.locator('.gate-list a').count() == 3
+        assert 'origin=-6.2066,106.8187&destination=' in page.locator('.gate-list a').first.get_attribute('href')
+        click('Bandingkan')
+        place(1)
+        click('Transit')
+        assert page.locator('.slot-pair strong').count() == 2
+        click('Tukar A ↔ B')
+        click('Gabungan')
+        page.get_by_label('Label Pin B').fill('Kos B')
+        assert page.locator('.index-score').count() == 2
+        click('+ Tambah pin')
+        click('Batal')
+        expand()
+        for i in range(3, 6):
+            click('+ Tambah pin')
+            place(i)
+            assert page.locator('.ranking tbody tr[data-active]').count() == i
+            check_size()
+        assert not page.get_by_text('+ Tambah pin').count()
+        page.get_by_label('Label Pin E').fill('NamaSangatPanjangE')
+        scores = list(map(int, page.locator('.ranking tr[data-active] td:nth-child(3)').all_inner_texts()))
+        assert scores == sorted(scores, reverse=True)
+        page.locator('.ranking td:nth-child(2) button').first.click()
+        page.wait_for_selector('.indicators')
+        assert page.locator('.gate-list a').count() == 3
+        check_size()
+        page.get_by_role('button', name='Sesuaikan bobot').click()
+        page.get_by_label('Bobot Transit').press('ArrowRight')
+        page.locator('.calculation summary').click()
+        assert 'Transit 51%' in page.locator('.calculation').inner_text()
+        assert page.locator('.calculation section').count() == 5
+        with page.expect_download() as info:
+            click('Export CSV')
+        target = Path(folder) / info.value.suggested_filename
+        info.value.save_as(target)
+        data = target.read_text(encoding='utf-8-sig')
+        assert 'Kos B' in data and len(data.splitlines()) == 7
+        for slot in 'EDC':
+            click('Hapus Pin ' + slot)
+        assert page.locator('.index-score').count() == 2
+        click('Single')
+        assert page.locator('.index-score').count() == 1
+        assert not errors, errors
+        print('PASS', width, scores)
+        page.close()
+    browser.close()

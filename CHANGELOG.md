@@ -1,5 +1,12 @@
 # Riwayat TransitScope
 
+## [6.0.0]
+
+* Gabungan memperhitungkan jarak ke jalan trunk dan primary. Potongan naik bertahap hingga 25%. Tanpa data arteri, skor tetap utuh.
+* Bandingkan mendukung dua hingga lima pin dan label singkat. Tabel mengurutkan tiga sampai lima lokasi menurut indeks aktif. Favorit dan cadangan menyimpan semua pin.
+* Peta membatasi garis gerbang ke pin aktif. Tautan Rute membuka Google Maps.
+* Lihat Perhitungan SAW merinci skor dan bobot setiap pin serta menyediakan ekspor CSV untuk Excel.
+
 ## [5.0.0] - 2026-12-22
 
 * Panel skor menyediakan tab Transit, Tol dan Gabungan untuk satu pin maupun perbandingan A/B. Tab Gabungan menampilkan ringkasan akses, dua batang skor, tiga preset dan pengaturan bobot manual. Tombol bantuan menjelaskan metode SAW.

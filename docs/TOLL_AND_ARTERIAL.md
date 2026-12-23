@@ -5,7 +5,7 @@ Kedua berkas bersifat opsional. Simpan sebagai GeoJSON FeatureCollection berisi 
 | Berkas | Geometri | properties |
 | --- | --- | --- |
 | `toll-gates.geojson` | Point | `id` wajib berupa teks. Isi `name` dengan nama gerbang atau `null` jika belum diketahui |
-| `arterial-roads.geojson` | LineString atau MultiLineString | `id` wajib berupa teks berisi nilai. `name` opsional, berupa teks jika diisi |
+| `arterial-roads.geojson` | LineString atau MultiLineString | `id` wajib berupa teks berisi nilai. `name` opsional. Pertahankan `highway` untuk koreksi skor |
 
 ID harus unik dalam satu berkas dan stabil setelah pembaruan. Setiap ruas garis perlu sedikitnya dua titik berbeda. Simpan sumber dan tanggal ekstraksi bersama catatan rilis. Cantumkan atribusi © OpenStreetMap contributors dan ikuti ODbL saat mendistribusikan hasil.
 
@@ -43,6 +43,6 @@ Kelas OSM ini memberi pendekatan visual jaringan arteri. Klasifikasi resmi bisa 
 
 ## Interpretasi skor
 
-Jarak Euclidean lokal memakai selisih bujur dikalikan kosinus lintang rata-rata dan selisih lintang, keduanya dalam radian. Panjang vektor dikalikan radius bumi 6.371.008,8 m. Gerbang dengan jarak minimum menentukan skor tol, yaitu `round(100 × max(0, 1 − jarak_meter / 5000))`. Batas 5 km adalah asumsi skenario. Proksi akses kendaraan regional ini mengabaikan kemacetan, arah jalan dan rute aktual. Jalan arteri hanya menjadi konteks visual.
+Jarak Euclidean lokal memakai selisih bujur dikalikan kosinus lintang rata-rata dan selisih lintang, keduanya dalam radian. Panjang vektor dikalikan radius bumi 6.371.008,8 m. Gerbang dengan jarak minimum menentukan skor tol, yaitu `round(100 × max(0, 1 − jarak_meter / 5000))`. Batas 5 km adalah asumsi skenario. Proksi akses kendaraan regional ini mengabaikan kemacetan, arah jalan dan rute aktual. Skor Gabungan memakai jarak ke ruas trunk atau primary terdekat. Aplikasi mengabaikan motorway dan fitur tanpa kelas untuk koreksi.
 
-SAW membulatkan jumlah skor Transit dan Tol yang masing-masing dikalikan persentase bobotnya, dibagi 100. Seimbang menjadi pilihan awal. Tanpa salah satu indeks, SAW dan klasifikasi tidak tersedia. Klasifikasi memakai skor asli agar perubahan bobot kebijakan tidak mengubah karakter wilayah. Jika keduanya di bawah 40, hasilnya Terisolasi. Jika tidak, keunggulan minimal 20 poin untuk Transit menghasilkan Transit-Oriented dan untuk Tol menghasilkan Bergantung Mobil. Sisanya Akses Seimbang. Ambang ini bersifat heuristik.
+SAW menghitung rata-rata berbobot Transit dan Tol. Faktor arteri bernilai 1 hingga 250 m, turun linear menjadi 0,75 pada 2 km, lalu tetap. Aplikasi membulatkan skor setelah koreksi. Tanpa ruas yang sesuai, faktor tetap 1. Seimbang menjadi pilihan awal. Tanpa salah satu indeks, SAW dan klasifikasi tidak tersedia. Klasifikasi memakai skor asli agar perubahan bobot kebijakan tidak mengubah karakter wilayah. Jika keduanya di bawah 40, hasilnya Terisolasi. Jika tidak, keunggulan minimal 20 poin untuk Transit menghasilkan Transit-Oriented dan untuk Tol menghasilkan Bergantung Mobil. Sisanya Akses Seimbang. Ambang ini bersifat heuristik.

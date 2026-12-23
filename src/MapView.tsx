@@ -6,7 +6,7 @@ import type { Position } from 'geojson'
 import { attachBase, type Base } from './lib/basemap'
 import { mapBounds } from './lib/geocoding'
 import { BusLayer, type BusCategory } from './BusLayer'
-import type { NearestGates } from './lib/saw'
+import { slots, type NearestGates } from './lib/saw'
 import { RoadLayer, type RoadLayers } from './Roads'
 import { LocateButton } from './LocateButton'
 import { Hotspot } from './Hotspot'
@@ -14,7 +14,7 @@ import { edgePan } from './lib/edgePan'
 import type { Network, Station } from './lib/network'
 import { loadPlanned } from './lib/planned'
 import { colorFor } from './lib/railColors'
-import { radii, type Reports, type Slot } from './lib/scoring'
+import { radii, type Report } from './lib/scoring'
 
 const plannedColors: Record<string, string> = {
   KRL: '#ae5787',
@@ -27,6 +27,7 @@ const plannedColors: Record<string, string> = {
 export const initialPoint = [106.8187, -6.2066]
 const ll = ([x, y]: Position) => L.latLng(y, x)
 export const metersText = (n: number) => n.toLocaleString('id-ID') + ' m'
+const pinColors = ['#2568ed', '#ed6710', '#087461', '#8046a0', '#805525']
 const mobile = () => window.innerWidth < 760
 const homeZoom = () => (mobile() ? 14 : window.innerHeight < 700 ? 14 : 14.5)
 
@@ -69,11 +70,12 @@ function trackMarkers(map: L.Map) {
   })
 }
 
-function focusPins(map: L.Map, reports: Reports) {
-  const { A, B } = reports
-  if (!A || !B) return focusPoint(map, (A ?? B)?.point ?? initialPoint)
+function focusPins(map: L.Map, reports: (Report | null)[]) {
+  const pins = reports.flatMap((r) => (r ? [r.point] : []))
+  if (pins.length < 2) return focusPoint(map, pins[0] ?? initialPoint)
+  const points = pins.map(ll)
   const short = innerHeight <= 565
-  map.flyToBounds(L.latLngBounds(ll(A.point), ll(B.point)), {
+  map.flyToBounds(L.latLngBounds(points), {
     paddingTopLeft: mobile() ? [42, short ? 106 : 145] : [innerWidth >= 990 ? 424 : 376, 90],
     paddingBottomRight: mobile() ? [80, short ? 184 : 274] : [innerWidth >= 970 ? 270 : 96, 100],
     maxZoom: homeZoom(),
@@ -90,8 +92,8 @@ interface Props extends RoadLayers {
   base: Base
   navigation: { point: Position; fly: boolean } | null
   comparing: boolean
-  reports: Reports
-  active: Slot
+  reports: (Report | null)[]
+  active: number
   selected: Station | null
   modes: string[]
   place: (point: Position, fly?: boolean) => void
@@ -226,22 +228,23 @@ export function MapView(props: Props) {
     if (navigation && lastNavigation.current !== navigation) {
       if (navigation.fly) focusPoint(map, navigation.point, 15)
       else map.panTo(ll(navigation.point), { animate: motion(), duration: 0.45 })
-    } else if (initialized.current && (reports.A || reports.B)) focusPins(map, reports)
+    } else if (initialized.current && reports.some(Boolean)) focusPins(map, reports)
     initialized.current = true
     lastNavigation.current = navigation
-  }, [map, reports.A?.point, reports.B?.point, selected, navigation, comparing])
+  }, [map, reports, selected, navigation, comparing])
   const detailed = map && map.getZoom() >= 13
   useLayoutEffect(() => {
     if (!map || !modes.length) return
     const group = L.layerGroup().addTo(map)
-    const order: Slot[] = active === 'A' ? ['B', 'A'] : ['A', 'B']
+    const order =
+      reports.length > 2 ? [active] : [...reports.keys()].filter((i) => i !== active).concat(active)
     for (const slot of order)
       reports[slot]?.buffers.forEach((buffer, i) => {
         const on = slot === active
         L.geoJSON(buffer, {
           interactive: false,
           style: {
-            color: slot === 'A' ? '#2568ed' : '#ed6710',
+            color: pinColors[slot],
             opacity: (0.83 - i * 0.12) * (on ? 1 : 0.66),
             weight: on ? 1.6 : 1.15,
             fillOpacity: [0.11, 0.08, 0.06][i] * (on ? 1 : 0.45),
@@ -291,7 +294,7 @@ export function MapView(props: Props) {
           interactive: false,
         }).addTo(group)
         L.polyline(ends, {
-          color: slot === 'A' ? '#154cb7' : '#bb4600',
+          color: pinColors[slot],
           opacity: on ? 1 : 0.75,
           weight: on ? 2.4 : 1.8,
           dashArray: '5 6',
@@ -304,25 +307,19 @@ export function MapView(props: Props) {
     }
   }, [map, network, reports, active, modes, detailed])
   useEffect(() => {
-    if (!map || (!props.nearest.A.length && !props.nearest.B.length)) return
+    const pin = reports[active]
+    if (!map || !pin || !props.nearest[active]?.length) return
     const group = L.layerGroup().addTo(map)
-    const targets = new Set<Position>()
-    for (const slot of ['A', 'B'] as const) {
-      const pin = reports[slot]
-      if (!pin) continue
-      for (const gate of props.nearest[slot]) {
-        const end = ll(gate.coordinates)
-        const style = { color: '#334EAC', interactive: false, weight: 1.5 }
-        L.polyline([ll(pin.point), end], { ...style, dashArray: '4 5' }).addTo(group)
-        if (targets.has(gate.coordinates)) continue
-        targets.add(gate.coordinates)
-        L.circleMarker(end, { ...style, radius: 10, opacity: 0.7, fillOpacity: 0.12 }).addTo(group)
-      }
+    for (const gate of props.nearest[active]) {
+      const end = ll(gate.coordinates)
+      const style = { color: '#334EAC', interactive: false, weight: 1.5 }
+      L.polyline([ll(pin.point), end], { ...style, dashArray: '4 5' }).addTo(group)
+      L.circleMarker(end, { ...style, radius: 10, opacity: 0.7, fillOpacity: 0.12 }).addTo(group)
     }
     return () => {
       group.remove()
     }
-  }, [map, props.nearest, reports])
+  }, [map, props.nearest, reports, active])
   const overview = () => {
     if (!map) return
     const points = network.stations.filter((s) => s.properties.modes.some((m) => modes.includes(m)))
@@ -341,7 +338,7 @@ export function MapView(props: Props) {
         data-hotspot={props.hotspot}
         aria-label={
           'Peta jaringan rel. Gunakan panah, lalu Enter untuk menaruh Pin ' +
-          active +
+          slots[active] +
           ' di tengah peta.'
         }
         onKeyDown={(e) => {
@@ -455,8 +452,7 @@ function Markers({
   const report = reports[active]
   const pos = (xy: Position) => map.latLngToLayerPoint(ll(xy))
   const center = report && pos(report.point)
-  const pins = (['A', 'B'] as const).flatMap((slot) => {
-    const r = reports[slot]
+  const pins = reports.flatMap((r, slot) => {
     return r ? [{ slot, pt: pos(r.point) }] : []
   })
   const split = pins.length === 2 && pins[0].pt.distanceTo(pins[1].pt) < 42
@@ -475,7 +471,7 @@ function Markers({
         Number(b.station.properties.is_hub) - Number(a.station.properties.is_hub),
     )
   const boxes = stops.map(({ pt }) => L.bounds(pt.subtract([8, 8]), pt.add([8, 8])))
-  for (const gate of Object.values(nearest).flat()) {
+  for (const gate of nearest[active] ?? []) {
     const pt = pos(gate.coordinates)
     boxes.push(L.bounds(pt.subtract([12, 12]), pt.add([12, 12])))
   }
@@ -519,7 +515,7 @@ function Markers({
         })
       if (!p) return null
       return (
-        <span className="ring-label" data-slot={active} key={i} style={css(p)}>
+        <span className="ring-label" data-slot={slots[active]} key={i} style={css(p)}>
           {metersText(radii[i])}
         </span>
       )
@@ -624,7 +620,7 @@ function Markers({
         <div
           key={slot}
           className="pin"
-          data-slot={slot}
+          data-slot={slots[slot]}
           data-active={active === slot}
           style={
             {
@@ -637,7 +633,7 @@ function Markers({
             } as CSSProperties
           }
         >
-          <span>{slot}</span>
+          <span>{slots[slot]}</span>
         </div>
       ))}
     </>

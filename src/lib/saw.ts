@@ -38,7 +38,7 @@ export function nearestGate(point: Position, gates?: Gate[] | null) {
   return nearestGates(point, gates)[0] ?? null
 }
 
-export type NearestGates = Record<'A' | 'B', ReturnType<typeof nearestGates>>
+export type NearestGates = ReturnType<typeof nearestGates>[]
 
 export function classify(transit: number, toll: number) {
   if (Math.max(transit, toll) < 40) return 'Terisolasi'
@@ -47,11 +47,91 @@ export function classify(transit: number, toll: number) {
   return 'Akses Seimbang'
 }
 
-export function saw(transit: number | null, toll: number | null, percent: number) {
+export function arterialFactor(meters: number) {
+  if (!Number.isFinite(meters) || meters <= 250) return 1
+  return 1 - Math.min(1, (meters - 250) / 1750) * 0.25
+}
+
+export function saw(
+  transit: number | null,
+  toll: number | null,
+  percent: number,
+  arterialMeters: number | null = null,
+) {
   if (transit === null || toll === null) return null
   const w = weights(percent)
+  const rawSawScore = (transit * w.transit + toll * w.toll) / 100
+  const factor = arterialFactor(arterialMeters ?? 0)
   return {
-    score: Math.round((transit * w.transit + toll * w.toll) / 100),
+    rawSawScore,
+    factor,
+    correction: Number(((1 - factor) * 100).toFixed(2)),
+    score: Math.round(rawSawScore * factor),
     label: classify(transit, toll),
-  } as const
+  }
+}
+
+export function rankAlternatives<T extends { score: number | null }>(items: T[]) {
+  return [...items].sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
+}
+
+export const slots = ['A', 'B', 'C', 'D', 'E'] as const
+
+export type Alternative = {
+  index: number
+  point: Position
+  label: string
+  transit: number | null
+  toll: number | null
+  arterialMeters: number | null
+  result: ReturnType<typeof saw>
+  score: number | null
+}
+
+export function sawCsv(rows: Alternative[], percent: number) {
+  const w = weights(percent)
+  const records = rows.map(({ index, label, point, transit, toll, arterialMeters, result }) => {
+    const safeLabel = /^\s*[=+@-]/.test(label) ? "'" + label : label
+    return [
+      slots[index],
+      safeLabel,
+      point[1],
+      point[0],
+      w.transit,
+      w.toll,
+      transit,
+      toll,
+      result?.rawSawScore,
+      arterialMeters == null ? null : Math.round(arterialMeters),
+      result?.correction,
+      result?.score,
+    ]
+  })
+  const header = [
+    'Pin',
+    'Label',
+    'Lintang',
+    'Bujur',
+    'Bobot Transit (%)',
+    'Bobot Tol (%)',
+    'Transit',
+    'Tol',
+    'SAW awal',
+    'Arteri (m)',
+    'Potongan (%)',
+    'Skor akhir',
+  ]
+  return (
+    '\uFEFFsep=;\r\n' +
+    [header, ...records]
+      .map((row) =>
+        row
+          .map((value) => {
+            const text = typeof value === 'number' ? String(value).replace('.', ',') : (value ?? '')
+            return '"' + text.replaceAll('"', '""') + '"'
+          })
+          .join(';'),
+      )
+      .join('\r\n')
+  )
 }

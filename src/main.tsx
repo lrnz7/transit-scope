@@ -23,12 +23,19 @@ import { basemaps, defaultBase, type Base } from './lib/basemap'
 import { searchAddress, type Address } from './lib/geocoding'
 import { loadNetwork, type Network, type Station } from './lib/network'
 import { colorFor } from './lib/railColors'
-import { analyze, metersPerMinute, type Report, type Slot } from './lib/scoring'
+import {
+  analyze,
+  arterialLines,
+  nearestArterial,
+  metersPerMinute,
+  type Report,
+} from './lib/scoring'
 import { busCategories, type BusCategory } from './BusLayer'
 import { ModeIcon } from './ModeIcon'
 import { Favorites } from './Favorites'
 import { AccessIndex, type IndexTab } from './AccessIndex'
-import { nearestGates } from './lib/saw'
+import { nearestGates, saw, slots, type Alternative } from './lib/saw'
+import { Ranking, Calculation } from './Ranking'
 import { useRoadData } from './Roads'
 import { Comparison } from './Comparison'
 import { SheetHandle, type SheetState } from './SheetHandle'
@@ -635,18 +642,21 @@ function Method({ save }: { save?: () => void }) {
           </p>
           <p>Skor 85–100 berarti sangat baik, 70–84 baik, 45–69 cukup, dan di bawah 45 terbatas.</p>
           <p>
-            Compare memakai filter moda yang sama untuk kedua pin. Skor tertinggi menang. Jika
-            skornya sama, hasilnya seri.
+            Bandingkan 2–5 pin dengan filter dan bobot yang sama. Tabel mengurutkan skor indeks
+            aktif dari tertinggi.
           </p>
           <h3>Akses tol dan SAW</h3>
           <p>
             Jarak garis lurus ke gerbang terdekat menjadi proksi akses kendaraan regional. Kemacetan
             dan arah jalan satu jalur belum masuk hitungan. Skor turun linear dari 100 di gerbang
-            hingga 0 pada jarak 5 km. Jalan Arteri hanya tampil di peta dan tidak memengaruhi skor.
+            hingga 0 pada jarak 5 km.
           </p>
           <p>
             Simple Additive Weighting (SAW) menjumlahkan skor Transit dan Tol setelah dikalikan
-            bobot masing-masing. Kedua pin memakai bobot yang sama.
+            bobot masing-masing. Jarak lurus ke ruas trunk atau primary terdekat menentukan
+            potongan. Jalan tol (motorway) tidak masuk hitungan. Hingga 250 m, skor tetap. Potongan
+            naik linear hingga 25% pada 2 km, lalu tetap. Aplikasi membulatkan skor setelah koreksi.
+            Tanpa data arteri, skor tetap utuh.
           </p>
           <p>
             Jika kedua skor di bawah 40, wilayah tergolong Terisolasi. Selain itu, keunggulan
@@ -678,9 +688,10 @@ function Method({ save }: { save?: () => void }) {
 function App({ network }: { network: Network }) {
   const [base, setBase] = useState<Base>(defaultBase)
   const [navigation, navigate] = useState<{ point: Position; fly: boolean } | null>(null)
-  const [pins, setPins] = useState<Record<Slot, Position | null>>({ A: initialPoint, B: null })
+  const [pins, setPins] = useState<(Position | null)[]>([initialPoint, null])
+  const [labels, setLabels] = useState<string[]>([])
   const [comparing, setComparing] = useState(false)
-  const [active, setActive] = useState<Slot>('A')
+  const [active, setActive] = useState(0)
   const [favorites, setFavorites] = useState<'list' | 'save' | null>(null)
   const [selected, select] = useState<Station | null>(null)
   const [bus, setBus] = useState<BusCategory[]>([])
@@ -692,61 +703,101 @@ function App({ network }: { network: Network }) {
   const [focus, setFocus] = useState(false)
   const [hideRail, setHideRail] = useState(false)
   const [visibility, setVisibility] = useState({ gates: false, roads: false })
-  const gates = useRoadData('toll-gates', visibility.gates || tab !== 'Transit')
-  const roads = useRoadData('arterial-roads', visibility.roads)
+  const gates = useRoadData('toll-gates', visibility.gates || pins.some(Boolean))
+  const roads = useRoadData('arterial-roads', visibility.roads || pins.some(Boolean))
   const visibleModes = hideRail || focus ? noModes : modes
   const [sheet, setSheet] = useState<SheetState>('half')
   const expanded = sheet === 'full'
   const expand = (full: boolean) => setSheet(full ? 'full' : 'half')
   const [collapsed, collapse] = useState(false)
+  const points = useMemo(() => (comparing ? pins : pins.slice(0, 1)), [pins, comparing])
   const reports = useMemo(
-    () => ({
-      A: pins.A && analyze(pins.A, network.stations, modes),
-      B: comparing && pins.B ? analyze(pins.B, network.stations, modes) : null,
-    }),
-    [network, pins, modes, comparing],
+    () => points.map((point) => point && analyze(point, network.stations, modes)),
+    [network, points, modes],
   )
-  const showAccess = tab !== 'Transit' && !selected
   const nearest = useMemo(
-    () => ({
-      A: showAccess && reports.A ? nearestGates(reports.A.point, gates) : [],
-      B: showAccess && reports.B ? nearestGates(reports.B.point, gates) : [],
-    }),
-    [showAccess, reports, gates],
+    () => points.map((point) => (point ? nearestGates(point, gates) : [])),
+    [points, gates],
   )
-  const report = reports.A
-  const canSave = !!pins.A && (!comparing || !!pins.B) && !!modes.length && !selected
+  const lines = useMemo(() => arterialLines(roads), [roads])
+  const distances = useMemo(
+    () => points.map((point) => point && nearestArterial(point, lines)),
+    [points, lines],
+  )
+  const rows: Alternative[] = reports.flatMap((report, index) => {
+    if (!report) return []
+    const transit = modes.length ? report.score : null
+    const toll = nearest[index][0]?.score ?? null
+    const arterialMeters = distances[index]
+    const result = saw(transit, toll, percent, arterialMeters)
+    const score = tab === 'Transit' ? transit : tab === 'Tol' ? toll : (result?.score ?? null)
+    return [
+      {
+        index,
+        point: report.point,
+        label: labels[index]?.trim() || 'Pin ' + slots[index],
+        transit,
+        toll,
+        arterialMeters,
+        result,
+        score,
+      },
+    ]
+  })
+  const report = reports[0]
+  const adding = active === pins.length
+  const loading = gates === undefined || roads === undefined
+  const canSave = points.every(Boolean) && !!modes.length && !selected && !adding
   const place = useCallback(
     (pt: Position, fly = false) => {
+      if (active >= slots.length) return
       navigate({ point: pt, fly })
       select(null)
-      setPins((prev) => ({ ...prev, [active]: pt }))
-      const other = active === 'A' ? 'B' : 'A'
-      if (comparing && !pins[other]) setActive(other)
+      const next = pins.slice()
+      next[active] = pt
+      setPins(next)
+      const missing = next.indexOf(null)
+      if (comparing && missing >= 0) setActive(missing)
       expand(false)
       collapse(false)
     },
     [active, comparing, pins],
   )
-  function choose(slot: Slot) {
-    setActive(slot)
-    const point = pins[slot]
+  function choose(index: number) {
+    setActive(index)
+    const point = pins[index]
     if (point) navigate({ point, fly: true })
-    expand(false)
+    expand(pins.length > 2 && !!point)
+  }
+  function removePin(index: number) {
+    if (comparing && pins.length > 2) {
+      setPins(pins.filter((_, i) => index !== i))
+      setLabels(pins.flatMap((_, i) => (index === i ? [] : [labels[i] ?? ''])))
+      setActive(Math.max(0, Math.min(active > index ? active - 1 : active, pins.length - 2)))
+    } else {
+      setPins(pins.map((point, i) => (i === index ? null : point)))
+      setActive(index)
+      expand(false)
+    }
   }
   function changeMode(pair: boolean) {
     if (comparing === pair) return
+    if (pair && !pins[0] && pins.length > 2) {
+      setPins(pins.slice(1))
+      setLabels(pins.slice(1).map((_, i) => labels[i + 1] ?? ''))
+    }
     setComparing(pair)
     navigate(null)
-    setActive(pair && pins.A ? 'B' : 'A')
+    setActive(pair && pins[0] ? 1 : 0)
     expand(false)
     select(null)
   }
   function restore(item: Favorite) {
     navigate(null)
-    setPins({ A: item.a, B: item.b })
+    setPins([item.a, item.b, ...(item.extra ?? [])])
+    setLabels(item.labels ?? [])
     setComparing(item.b !== null)
-    setActive('A')
+    setActive(0)
     const enabled = network.modes.filter((m) => item.modes.includes(m))
     setHideRail(false)
     setFocus(false)
@@ -826,11 +877,11 @@ function App({ network }: { network: Network }) {
               <div className="mode-picker" role="group" aria-label="Mode analisis">
                 <button aria-pressed={!comparing} onClick={() => changeMode(false)}>
                   <MapPin weight="bold" aria-hidden />
-                  Single (A)
+                  Single
                 </button>
                 <button aria-pressed={comparing} onClick={() => changeMode(true)}>
                   <ArrowsLeftRight weight="bold" aria-hidden />
-                  Compare (A vs B)
+                  Bandingkan
                 </button>
               </div>
             )}
@@ -851,6 +902,45 @@ function App({ network }: { network: Network }) {
                 ))}
               </div>
             )}
+            {!selected && adding && (
+              <div className="pin-tools pending">
+                <span>Pilih lokasi {slots[active]} di peta.</span>
+                <button onClick={() => setActive(0)}>Batal</button>
+              </div>
+            )}
+            {!selected && rows.length > 2 && (
+              <Ranking
+                rows={rows}
+                choose={choose}
+                active={active}
+                remove={removePin}
+                nearest={nearest}
+                showGates={tab !== 'Transit'}
+              />
+            )}
+            {!selected && comparing && !adding && (
+              <div className="pin-tools">
+                <label>
+                  {slots[active]}
+                  <input
+                    aria-label={'Label Pin ' + slots[active]}
+                    maxLength={18}
+                    placeholder={'Pin ' + slots[active]}
+                    value={labels[active] ?? ''}
+                    onChange={(event) => {
+                      const next = labels.slice()
+                      next[active] = event.target.value
+                      setLabels(next)
+                    }}
+                  />
+                </label>
+                {pins.length < slots.length && (
+                  <button disabled={!pins.every(Boolean)} onClick={() => choose(pins.length)}>
+                    + Tambah pin
+                  </button>
+                )}
+              </div>
+            )}
             {selected ? (
               <Inspector station={selected} network={network} inspect={inspect} close={close} />
             ) : tab !== 'Transit' ? (
@@ -859,13 +949,10 @@ function App({ network }: { network: Network }) {
                 setPercent={setPercent}
                 tab={tab}
                 nearest={nearest}
-                removePin={(slot) => {
-                  setPins({ ...pins, [slot]: null })
-                  setActive(slot)
-                  expand(false)
-                }}
+                removePin={removePin}
+                loadingRoads={roads === undefined}
                 gateStatus={gates ? 'ready' : gates === null ? 'missing' : 'loading'}
-                reports={reports}
+                rows={rows}
                 comparing={comparing}
                 active={active}
                 choose={choose}
@@ -875,15 +962,20 @@ function App({ network }: { network: Network }) {
               />
             ) : !modes.length ? (
               <p className="empty">Aktifkan moda di Lapisan peta untuk menghitung skor.</p>
-            ) : comparing ? (
+            ) : rows.length > 2 ? null : comparing ? (
               <Comparison
-                reports={reports}
-                active={active}
-                choose={choose}
-                swap={() => setPins({ A: pins.B, B: pins.A })}
+                reports={{ A: reports[0], B: reports[1] }}
+                labels={labels}
+                active={active === 0 ? 'A' : 'B'}
+                choose={(slot) => choose(slot === 'A' ? 0 : 1)}
+                swap={() => {
+                  setPins([pins[1], pins[0]])
+                  setLabels([labels[1] ?? '', labels[0] ?? ''])
+                }}
                 reset={() => {
-                  setPins({ A: null, B: null })
-                  setActive('A')
+                  setPins([null, null])
+                  setLabels([])
+                  setActive(0)
                   expand(false)
                 }}
               />
@@ -900,7 +992,7 @@ function App({ network }: { network: Network }) {
                   <button
                     aria-label="Hapus Pin A"
                     onClick={() => {
-                      setPins({ ...pins, A: null })
+                      removePin(0)
                       expand(false)
                     }}
                   >
@@ -909,6 +1001,9 @@ function App({ network }: { network: Network }) {
                 </div>
                 <Score modes={modes} report={report} inspect={inspect} network={network} />
               </>
+            )}
+            {!selected && rows.length > 0 && (
+              <Calculation rows={rows} percent={percent} loading={loading} />
             )}
             <Method save={canSave ? () => setFavorites('save') : undefined} />
           </div>
@@ -919,8 +1014,17 @@ function App({ network }: { network: Network }) {
           close={() => setFavorites(null)}
           restore={restore}
           initial={
-            favorites === 'save' && pins.A
-              ? { page: 'save', locations: { a: pins.A, b: comparing ? pins.B : null, modes } }
+            favorites === 'save' && pins[0]
+              ? {
+                  page: 'save',
+                  locations: {
+                    a: pins[0],
+                    b: points[1] ?? null,
+                    modes,
+                    extra: points.length > 2 ? rows.slice(2).map((row) => row.point) : undefined,
+                    labels: points.map((_, i) => labels[i] ?? ''),
+                  },
+                }
               : { page: 'list' }
           }
         />
@@ -967,7 +1071,7 @@ function App({ network }: { network: Network }) {
         setBase={setBase}
       />
       <MapView
-        nearest={nearest}
+        nearest={tab !== 'Transit' && !selected ? nearest : []}
         gates={focus || visibility.gates ? gates : undefined}
         roads={!focus && visibility.roads ? roads : undefined}
         hotspot={!focus && hotspot}
@@ -987,7 +1091,7 @@ function App({ network }: { network: Network }) {
       <div className="hint surface">
         <CursorClick size={20} weight="bold" />
         {pins[active] ? 'Klik peta untuk memindahkan Pin ' : 'Klik peta untuk menaruh Pin '}
-        {active}
+        {slots[active]}
       </div>
     </main>
   )
