@@ -90,6 +90,10 @@ function coordinateSource({source,source_type,verified,accuracy_m,osm_id}) {
   return metadata
 }
 
+export function isPlanConnector(from,to) {
+  return from === 'BK-14' && to === 'BK-15'
+}
+
 export function parseSnapped(catalog, geo) {
   assert.equal(geo.type,'FeatureCollection')
   assert(!geo.crs || geo.crs.properties?.name === 'urn:ogc:def:crs:OGC:1.3:CRS84')
@@ -128,8 +132,9 @@ export function parseSnapped(catalog, geo) {
     used.add(key)
     assert(endpoints.every(s => s && s.status !== 'antarkota'),key)
     const planned = endpoints.filter(s => s.tier)
-    assert(planned.length || endpoints.some(s => s.status === 'cek'),key)
-    const tier = Math.max(...planned.map(s => s.tier),0) || null
+    const connector = type === 'LineString' && isPlanConnector(from,to)
+    assert(connector || planned.length || endpoints.some(s => s.status === 'cek'),key)
+    const tier = connector ? 1 : Math.max(...planned.map(s => s.tier),0) || null
     const flags = endpoints.flatMap(s => s.flags.map(flag => s.id+' '+flag))
     const defaultOff = endpoints.some(s => s.status === 'cek' || s.flags.includes('Lanjutan L43'))
     const needsCheck = endpoints.some(s => s.tier && s.flags.some(flag => flag !== 'Lanjutan L43'))

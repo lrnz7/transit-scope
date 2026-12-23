@@ -4,7 +4,7 @@ Jangkau adalah aplikasi satu halaman yang menghitung akses rel, akses tol dan sk
 
 ## Data rencana JUTPI 3
 
-[Audit dan format impor](docs/jutpi3/README.md) berada di luar aplikasi. Skrip Node membaca katalog lokal dan GeoJSON WGS84 dengan jenis sumber serta status verifikasi per fitur. Parser memisahkan visibilitas awal, kebutuhan pemeriksaan stasiun dan peringatan koordinat. Hanya hasil kompilasi Tier 1 masuk ke public dan cache PWA. Katalog dan overlay tidak menjadi input SAW, peringkat atau perhitungan akses.
+[Audit dan format impor](docs/jutpi3/README.md) berada di luar aplikasi. Skrip Node membaca katalog lokal dan GeoJSON WGS84 dengan jenis sumber serta status verifikasi per fitur. Parser memisahkan visibilitas awal, kebutuhan pemeriksaan stasiun dan peringatan koordinat. Hasil kompilasi ketiga tier masuk ke public dan cache PWA. Katalog dan overlay tidak menjadi input SAW, peringkat atau perhitungan akses.
 
 ## v6.0.0
 
@@ -68,8 +68,8 @@ Pada desktop tanpa layar sentuh, `edgePan.ts` memakai `requestAnimationFrame` da
 ## Overlay Rencana 2045
 
 - `public/data/planned-lines.geojson` menyimpan LineString dan moda. `planned-stations.geojson` menyimpan Point dan ID koridor terkait. Validator memeriksa ID, geometri, batas wilayah, kecocokan titik dengan simpul garis, serta nilai persis `status`, `source` dan `disclaimer`. Simpul yang berimpit dengan stasiun aktif seperti Harjamukti cukup disimpan sebagai koordinat garis. Validator menolak status `planned` di berkas aktif.
-- `scripts/jutpi3-tier1.mjs` mengambil koordinat melalui pemetaan ID eksplisit dan memotong geometri koridor pada vertex stasiun. `parseSnapped()` memvalidasi fitur. Validator repo membandingkan hasilnya dengan `public/data/jutpi3-tier1.geojson`.
-- `App` memisahkan filter JUTPI dari moda. Saat aktif, `src/lib/planned.ts` memuat hanya hasil Tier 1. `JutpiLayer` memakai grup Leaflet dan pane terpisah agar popup rencana dapat diakses pada simpul aktif. Titik dengan simpul dan koordinat yang sama berbagi popup. Saat dinonaktifkan permintaan dibatalkan, grup dan popup dilepas.
+- `scripts/jutpi3-network.mjs` mengambil koordinat melalui pemetaan ID eksplisit di `docs/jutpi3/coordinates.json` dan memotong geometri koridor pada vertex stasiun. `parseSnapped()` memvalidasi fitur. Validator repo membandingkan hasilnya dengan `public/data/jutpi3.geojson`.
+- `App` memisahkan filter JUTPI dari moda. Saat aktif, `src/lib/planned.ts` memuat satu GeoJSON berisi tiga tier. Tier 1 aktif secara bawaan. Rel yang sudah dilayani menggunakan ring stasiun. Proyeksi layar memberi jarak antara DC dan DT tanpa mengubah posisi di GeoJSON. `JutpiLayer` memakai grup Leaflet dan pane terpisah agar popup rencana dapat diakses pada simpul aktif. Titik dengan simpul dan koordinat yang sama berbagi popup. Saat dinonaktifkan permintaan dibatalkan, grup dan popup dilepas.
 - Klik pada fitur usulan membuka popup tanpa meneruskan klik ke penempatan pin. Data usulan tidak masuk ke `loadNetwork()`, indeks pencarian, favorit atau dependensi memo laporan pin. `analyze()` di `src/lib/scoring.ts` hanya menerima koordinat pin, `network.stations` dan filter moda aktif.
 
 ## Gerbang tol, arteri dan indeks Gabungan

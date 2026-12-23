@@ -1,4 +1,6 @@
-# Tier 1 · missing_coords
+# Tier 1 · Riwayat missing_coords
+
+Semua ID berikut kini memiliki koordinat indikatif. Daftar ini dipertahankan untuk verifikasi spasial manual.
 
 ID | Kode PDF | Stasiun
 ---|---|---

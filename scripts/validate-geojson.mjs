@@ -1,4 +1,4 @@
-import { tierOne } from './jutpi3-tier1.mjs'
+import { buildNetwork } from './jutpi3-network.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 import { pathToFileURL } from 'node:url'
@@ -177,10 +177,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
   }
   const { stations, lines } = validate(read('stations'), read('lines'))
-  const jutpi = read('jutpi3-tier1')
-  assert.deepEqual(jutpi, tierOne())
-  assert.deepEqual(jutpi.warnings, [])
-  console.log('JUTPI 3 Tier 1 valid. ' + jutpi.features.length + ' fitur, 0 peringatan.')
+  const jutpi = read('jutpi3')
+  assert.deepEqual(jutpi, buildNetwork())
+  assert.deepEqual(jutpi.warnings.map(w => w.key), ['LL-07','LL-06>LL-07'])
+  const terminal = read('stations').features.find(f => f.properties.id === 'rangkasbitung')
+  for (const warning of jutpi.warnings) assert.deepEqual(warning.coordinates,terminal.geometry.coordinates)
+  console.log('JUTPI 3 valid. ' + jutpi.features.length + ' fitur, 2 peringatan di Rangkasbitung (LL-07 dan LL-06>LL-07).')
   const planned = validatePlanned(read('planned-stations'), read('planned-lines'))
   console.log('Rencana 2045 valid. ' + planned.stations + ' titik, ' + planned.lines + ' koridor.')
   console.log('GeoJSON valid. ' + stations + ' stasiun, ' + lines + ' lintasan.')

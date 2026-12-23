@@ -100,28 +100,65 @@ test('Batas inklusif dan peringatan untuk setiap koordinat di luar Jabodetabek',
   assert.throws(() => run(line), /WGS84/)
 })
 
-test('GeoJSON Tier 1 cocok dengan sumber, urutan katalog dan batas wilayah', async () => {
-  const {tierOne} = await import('../scripts/jutpi3-tier1.mjs')
-  const data = JSON.parse(readFileSync(new URL('../public/data/jutpi3-tier1.geojson',import.meta.url)))
-  assert.deepEqual(data,tierOne())
-  const checked = parseSnapped(catalog,data)
-  assert.deepEqual(checked.warnings,[])
-  const points = new Map()
-  for (const {geometry,properties:p} of checked.features) {
-    assert.equal(p.tier,1)
-    if (geometry.type === 'Point') points.set(p.key,geometry.coordinates)
+const network = JSON.parse(readFileSync(new URL('../public/data/jutpi3.geojson',import.meta.url)))
+const points = new Map()
+const segments = new Map()
+for (const f of network.features) {
+  const target = f.geometry.type === 'Point' ? points : segments
+  target.set(f.properties.key,f)
+}
+
+test('Ketiga tier lengkap, indikatif diberi catatan dan peringatan hanya di Rangkasbitung', async () => {
+  const {buildNetwork} = await import('../scripts/jutpi3-network.mjs')
+  assert.deepEqual(network,buildNetwork())
+  const checked = parseSnapped(catalog,network)
+  assert.deepEqual(checked.warnings.map(w => w.key),['LL-07','LL-06>LL-07'])
+  assert.deepEqual(new Set(points.keys()),new Set(rows.filter(s => s.tier || s.status === 'cek').map(s => s.id)))
+  for (const {properties:p} of network.features) {
+    assert.equal(p.verified,false)
+    if (p.source_type === 'indicative_pdf') {
+      assert(p.notes.includes('Perkiraan area kelurahan/koridor (indikatif)'))
+    } else assert.equal(p.source_type,'existing_corridor')
   }
-  for (const {geometry,properties:p} of checked.features) {
-    if (geometry.type !== 'LineString') continue
-    const [from,to] = p.ids
-    if (points.has(from)) assert.deepEqual(geometry.coordinates[0],points.get(from))
-    assert.deepEqual(geometry.coordinates.at(-1),points.get(to))
+  for (const [tier,total,edges] of [[1,62,70],[2,137,132],[3,186,177],[null,3,4]]) {
+    assert.equal([...points.values()].filter(f => f.properties.tier === tier).length,total)
+    assert.equal([...segments.values()].filter(f => f.properties.tier === tier).length,edges)
   }
-  assert.equal(points.size,33)
-  assert.equal(checked.features.length - points.size,17)
-  assert(!points.has('LT-16'))
-  assert(checked.features.find(f => f.properties.key === 'M-28').properties.needsCheck)
-  const missing = readFileSync(new URL('../docs/jutpi3/missing_coords.md',import.meta.url),'utf8')
-  assert.deepEqual(missing.trim().split('\n').slice(4).map(s => s.split(' | ')[0]),
-    rows.filter(s => s.tier === 1 && !points.has(s.id)).map(s => s.id))
+})
+
+test('Setiap sisi rencana mengikuti jalur dan tepat bertemu titik di kedua ujung', () => {
+  for (const line of catalog.lines) for (const path of line.jalur ?? []) {
+    for (let i=1; i<path.length; i++) {
+      const from = path[i-1], to = path[i]
+      if (!points.has(from) && !points.has(to)) continue
+      const key = from+'>'+to
+      assert(segments.has(key), key)
+      const xy = segments.get(key).geometry.coordinates
+      if (points.has(from)) assert.deepEqual(xy[0],points.get(from).geometry.coordinates,key)
+      if (points.has(to)) assert.deepEqual(xy.at(-1),points.get(to).geometry.coordinates,key)
+    }
+  }
+  assert(!segments.has('S-42>S-43'))
+  assert(segments.has('S-06>S-43') && segments.has('S-42>S-01') && segments.has('BG-25>BG-01'))
+  assert(![...segments.keys()].some(key => key.startsWith('BT-')))
+})
+
+test('Bekasi Barat sampai Cibatu tersambung, Nambo mengikuti rel aktif sampai Citayam', () => {
+  const rails = JSON.parse(readFileSync(new URL('../public/data/lines.geojson',import.meta.url)))
+  const track = id => rails.features.find(f => f.properties.id === id).geometry.coordinates
+  function trace(line,start,end) {
+    const result = []
+    for (let i=start; i<end; i++) {
+      const xy = segments.get(line+'-'+i+'>'+line+'-'+(i+1)).geometry.coordinates
+      if (result.length) assert.deepEqual(result.pop(),xy[0])
+      result.push(...xy)
+    }
+    return result
+  }
+  const bk = trace('BK',14,21)
+  assert.deepEqual(bk[0],track('bekasi').at(-1))
+  assert.deepEqual(bk.at(-1),points.get('BK-21').geometry.coordinates)
+  assert.deepEqual(trace('LT',15,19),track('nambo').slice().reverse())
+  assert.deepEqual(segments.get('LT-14>LT-15').geometry.coordinates.at(-1),track('nambo').at(-1))
+  assert.notDeepEqual(points.get('CB-15').geometry.coordinates,points.get('LT-16').geometry.coordinates)
 })

@@ -437,7 +437,7 @@ function Filters({
               className="planned-toggle"
               role="switch"
               aria-checked={!!planned}
-              onClick={() => setPlanned(planned ? null : { tier1: true, partial: false })}
+              onClick={() => setPlanned(planned ? null : { tier1: true, tier2: false, tier3: false, partial: false })}
             >
               <span className="planned-sample" aria-hidden />
               Jaringan Rel 2045 (JUTPI 3)
@@ -447,14 +447,14 @@ function Filters({
               <div className="jutpi-options" role="group" aria-label="Jaringan Rel 2045"
                 ref={revealOptions}>
                 {planError && <small role="alert">Data gagal dimuat. Matikan dan nyalakan kembali layer.</small>}
-                <button role="switch" aria-checked={planned.tier1} className="planned-toggle"
-                  onClick={() => setPlanned({...planned, tier1: !planned.tier1})}>
-                  Tier 1 · Sambungan &amp; Infill
-                  <span className="switch" aria-hidden><i /></span>
-                </button>
-                {['Tier 2 · Jalur Baru / Tutup Gap','Tier 3 · Overlap / Jangka Panjang'].map(label => (
-                  <button key={label} role="switch" aria-checked={false} disabled className="planned-toggle">
-                    <span>{label}<small>Data belum tersedia</small></span>
+                {([
+                  ['tier1', 'Tier 1 · Sambungan & Infill'],
+                  ['tier2', 'Tier 2 · Jalur Baru / Tutup Gap'],
+                  ['tier3', 'Tier 3 · Overlap / Jangka Panjang'],
+                ] as const).map(([key, label]) => (
+                  <button key={key} role="switch" aria-checked={planned[key]} className="planned-toggle"
+                    onClick={() => setPlanned({...planned, [key]: !planned[key]})}>
+                    {label}
                     <span className="switch" aria-hidden><i /></span>
                   </button>
                 ))}

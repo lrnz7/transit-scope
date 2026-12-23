@@ -38,7 +38,7 @@ test('Pemuatan overlay tidak mengubah laporan di titik usulan atau pin awal', as
   }
   assert.deepEqual(reports(), before)
   assert.deepEqual([before[0].score, before[3].score, before[6].score], [98, 14, 0])
-  assert.equal(fetch.mock.calls.at(-1).arguments[0], '/data/jutpi3-tier1.geojson')
+  assert.equal(fetch.mock.calls.at(-1).arguments[0], '/data/jutpi3.geojson')
   assert(
     overlay.every(
       (f) => !network.stationById.has(f.properties.key) && !network.lineById.has(f.properties.key),
@@ -65,16 +65,31 @@ test('Validator menolak status, koordinat, sumber dan referensi rencana yang sal
 })
 
 test('Filter visual hanya menyembunyikan data parsial dan menolak garis BT', () => {
-  const features = read('/data/jutpi3-tier1.geojson').features
+  const features = read('/data/jutpi3.geojson').features
   const warning = features.find(f => f.properties.needsCheck)
   const partial = structuredClone(warning)
   Object.assign(partial.properties, {tier:null,defaultOff:true,needsCheck:false})
   const bt = structuredClone(features.find(f => f.geometry.type === 'LineString'))
   bt.properties.line = 'BT'
   for (const tier1 of [true,false]) for (const show of [true,false]) {
-    const filters = {tier1,partial:show}
+    const filters = {tier1,tier2:false,tier3:false,partial:show}
     assert.equal(visibleProposal(warning,filters),tier1)
     assert.equal(visibleProposal(partial,filters),show)
     assert.equal(visibleProposal(bt,filters),false)
   }
+})
+
+test('Filter tiap tier menjaga peringatan, ring rel aktif dan sambungan BK', () => {
+  const features = read('/data/jutpi3.geojson').features
+  const select = (tier1,tier2,tier3,partial) =>
+    features.filter(f => visibleProposal(f,{tier1,tier2,tier3,partial}))
+  const first = select(true,false,false,false)
+  assert.equal(first.filter(f => f.properties.line === 'BK' && f.geometry.type === 'LineString').length,7)
+  assert(first.every(f => f.geometry.type === 'Point' || !['J','LT'].includes(f.properties.line)))
+  const all = select(true,true,true,false)
+  assert.equal(all.filter(f => f.geometry.type === 'Point' && f.properties.needsCheck).length,19)
+  assert(all.every(f => !f.properties.defaultOff))
+  assert.equal(select(true,true,true,true).filter(f => f.geometry.type === 'Point' && f.properties.defaultOff).length,7)
+  assert.deepEqual(select(false,true,false,false).every(f => f.properties.tier === 2),true)
+  assert.equal(select(false,false,true,false).filter(f => f.geometry.type === 'Point').length,182)
 })

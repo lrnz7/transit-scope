@@ -18,7 +18,7 @@ function popup(items: Proposal[]) {
       'source_type: ' + p.source_type,
       'verified: ' + String(p.verified),
       p.source,
-      ...(p.source_type === 'indicative_pdf' ? ['Posisi atau trase masih indikatif.'] : []),
+      ...(p.defaultOff ? ['Cek / Parsial · ' + p.flags.join(', ')] : []),
       ...p.notes,
     ]
     for (const text of lines) {
@@ -33,6 +33,16 @@ function popup(items: Proposal[]) {
     }
   }
   return div
+}
+
+function depokOffset(map: L.Map, track: L.LatLng[], side: number) {
+  const [start,end] = track.map(point => map.project(point))
+  const delta = end.subtract(start)
+  const length = start.distanceTo(end)
+  if (!length) return track
+  const shift = L.point(-delta.y, delta.x).multiplyBy(side * Math.min(3, length / 6) / length)
+  const along = (fraction: number) => map.unproject(start.add(delta.multiplyBy(fraction)).add(shift))
+  return [track[0], along(0.18), along(0.82), track[1]]
 }
 
 export default function JutpiLayer({map,onError,filters}: {
@@ -68,6 +78,7 @@ export default function JutpiLayer({map,onError,filters}: {
       autoPanPaddingTopLeft: mobile ? [8,76] : [350,16],
       autoPanPaddingBottomRight: [52,bottom],
     }
+    const onZoom: (() => void)[] = []
     for (const item of features) {
       if (!visibleProposal(item,filters)) continue
       const {geometry,properties:p} = item
@@ -79,23 +90,46 @@ export default function JutpiLayer({map,onError,filters}: {
         continue
       }
       const track = geometry.coordinates.map(([x,y]) => L.latLng(y,x))
-      const dashArray = p.needsCheck ? '2 4' : dash[p.line] ?? '7 5'
-      L.polyline(track,{...style,interactive:false,weight:7,dashArray,
+      const dashArray = dash[p.line] ?? '7 5'
+      const optionsLine = {...style, dashArray, lineCap:'butt' as const, smoothFactor:0}
+      const casing = L.polyline(track,{...optionsLine,interactive:false,weight:5,
         color:pale.has(p.line) ? '#27374a' : '#fff'}).addTo(group)
-      L.polyline(track,{...style,color:p.hex,weight:4,dashArray})
+      const route = L.polyline(track,{...optionsLine,color:p.hex,weight:3,className:'jutpi-'+p.line})
         .bindPopup(() => popup([item]),options).addTo(group)
+      if (p.key === 'DC-02>DC-03' || p.key === 'DT-02>DT-03') {
+        onZoom.push(() => {
+          const shifted = depokOffset(map,track,p.line === 'DC' ? 1 : -1)
+          casing.setLatLngs(shifted)
+          route.setLatLngs(shifted)
+        })
+      }
     }
     for (const items of points.values()) {
       const {geometry,properties:p} = items[0]
       if (geometry.type !== 'Point') continue
       const [x,y] = geometry.coordinates
       const check = items.some(item => item.properties.needsCheck)
-      L.circleMarker([y,x],{...style,radius:check ? 9 : 7,weight:check ? 3 : 2,
-        color:check || pale.has(p.line) ? '#302b27' : p.hex,
-        dashArray:check ? '4 2' : undefined,fillOpacity:1,fillColor:check ? '#ffbd38' : '#fff'})
-        .bindPopup(() => popup(items),options).addTo(group)
+      const tram = items.some(item => item.properties.line === 'BT')
+      const ring = items.some(({properties:q}) =>
+        q.line === 'J' || (q.line === 'LT' && q.tier === 1) || q.source_type === 'existing_corridor')
+      const marker = L.circleMarker([y,x],{
+        ...style,weight:check || tram ? 2.5 : 2,
+        color:check || tram || pale.has(p.line) ? '#302b27' : p.hex,
+        dashArray:check ? '4 2' : undefined,
+        fillOpacity:ring && !check && !tram ? 0.03 : 1,
+        fillColor:check ? '#ffbd38' : tram ? '#FCE606' : pale.has(p.line) ? p.hex : '#fff',
+        className:check ? 'jutpi-check' : ring ? 'jutpi-ring' : 'jutpi-stop',
+      }).bindPopup(() => popup(items),options).addTo(group)
+      onZoom.push(() => {
+        const radius = map.getZoom() >= 13 ? 6 : map.getZoom() >= 11 ? 4 : 3
+        marker.setRadius(check || ring || tram ? radius + 3 : radius)
+      })
     }
+    const update = () => onZoom.forEach(fn => fn())
+    update()
+    map.on('zoomend',update)
     return () => {
+      map.off('zoomend',update)
       group.clearLayers()
       group.remove()
       renderer.remove()

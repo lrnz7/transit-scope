@@ -4,19 +4,26 @@ Unggahan JUTPI3_Jangkau.html mencantumkan pembaruan hingga 23 Desember 2026. Nam
 
 Dari 29 lin dan 566 baris, tidak ada bidang koordinat WGS84, piksel, atau geometri. Jalur hanya memuat ID berurutan atau null. Sumber posisi terpisah dari katalog.
 
-## GeoJSON visual Tier 1
+## GeoJSON visual tiga tier
 
-Jalankan `node scripts/jutpi3-tier1.mjs` untuk membangun ulang `public/data/jutpi3-tier1.geojson` dan [daftar 29 titik tanpa koordinat](missing_coords.md). Validator membandingkan hasil dengan sumber dan menolak peringatan wilayah. Dataset untuk analisis akses tetap terpisah.
+Jalankan `node scripts/jutpi3-network.mjs` untuk membangun `public/data/jutpi3.geojson` dan `node scripts/validate-geojson.mjs` untuk memeriksa hasilnya. Semua posisi memakai WGS84 dalam urutan bujur dan lintang. Seluruh fitur memakai `verified: false`. Peta ini menggambarkan keterhubungan, bukan trase konstruksi.
 
-| Sumber | Titik | Segmen |
-|---|---:|---:|
-| existing_corridor | 21 | 10 |
-| indicative_pdf | 12 | 7 |
-| osm_verified | 0 | 0 |
+| Tier | Titik eksisting | Titik indikatif | Segmen eksisting | Segmen indikatif |
+|---|---:|---:|---:|---:|
+| 1 | 21 | 41 | 30 | 40 |
+| 2 | 19 | 118 | 0 | 132 |
+| 3 termasuk L44–L47 | 29 | 157 | 0 | 177 |
+| S tanpa tier | 3 | 0 | 4 | 0 |
+| Total | 72 | 316 | 34 | 349 |
 
-Semua fitur memakai `verified: false`. Overpass dan API OSM mengembalikan HTTP 403 saat pengumpulan. Kode sumber pada tiap fitur merujuk ke berkas dan ID repo. Titik simpul aktif menunjukkan lokasi kompleks transit, bukan posisi peron baru. Untuk S14 digunakan titik Dukuh Atas pada plan-s. M27 dan S30 berbagi simpul B-01. M28 tetap tampil dengan peringatan label. Kategori indicative_pdf menandai koordinat indikatif JUTPI Phase-3 / FDTJ 2025 yang sudah ada dalam planned-stations dan planned-lines.
+`coordinates.json` memetakan ID internal ke ID stasiun repo, ID plan-*, ID lain dengan posisi yang sama, pasangan koordinat perkiraan atau referensi lintasan dan indeks vertex berbasis nol. Posisi stasiun aktif dan geometri yang disalin dari rel aktif memakai `existing_corridor`. Estimasi infill pada vertex rel, titik dari rencana lama, perkiraan wilayah dan segmen usulan memakai `indicative_pdf`. Garis antarposisi indikatif hanya menyatakan urutan. Kode PDF dan nama digunakan untuk tampilan. Simpul dengan posisi identik berbagi popup dan tetap memiliki entri masing-masing.
 
-Segmen memerlukan vertex asal dan tujuan berurutan sesuai katalog pada koridor yang tersedia. J-04 ke J-03 belum memiliki geometri langsung. LT-16 tidak menggunakan koordinat Gunung Putri pada plan-cb. LT-15 ke LT-17 tidak dilompati lewat garis baru. M24 dan M25 tidak menggunakan stasiun KRL bernama sama. Tidak ada titik defaultOff yang tersedia pada rilis ini. Tombol Cek / Parsial tidak mengubah 33 titik Tier 1.
+- BK-14 Bekasi Barat merupakan ujung rel di aplikasi. Katalog menandai BK-15 Jati Mulya aktif. Parser mengizinkan satu segmen tambahan BK-14 ke BK-15 pada Tier 1 berdasarkan plan-bk agar perpanjangan hingga Cibatu terhubung. BK-15 hanya menjadi ujung segmen.
+- LT-16 memakai perkiraan posisi pada lintasan Nambo, terpisah dari CB-15. LT-14 ke LT-15 masuk Tier 2. Seluruh J dan bagian LT di atas rel Nambo menggunakan ring. Segmen Rajawali ke Ancol di katalog bersifat indikatif dan tidak digambar sebagai rel baru.
+- S-30 ke S-31 masuk Tier 2. S-08 sampai S-10 dan keempat sisi aktif terkait tidak memiliki tier. L-44 sampai L-47 beserta sisi terkait memerlukan Tier 3 dan Cek / Parsial. BT hanya berisi titik. Offset DT dan DC hanya mengubah tampilan.
+- LL-07 dan ujung LL-06 ke LL-07 memicu dua peringatan untuk satu lokasi. Koordinat stasiun Rangkasbitung dari repo berada di barat batas lunak 106,4 BT. Validator memastikan posisi keduanya tetap identik dengan stasiun tersebut.
+
+[Daftar awal titik Tier 1 yang perlu verifikasi](missing_coords.md) mencatat kekosongan sebelum estimasi ditambahkan.
 
 ## Pembagian berdasarkan ID
 

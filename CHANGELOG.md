@@ -2,7 +2,7 @@
 
 ## Belum dirilis
 
-* Lapisan JUTPI 3 kini menampilkan 33 titik dan 17 segmen Tier 1. Popup memuat ID, sumber, status verifikasi dan peringatan. Menu Lapisan peta dan panel analisis menandai saat layer aktif.
+* Lapisan JUTPI 3 kini mencakup tiga tier dengan 388 titik dan 383 segmen termasuk data parsial. BK terhubung dari Bekasi Barat ke Cibatu. J dan LT Nambo memakai ring di atas jalur aktif. Popup memuat ID, sumber, status verifikasi dan peringatan. Menu Lapisan peta dan panel analisis menandai saat layer aktif.
 
 * Parser JUTPI 3 membedakan titik tersembunyi dan titik yang perlu diperiksa, mewajibkan jenis sumber koordinat dan memperingatkan posisi di luar Jabodetabek.
 
