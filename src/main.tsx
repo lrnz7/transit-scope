@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Analytics } from '@vercel/analytics/react'
 import {
   ArrowsLeftRight,
   BookmarkSimple,
@@ -391,7 +392,7 @@ function Filters({
               <p className="bus-note">GTFS belum diimpor untuk kategori yang dinonaktifkan.</p>
             )}
             <div className="road-heading">
-              <h3>Jalan &amp; Tol</h3>
+              <h3>Jalan & Tol</h3>
               <button onClick={roadsOnly} aria-label="Hanya ini, Jalan dan Tol">
                 Hanya ini
               </button>
@@ -1018,4 +1019,9 @@ function Startup() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(<Startup />)
+createRoot(document.getElementById('root')!).render(
+  <>
+    <Startup />
+    <Analytics />
+  </>,
+)
