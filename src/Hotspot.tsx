@@ -19,6 +19,11 @@ export function Hotspot({ map, network, enabled }: Props) {
     let painted: L.Bounds | undefined
     let zoom = -1
 
+    function updateOpacity() {
+      const progress = Math.min(1, Math.max(0, (map.getZoom() - 12) / 3))
+      pane.style.opacity = String(0.42 - 0.18 * progress)
+    }
+
     function draw() {
       const viewport = map.getPixelBounds()
       if (painted && zoom === map.getZoom() && painted.contains(viewport)) {
@@ -65,8 +70,10 @@ export function Hotspot({ map, network, enabled }: Props) {
       tip.setLatLng(latlng).setContent(label).addTo(map)
     }
 
+    updateOpacity()
     draw()
     const events = {
+      zoom: updateOpacity,
       moveend: draw, resize: draw, movestart: hide, mousemove: hover, mouseout: hide, click: hide,
       tooltipopen: (e: L.TooltipEvent) => {
         if (e.tooltip !== tip) hide()

@@ -8,9 +8,9 @@ export function weights(percent: number) {
 }
 
 export const presets = [
-  { name: 'Pro-Transit', ...weights(70) },
+  { name: 'Naik transportasi umum', ...weights(70) },
   { name: 'Seimbang', ...weights(50) },
-  { name: 'Fokus Akses Tol', ...weights(30) },
+  { name: 'Prioritas akses tol', ...weights(30) },
 ]
 
 export function tollScore(meters: number) {

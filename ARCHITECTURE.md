@@ -27,7 +27,7 @@ Skor 85–100 berarti Sangat baik, 70–84 Baik, 45–69 Cukup dan sisanya Terba
 
 Hotspot Akses awalnya mati. `Hotspot.tsx` menggambar gradasi radial di sekitar stasiun yang jangkauannya memotong layar. Canvas memakai seperempat resolusi tiap sumbu dan cadangan 96 px untuk pergeseran kecil. `src/lib/hotspot.ts` melewati skor nol dan membatasi radius pada jarak terakhir dengan `distanceScore` positif.
 
-Warna menunjukkan perkiraan akses dari skor di stasiun. Saat pengguna mengarahkan kursor, `analyze` menghitung skor di titik itu untuk semua moda di `network.modes`. Hanya laporan pin yang mengikuti filter pengguna. Intensitas warna berasal dari gradasi yang dapat bertumpuk, sehingga warna saja tidak memberikan skor numerik. Canvas meneruskan klik ke peta. React mengubah atribut `data-hotspot` agar kelas bawaan Leaflet tetap utuh. Filter hanya berlaku pada `.osm-tiles` dan efek `multiply` hanya pada canvas hotspot.
+Warna menunjukkan perkiraan akses dari skor di stasiun. Saat pengguna mengarahkan kursor, `analyze` menghitung skor di titik itu untuk semua moda di `network.modes`. Hanya laporan pin yang mengikuti filter pengguna. Intensitas warna berasal dari gradasi yang dapat bertumpuk, sehingga warna saja tidak memberikan skor numerik. Canvas meneruskan klik ke peta. React mengubah atribut `data-hotspot` agar kelas bawaan Leaflet tetap utuh. Filter hanya berlaku pada `.osm-tiles`. Pane hotspot memakai `mix-blend-mode: multiply` agar warna menyatu dengan peta dasar. Opasitas seluruh pane dibatasi setelah gradasi bertumpuk. Nilainya 0,42 hingga zoom 12, turun linear hingga 0,24 pada zoom 15 dan tetap di sana.
 
 Skor di stasiun disimpan sementara berdasarkan ID. `moveend` dan `resize` memicu pemeriksaan batas. Bila zoom tetap dan layar masih di dalam area yang sudah dilukis, Leaflet cukup memindahkan canvas. Jika tidak, komponen menghitung ulang skala meter per piksel dan menggambar ulang. Menonaktifkan hotspot melepas canvas, tooltip dan pendengar peristiwa.
 
@@ -69,9 +69,9 @@ Dua pin mempertahankan tampilan berdampingan. Untuk 3–5 pin, `src/Ranking.tsx`
 
 `nearestGate` mencari minimum jarak Euclidean pada bidang lokal. Selisih bujur dikalikan kosinus lintang rata-rata. Panjang vektor sudut dalam radian dikalikan radius bumi 6.371.008,8 m. Panel membulatkan jarak ke meter. `tollScore` memakai jarak sebelum pembulatan dan menghitung `round(100 × max(0, 1 − jarak / 5000))`. Proksi ini mengabaikan jaringan jalan, arah akses dan kemacetan.
 
-`weights` membulatkan dan membatasi persentase Transit pada 0–100. Persentase Tol adalah sisanya. Pro-Transit memakai 70/30, Seimbang 50/50 (awal) dan Fokus Akses Tol 30/70. Semua pin memakai bobot yang sama. `saw` menghitung rata-rata berbobot, mengalikannya dengan faktor arteri lalu membulatkan satu kali. Kedua indeks harus tersedia, termasuk saat salah satu bobot nol.
+`weights` membulatkan dan membatasi persentase Transit pada 0–100. Persentase Tol adalah sisanya. Naik transportasi umum memakai 70/30, Seimbang 50/50 (awal) dan Prioritas akses tol 30/70. Semua pin memakai bobot yang sama. `saw` menghitung rata-rata berbobot, mengalikannya dengan faktor arteri lalu membulatkan satu kali. Kedua indeks harus tersedia, termasuk saat salah satu bobot nol.
 
-`classify` memakai skor asli agar perubahan prioritas tidak mengubah kategori wilayah. Jika kedua skor di bawah 40, hasilnya Terisolasi. Jika tidak, keunggulan minimal 20 poin untuk rel berarti Transit-Oriented dan untuk tol berarti Bergantung Mobil. Hasil lainnya Akses Seimbang. Drawer SAW menampilkan klasifikasi dan skor asli. Ambang klasifikasi dan jarak 5 km merupakan asumsi analisis.
+`classify` memakai skor asli agar perubahan prioritas tidak mengubah kategori wilayah. Jika kedua skor di bawah 40, hasilnya Terisolasi. Jika tidak, keunggulan minimal 20 poin untuk rel berarti Transit-Oriented dan untuk tol berarti Bergantung Mobil. Hasil lainnya Akses Seimbang. Rincian hitungan menampilkan klasifikasi dan skor asli. Ambang klasifikasi dan jarak 5 km merupakan asumsi analisis.
 
 ## Antarmuka dan lokasi
 
@@ -80,7 +80,7 @@ Dua pin mempertahankan tampilan berdampingan. Untuk 3–5 pin, `src/Ranking.tsx`
 - `src/main.tsx` mengelola pencarian, inspector dan laporan tunggal. `src/Comparison.tsx` menampilkan pasangan laporan. `src/styles.css` dan `src/analysis.css` mengatur panel desktop dan lembar seluler di bawah 760 piksel.
 - `src/SheetHandle.tsx` menangkap pointer dan menggeser lembar lewat transform. React menyimpan posisi akhir closed, half atau full. Media query prefers-reduced-motion mematikan transisi.
 - `src/LocateButton.tsx` meminta lokasi hanya setelah tombol ditekan. Browser membutuhkan izin dan konteks aman. Hasil yang valid memindahkan pin aktif. Kegagalan tidak mengganti koordinat.
-- Klik peta mempertahankan zoom. Pemilihan hasil pencarian menggunakan flyTo dan pemusatan semua pin menggunakan flyToBounds. Titik awal Jakarta adalah contoh.
+- Klik peta mempertahankan zoom. Pemilihan hasil pencarian menggunakan flyTo dan pemusatan semua pin menggunakan flyToBounds. Peta berpusat di Monas (−6,1754, 106,8272) pada zoom 11 tanpa pin. Di Bandingkan, Hapus semua muncul mulai dua pin. Aksi ini menghapus pin dan label, mengembalikan tampilan Monas dan mempertahankan mode serta indeks aktif.
 
 ## Layanan peta
 

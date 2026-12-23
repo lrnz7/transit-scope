@@ -1,4 +1,4 @@
-import { ArrowCounterClockwise, CheckCircle, MapPin, PersonSimpleWalk } from '@phosphor-icons/react'
+import { CheckCircle, MapPin, PersonSimpleWalk } from '@phosphor-icons/react'
 import { compare, type Report, type Reports, type Slot } from './lib/scoring'
 import { metersText } from './MapView'
 
@@ -8,10 +8,9 @@ interface Props {
   active: Slot
   choose: (slot: Slot) => void
   swap: () => void
-  reset: () => void
 }
 
-export function Comparison({ labels, reports, active, choose, swap, reset }: Props) {
+export function Comparison({ labels, reports, active, choose, swap }: Props) {
   const result = compare(reports)
   const slots = ['A', 'B'] as const
   const rows = [
@@ -110,10 +109,6 @@ export function Comparison({ labels, reports, active, choose, swap, reset }: Pro
         <div className="compare-actions">
           <button disabled={!result} onClick={swap}>
             Tukar A ↔ B
-          </button>
-          <button disabled={!reports.A && !reports.B} onClick={reset}>
-            <ArrowCounterClockwise aria-hidden />
-            Reset pin
           </button>
         </div>
       </div>

@@ -14,6 +14,8 @@ def check(browser, url):
     page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(url) else route.fulfill(
         content_type="image/svg+xml", headers={"access-control-allow-origin": "*"},
         body='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#dce6da"/></svg>'))
+    page.route("https://va.vercel-scripts.com/**", lambda route: route.fulfill(
+        content_type="application/javascript", body=""))
     page.goto(url)
     switch = page.get_by_role("switch", name="Hotspot Akses", exact=True)
     osm = page.get_by_role("button", name="OSM (Standar)")
@@ -29,7 +31,15 @@ def check(browser, url):
         }""", timeout=5000)
         return tile.evaluate("el => getComputedStyle(el).filter")
 
+    assert not page.locator(".pin").count()
+    page.evaluate("""() => {
+      L.TileLayer.addInitHook(function () {
+        this.once("add", () => { window.view = this._map })
+      })
+    }""")
     osm.click()
+    page.wait_for_function("!!window.view")
+    assert page.evaluate("view.getZoom() === 11 && view.getCenter().distanceTo([-6.1754,106.8272]) < 1")
     assert switch.get_attribute("aria-checked") == "false" and not workers
     assert filtered() == "none"
     duration = switch.evaluate("""button => new Promise(resolve => {
@@ -48,7 +58,12 @@ def check(browser, url):
     assert 0 < duration < 200
     canvas.wait_for()
     assert filtered() == "grayscale(0.8) brightness(1.05)"
-    assert canvas.evaluate("el => getComputedStyle(el).mixBlendMode") == "multiply"
+    pane = page.locator(".leaflet-hotspot-pane")
+    assert pane.evaluate("el => getComputedStyle(el).mixBlendMode") == "multiply"
+    for zoom, expected in [(11, .42), (12, .42), (13.5, .33), (15, .24), (16, .24)]:
+        page.evaluate("z => { view.setView([-6.2066,106.8187], z, {animate:false}) }", zoom)
+        assert float(pane.evaluate("el => getComputedStyle(el).opacity")) == expected
+        print(f"PASS zoom={zoom}, opacity={expected}", flush=True)
     assert canvas.evaluate("el => getComputedStyle(el).filter") == "none"
     for _ in range(3):
         carto.click()
@@ -66,16 +81,10 @@ def check(browser, url):
     assert "Stasiun terdekat" in tip.inner_text()
     print(tip.inner_text(), flush=True)
     pin = page.locator('.pin[data-slot="A"]')
-    before = pin.bounding_box()
+    assert not pin.count()
     page.mouse.click(538, 318)
-    page.wait_for_function("x => Math.abs(document.querySelector('.pin').getBoundingClientRect().x-x)>5", arg=before["x"])
-
-    # The actual GTFS line is on a canvas. Center one of its vertices for a real pointer hover.
-    page.evaluate("""() => {
-      L.Polyline.addInitHook(function () {
-        this.once("add", () => { window.view = this._map })
-      })
-    }""")
+    pin.wait_for(state="attached")
+    page.wait_for_timeout(300)
     bus = page.get_by_role("switch", name="Transjabodetabek (B/D/S/T/P)")
     bus.click()
     bus.press("Escape")

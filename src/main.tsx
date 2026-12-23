@@ -18,7 +18,7 @@ import {
   X,
 } from '@phosphor-icons/react'
 import type { Position } from 'geojson'
-import { initialPoint, MapView, metersText } from './MapView'
+import { MapView, metersText, type MapNavigation } from './MapView'
 import { basemaps, defaultBase, type Base } from './lib/basemap'
 import { searchAddress, type Address } from './lib/geocoding'
 import { loadNetwork, type Network, type Station } from './lib/network'
@@ -687,8 +687,8 @@ function Method({ save }: { save?: () => void }) {
 
 function App({ network }: { network: Network }) {
   const [base, setBase] = useState<Base>(defaultBase)
-  const [navigation, navigate] = useState<{ point: Position; fly: boolean } | null>(null)
-  const [pins, setPins] = useState<(Position | null)[]>([initialPoint, null])
+  const [navigation, navigate] = useState<MapNavigation>(null)
+  const [pins, setPins] = useState<(Position | null)[]>([null, null])
   const [labels, setLabels] = useState<string[]>([])
   const [comparing, setComparing] = useState(false)
   const [active, setActive] = useState(0)
@@ -768,6 +768,14 @@ function App({ network }: { network: Network }) {
     const point = pins[index]
     if (point) navigate({ point, fly: true })
     expand(pins.length > 2 && !!point)
+  }
+  function clearPins() {
+    setPins([null, null])
+    setLabels([])
+    setActive(0)
+    setFocus(false)
+    navigate('reset')
+    expand(false)
   }
   function removePin(index: number) {
     if (comparing && pins.length > 2) {
@@ -902,6 +910,12 @@ function App({ network }: { network: Network }) {
                 ))}
               </div>
             )}
+            {!selected && comparing && rows.length >= 2 && (
+              <div className="pin-header">
+                <b>{rows.length} lokasi</b>
+                <button onClick={clearPins}>Hapus semua</button>
+              </div>
+            )}
             {!selected && adding && (
               <div className="pin-tools pending">
                 <span>Pilih lokasi {slots[active]} di peta.</span>
@@ -918,7 +932,7 @@ function App({ network }: { network: Network }) {
                 showGates={tab !== 'Transit'}
               />
             )}
-            {!selected && comparing && !adding && (
+            {!selected && comparing && rows.length > 0 && !adding && (
               <div className="pin-tools">
                 <label>
                   {slots[active]}
@@ -943,6 +957,8 @@ function App({ network }: { network: Network }) {
             )}
             {selected ? (
               <Inspector station={selected} network={network} inspect={inspect} close={close} />
+            ) : !rows.length ? (
+              <p className="empty">Klik di mana saja di peta untuk cek skor akses lokasi.</p>
             ) : tab !== 'Transit' ? (
               <AccessIndex
                 percent={percent}
@@ -972,35 +988,29 @@ function App({ network }: { network: Network }) {
                   setPins([pins[1], pins[0]])
                   setLabels([labels[1] ?? '', labels[0] ?? ''])
                 }}
-                reset={() => {
-                  setPins([null, null])
-                  setLabels([])
-                  setActive(0)
-                  expand(false)
-                }}
               />
-            ) : !report ? (
-              <p className="empty">Pilih titik di peta untuk melihat skor dan stasiun terdekat.</p>
             ) : (
-              <>
-                <div className="row pin-info">
-                  <MapPin size={21} weight="fill" aria-hidden />
-                  <b>Pin A</b>
-                  <span>
-                    {report.point[1].toFixed(5)}, {report.point[0].toFixed(5)}
-                  </span>
-                  <button
-                    aria-label="Hapus Pin A"
-                    onClick={() => {
-                      removePin(0)
-                      expand(false)
-                    }}
-                  >
-                    <X />
-                  </button>
-                </div>
-                <Score modes={modes} report={report} inspect={inspect} network={network} />
-              </>
+              report && (
+                <>
+                  <div className="row pin-info">
+                    <MapPin size={21} weight="fill" aria-hidden />
+                    <b>Pin A</b>
+                    <span>
+                      {report.point[1].toFixed(5)}, {report.point[0].toFixed(5)}
+                    </span>
+                    <button
+                      aria-label="Hapus Pin A"
+                      onClick={() => {
+                        removePin(0)
+                        expand(false)
+                      }}
+                    >
+                      <X />
+                    </button>
+                  </div>
+                  <Score modes={modes} report={report} inspect={inspect} network={network} />
+                </>
+              )
             )}
             {!selected && rows.length > 0 && (
               <Calculation rows={rows} percent={percent} loading={loading} />

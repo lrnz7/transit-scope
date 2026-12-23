@@ -24,7 +24,10 @@ const plannedColors: Record<string, string> = {
   LRT: '#789647',
 }
 
-export const initialPoint = [106.8187, -6.2066]
+const monas: L.LatLngTuple = [-6.1754, 106.8272]
+function resetView(map: L.Map) {
+  map.setView(monas, 11, { animate: false })
+}
 const ll = ([x, y]: Position) => L.latLng(y, x)
 export const metersText = (n: number) => n.toLocaleString('id-ID') + ' m'
 const pinColors = ['#2568ed', '#ed6710', '#087461', '#8046a0', '#805525']
@@ -34,7 +37,7 @@ const homeZoom = () => (mobile() ? 14 : window.innerHeight < 700 ? 14 : 14.5)
 const motion = () => !matchMedia('(prefers-reduced-motion: reduce)').matches
 const flight = () => ({ animate: motion(), duration: 0.7, easeLinearity: 0.25 })
 
-function focusPoint(map: L.Map, point: Position, zoom = homeZoom(), fly = true) {
+function focusPoint(map: L.Map, point: Position, zoom = homeZoom()) {
   const offset = mobile()
     ? [0, -Math.min(84, innerHeight * 0.095)]
     : [Math.min(160, innerWidth * 0.14), 0]
@@ -42,8 +45,7 @@ function focusPoint(map: L.Map, point: Position, zoom = homeZoom(), fly = true) 
     map.project(ll(point), zoom).subtract(L.point(offset[0], offset[1])),
     zoom,
   )
-  if (fly) map.flyTo(target, zoom, flight())
-  else map.setView(target, zoom, { animate: false })
+  map.flyTo(target, zoom, flight())
 }
 
 // The React markers share a pane. Transform it once per zoom frame, then lay out labels at rest.
@@ -72,7 +74,8 @@ function trackMarkers(map: L.Map) {
 
 function focusPins(map: L.Map, reports: (Report | null)[]) {
   const pins = reports.flatMap((r) => (r ? [r.point] : []))
-  if (pins.length < 2) return focusPoint(map, pins[0] ?? initialPoint)
+  if (!pins.length) return resetView(map)
+  if (pins.length === 1) return focusPoint(map, pins[0])
   const points = pins.map(ll)
   const short = innerHeight <= 565
   map.flyToBounds(L.latLngBounds(points), {
@@ -83,6 +86,8 @@ function focusPins(map: L.Map, reports: (Report | null)[]) {
   })
 }
 
+export type MapNavigation = { point: Position; fly: boolean } | 'reset' | null
+
 interface Props extends RoadLayers {
   nearest: NearestGates
   hotspot: boolean
@@ -90,7 +95,7 @@ interface Props extends RoadLayers {
   planned: boolean
   network: Network
   base: Base
-  navigation: { point: Position; fly: boolean } | null
+  navigation: MapNavigation
   comparing: boolean
   reports: (Report | null)[]
   active: number
@@ -128,7 +133,7 @@ export function MapView(props: Props) {
       maxBounds: mapBounds,
       maxBoundsViscosity: 1,
     })
-    focusPoint(view, initialPoint, homeZoom(), false)
+    resetView(view)
     trackMarkers(view)
     let pending = 0
     const updateMarkers = () => refresh((n) => n + 1)
@@ -226,7 +231,8 @@ export function MapView(props: Props) {
   useEffect(() => {
     if (!map || selected) return
     if (navigation && lastNavigation.current !== navigation) {
-      if (navigation.fly) focusPoint(map, navigation.point, 15)
+      if (navigation === 'reset') resetView(map)
+      else if (navigation.fly) focusPoint(map, navigation.point, 15)
       else map.panTo(ll(navigation.point), { animate: motion(), duration: 0.45 })
     } else if (initialized.current && reports.some(Boolean)) focusPins(map, reports)
     initialized.current = true
@@ -323,7 +329,7 @@ export function MapView(props: Props) {
   const overview = () => {
     if (!map) return
     const points = network.stations.filter((s) => s.properties.modes.some((m) => modes.includes(m)))
-    if (!points.length) return focusPoint(map, initialPoint)
+    if (!points.length) return resetView(map)
     map.flyToBounds(L.latLngBounds(points.map((s) => ll(s.geometry.coordinates))), {
       paddingTopLeft: mobile() ? [24, 100] : [innerWidth >= 990 ? 398 : 362, 55],
       paddingBottomRight: mobile() ? [24, 210] : [innerWidth >= 970 ? 275 : 96, 55],

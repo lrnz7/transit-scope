@@ -15,6 +15,10 @@ import {
 
 test('preset SAW dan hasil untuk transit 80, tol 20', () => {
   assert.deepEqual(
+    presets.map((p) => p.name),
+    ['Naik transportasi umum', 'Seimbang', 'Prioritas akses tol'],
+  )
+  assert.deepEqual(
     presets.map((p) => [p.transit, p.toll]),
     [
       [70, 30],

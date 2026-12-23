@@ -29,18 +29,29 @@ with sync_playwright() as playwright, TemporaryDirectory() as folder:
             expand()
         def check_size():
             assert page.locator('.sheet-body').evaluate('(e) => e.scrollWidth <= e.clientWidth'), width
-        expand()
+        def check_empty():
+            page.get_by_text('Klik di mana saja di peta untuk cek skor akses lokasi.').wait_for()
+            assert not page.locator('.pin, .calculation, .ranking, .index-score').count()
+            assert not page.get_by_role('button', name='Hapus semua').count()
+        check_empty()
+        place(0)
         click('Gabungan')
         page.wait_for_selector('.arterial')
         assert not page.locator('.calculation').evaluate('e => e.open')
         click('Tol')
         assert page.locator('.gate-list a').count() == 3
-        assert 'origin=-6.2066,106.8187&destination=' in page.locator('.gate-list a').first.get_attribute('href')
+        assert 'origin=-6.1754,106.8272&destination=' in page.locator('.gate-list a').first.get_attribute('href')
         click('Bandingkan')
         place(1)
         click('Transit')
         assert page.locator('.slot-pair strong').count() == 2
         click('Tukar A ↔ B')
+        click('Hapus semua')
+        check_empty()
+        assert page.get_by_role('button', name='Bandingkan').get_attribute('aria-pressed') == 'true'
+        place(0)
+        assert not page.get_by_role('button', name='Hapus semua').count()
+        place(1)
         click('Gabungan')
         page.get_by_label('Label Pin B').fill('Kos B')
         assert page.locator('.index-score').count() == 2
@@ -60,9 +71,10 @@ with sync_playwright() as playwright, TemporaryDirectory() as folder:
         page.wait_for_selector('.indicators')
         assert page.locator('.gate-list a').count() == 3
         check_size()
-        page.get_by_role('button', name='Sesuaikan bobot').click()
+        page.get_by_role('button', name='Atur perbandingan').click()
+        page.get_by_text('Geser untuk atur porsi transportasi umum vs akses tol.').wait_for()
         page.get_by_label('Bobot Transit').press('ArrowRight')
-        page.locator('.calculation summary').click()
+        page.get_by_text('Rincian hitungan').click()
         assert 'Transit 51%' in page.locator('.calculation').inner_text()
         assert page.locator('.calculation section').count() == 5
         with page.expect_download() as info:
@@ -71,8 +83,18 @@ with sync_playwright() as playwright, TemporaryDirectory() as folder:
         info.value.save_as(target)
         data = target.read_text(encoding='utf-8-sig')
         assert 'Kos B' in data and len(data.splitlines()) == 7
-        for slot in 'EDC':
-            click('Hapus Pin ' + slot)
+        assert 'Skor dasar:' in page.locator('.calculation').inner_text()
+        assert 'Jarak ke jalan utama:' in page.locator('.calculation').inner_text()
+        assert 'Skor akhir:' in page.locator('.calculation').inner_text()
+        check_size()
+        click('Hapus semua')
+        check_empty()
+        assert page.get_by_role('button', name='Bandingkan').get_attribute('aria-pressed') == 'true'
+        place(0)
+        place(1)
+        click('+ Tambah pin')
+        place(2)
+        click('Hapus Pin C')
         assert page.locator('.index-score').count() == 2
         click('Single')
         assert page.locator('.index-score').count() == 1

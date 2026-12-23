@@ -9,12 +9,20 @@ import {
 } from './lib/saw'
 import { metersText } from './MapView'
 
+function pinLabel(index: number, label: string) {
+  return label === 'Pin ' + slots[index] ? label : slots[index] + ' · ' + label
+}
+
 export function ArterialChip({ meters }: { meters: number | null }) {
-  if (meters === null) return <span className="arterial">Arteri belum tersedia</span>
+  if (meters === null) return <span className="arterial">Data jalan belum tersedia</span>
   const band = meters <= 300 ? 'near' : meters <= 1000 ? 'middle' : 'far'
   return (
     <span className="arterial" data-band={band}>
-      {band === 'near' ? '≤ 0,3 km' : band === 'middle' ? '0,3–1 km' : '> 1 km · Dalam'}
+      {band === 'near'
+        ? 'Dekat jalan utama'
+        : band === 'middle'
+          ? 'Agak jauh dari jalan utama'
+          : 'Jauh dari jalan utama'}
     </span>
   )
 }
@@ -81,9 +89,7 @@ export function Ranking({
               <tr data-active={index === active} onClick={toggle}>
                 <td>{rank + 1}</td>
                 <td>
-                  <button aria-expanded={open}>
-                    {label === 'Pin ' + slots[index] ? label : slots[index] + ' · ' + label}
-                  </button>
+                  <button aria-expanded={open}>{pinLabel(index, label)}</button>
                 </td>
                 <td>{score ?? '–'}</td>
                 <td>
@@ -144,26 +150,31 @@ export function Calculation({
   }
   return (
     <details className="calculation">
-      <summary>Lihat Perhitungan SAW</summary>
+      <summary>Rincian hitungan</summary>
       <p>
         Bobot Transit {w.transit}% · Tol {w.toll}%
       </p>
       {rows.map(({ index, label, transit, toll, arterialMeters, result }) => (
         <section key={index}>
-          <b>
-            {slots[index]} · {label}
-          </b>
+          <b>{pinLabel(index, label)}</b>
           <div>
             Transit {transit ?? '–'} · Tol {toll ?? '–'}
           </div>
-          <div>SAW awal {result?.rawSawScore.toLocaleString('id-ID') ?? '–'}</div>
+          <div>Skor dasar: {result?.rawSawScore.toLocaleString('id-ID') ?? '–'}</div>
           <div>
-            Arteri{' '}
-            {arterialMeters == null ? 'tidak tersedia' : metersText(Math.round(arterialMeters))}
-            {' · Potongan '}
-            {result?.correction.toLocaleString('id-ID') ?? '–'}%
+            Jarak ke jalan utama:{' '}
+            {arterialMeters == null
+              ? 'tidak tersedia (tidak dipotong)'
+              : (arterialMeters / 1000).toLocaleString('id-ID') + ' km'}
+            {arterialMeters !== null &&
+              result &&
+              (arterialMeters <= 250
+                ? ' (tidak dipotong)'
+                : ' (−' +
+                  result.correction.toLocaleString('id-ID') +
+                  '% karena lokasi agak masuk ke dalam)')}
           </div>
-          <strong>Skor akhir {result?.score ?? '–'}</strong>
+          <strong>Skor akhir: {result?.score ?? '–'}</strong>
           {result && <span> · {result.label}</span>}
         </section>
       ))}

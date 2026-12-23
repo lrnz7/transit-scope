@@ -26,17 +26,17 @@ type Props = {
 function PriorityHelp() {
   return (
     <div className="priority">
-      <h3>Prioritas perhitungan</h3>
-      <button popoverTarget="priority-help" aria-label="Tentang prioritas perhitungan">
+      <h3>Fokus penilaian</h3>
+      <button popoverTarget="priority-help" aria-label="Tentang fokus penilaian">
         <span aria-hidden>?</span>
       </button>
       <span className="weight-order">Transit / Tol</span>
       <div id="priority-help" popover="auto">
-        <b>Metode SAW</b>
-        <p>Jarak ke arteri mengoreksi jumlah skor Transit dan Tol berbobot.</p>
+        <b>Cara menghitung skor</b>
+        <p>Jarak ke jalan utama bisa mengurangi skor gabungan.</p>
         <p>
-          <b>Pro-Transit</b> memberi bobot 70% pada rel. <b>Seimbang</b> memberi masing-masing 50%.{' '}
-          <b>Fokus Akses Tol</b> memberi bobot 70% pada tol.
+          <b>Naik transportasi umum</b> memberi bobot 70% pada rel. <b>Seimbang</b> memberi
+          masing-masing 50%. <b>Prioritas akses tol</b> memberi bobot 70% pada tol.
         </p>
         <button popoverTarget="priority-help" popoverTargetAction="hide">
           Tutup
@@ -76,7 +76,7 @@ export function AccessIndex({
         </p>
       )}
       {combined && loadingRoads && <p role="status">Memuat jalan arteri…</p>}
-      {combined && !transitEnabled && <p>Aktifkan moda rel untuk menghitung SAW.</p>}
+      {combined && !transitEnabled && <p>Aktifkan moda rel untuk melihat skor gabungan.</p>}
       {rows.length <= 2 && (
         <div className="index-pins" aria-live="polite">
           {Array.from({ length: comparing ? 2 : 1 }, (_, index) => {
@@ -146,8 +146,9 @@ export function AccessIndex({
             </button>
           ))}
           <button aria-expanded={manual} onClick={() => setManual(!manual)}>
-            Sesuaikan bobot <span>{manual ? '−' : '+'}</span>
+            Atur perbandingan <span>{manual ? '−' : '+'}</span>
           </button>
+          {manual && <p>Geser untuk atur porsi transportasi umum vs akses tol.</p>}
           {(manual || !presets.some((p) => p.transit === percent)) && (
             <p>
               Transit {w.transit}% · Tol {w.toll}%

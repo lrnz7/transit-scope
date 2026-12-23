@@ -2,10 +2,13 @@
 
 ## [6.0.0]
 
+* Peta dimulai di Monas pada zoom 11 tanpa pin otomatis. Hapus semua mengosongkan perbandingan tanpa keluar dari Bandingkan.
+* Hotspot menyatu dengan peta dasar dan makin transparan saat diperbesar. Rumus skor tetap sama.
+* Fokus penilaian memakai bahasa sehari-hari. Rincian hitungan menjelaskan jarak ke jalan utama dan potongan skor dalam persen.
 * Gabungan memperhitungkan jarak ke jalan trunk dan primary. Potongan naik bertahap hingga 25%. Tanpa data arteri, skor tetap utuh.
 * Bandingkan mendukung dua hingga lima pin dan label singkat. Tabel mengurutkan tiga sampai lima lokasi menurut indeks aktif. Favorit dan cadangan menyimpan semua pin.
 * Peta membatasi garis gerbang ke pin aktif. Tautan Rute membuka Google Maps.
-* Lihat Perhitungan SAW merinci skor dan bobot setiap pin serta menyediakan ekspor CSV untuk Excel.
+* Ekspor CSV untuk Excel tersedia di bawah rincian skor setiap pin.
 
 ## [5.0.0] - 2026-12-22
 

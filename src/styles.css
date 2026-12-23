@@ -578,9 +578,12 @@ article p {
 .leaflet-hotspot-pane {
   z-index: 300;
   pointer-events: none;
-}
-.leaflet-hotspot-pane canvas {
   mix-blend-mode: multiply;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .leaflet-hotspot-pane {
+    transition: opacity 180ms ease-out;
+  }
 }
 .map[data-hotspot='true'] .osm-tiles {
   filter: grayscale(80%) brightness(1.05);
