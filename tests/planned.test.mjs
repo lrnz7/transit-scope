@@ -21,7 +21,7 @@ test('Pemuatan overlay tidak mengubah laporan di titik usulan atau pin awal', as
     [106.881, -6.383],
     [106.99, -6.395],
     [106.823, -6.183],
-    [107.174, -6.319],
+    [107.16908651762935, -6.325167215701708],
   ]
   const reports = () =>
     points.flatMap((point) =>

@@ -162,3 +162,41 @@ test('Bekasi Barat sampai Cibatu tersambung, Nambo mengikuti rel aktif sampai Ci
   assert.deepEqual(segments.get('LT-14>LT-15').geometry.coordinates.at(-1),track('nambo').at(-1))
   assert.notDeepEqual(points.get('CB-15').geometry.coordinates,points.get('LT-16').geometry.coordinates)
 })
+
+test('Titik QGIS dan seluruh vertex perantara tetap sama setelah regenerasi', () => {
+  const source = name => JSON.parse(readFileSync(
+    new URL('../docs/jutpi3/'+name+'-qgis-fixed.geojson',import.meta.url),
+  )).features
+  const qgisPoints = source('points')
+  const qgisLines = source('lines')
+  assert.equal(qgisPoints.length,points.size)
+  assert.equal(qgisLines.length,segments.size)
+  for (const {properties:p,geometry} of qgisPoints) {
+    assert.deepEqual(points.get(p.id).geometry.coordinates,geometry.coordinates,p.id)
+  }
+  for (const {properties:p,geometry} of qgisLines) {
+    const actual = segments.get(p.key).geometry.coordinates
+    const start = points.get(p.from)?.geometry.coordinates ?? geometry.coordinates[0]
+    const end = points.get(p.to)?.geometry.coordinates ?? geometry.coordinates.at(-1)
+    assert.deepEqual(actual,[start,...geometry.coordinates.slice(1,-1),end],p.key)
+  }
+  assert.equal(segments.get('S-08>S-09').geometry.coordinates.length,4)
+  assert.equal(segments.get('S-10>S-11').geometry.coordinates.length,9)
+  assert.deepEqual(segments.get('S-10>S-11').geometry.coordinates.at(-1),
+    segments.get('S-11>S-12').geometry.coordinates[0])
+})
+
+test('Atribut sumber QGIS tetap utuh dan flag serta catatan berupa teks', () => {
+  for (const file of ['points','lines']) {
+    const path = new URL('../docs/jutpi3/'+file+'-qgis-fixed.geojson',import.meta.url)
+    for (const {properties:p} of JSON.parse(readFileSync(path)).features) {
+      const actual = (points.get(p.key) ?? segments.get(p.key)).properties
+      for (const [field,value] of Object.entries(actual)) {
+        if (field === 'flags' || field === 'notes') {
+          assert(value.every(text => typeof text === 'string'),p.key)
+          assert.equal(value.length,p[field].length,p.key)
+        } else assert.deepEqual(value,p[field],p.key+' '+field)
+      }
+    }
+  }
+})

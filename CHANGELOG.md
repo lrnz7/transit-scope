@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+* Sinkronisasi QGIS memperbarui 121 posisi titik dan 169 geometri segmen JUTPI 3. Generator mempertahankan lengkungan manual termasuk LRT Jakarta Fase 1B.
+
 * Lapisan peta kini menyediakan filter moda dan contoh garis untuk jaringan 2045. Popup menampilkan moda, kode lin dan rute di atas nama stasiun atau segmen.
 
 * Lapisan JUTPI 3 kini mencakup tiga tier dengan 388 titik dan 383 segmen termasuk data parsial. BK terhubung dari Bekasi Barat ke Cibatu. J dan LT Nambo memakai ring di atas jalur aktif. Popup memuat ID, sumber, status verifikasi dan peringatan. Menu Lapisan peta dan panel analisis menandai saat layer aktif.

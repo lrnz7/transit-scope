@@ -14,77 +14,79 @@ const dataset = name => new Map(read('public/data/'+name+'.geojson').features.ma
 const stations = dataset('stations')
 const plans = dataset('planned-stations')
 const tracks = dataset('lines')
-const oldRoutes = dataset('planned-lines')
-const same = (a,b) => a[0] === b[0] && a[1] === b[1]
 const estimate = 'Perkiraan area kelurahan/koridor (indikatif)'
+
+function qgisIndex(file, type) {
+  const result = new Map()
+  for (const feature of read('docs/jutpi3/'+file+'-qgis-fixed.geojson').features) {
+    const {id,from,to,key} = feature.properties
+    assert.equal(feature.geometry.type,type)
+    assert.equal(key,type === 'Point' ? id : from+'>'+to)
+    assert(!result.has(key), 'Duplikat '+key)
+    result.set(key,feature)
+  }
+  return result
+}
+
+const points = qgisIndex('points','Point')
+const lines = qgisIndex('lines','LineString')
+const overrides = new Map()
+for (const [key,{geometry}] of lines) {
+  const coords = geometry.coordinates
+  assert(coords.length >= 2,key)
+  if (coords.length > 2) overrides.set(key,coords.slice(1,-1))
+}
 
 function location(id) {
   const ref = refs[id]
   assert(ref, 'Tidak ada koordinat untuk '+id)
-  if (Array.isArray(ref)) return {xy:ref, source:'Area '+id}
+  if (Array.isArray(ref)) return ref
   if (rows.has(ref)) return location(ref)
-  if (stations.has(ref)) return {xy:stations.get(ref),source:'stations.geojson#'+ref,active:true}
-  if (plans.has(ref)) return {xy:plans.get(ref),source:'planned-stations.geojson#'+ref}
+  if (stations.has(ref)) return stations.get(ref)
+  if (plans.has(ref)) return plans.get(ref)
   const [line,index] = ref.split(':')
-  const xy = tracks.get(line)?.[index]
-  assert(xy,ref)
-  return {xy,source:'Perkiraan pada lines.geojson#'+ref}
+  return tracks.get(line)[index]
 }
 
-function section(track,a,b) {
-  const first = track.findIndex(c => same(c,a))
-  const last = track.findIndex(c => same(c,b))
-  if (first < 0 || last < 0) return
-  const slice = track.slice(Math.min(first,last),Math.max(first,last)+1)
-  return first < last ? slice : slice.reverse()
-}
-
-function segment(line,from,to) {
-  const a = location(from).xy, b = location(to).xy
-  assert(!same(a,b),from+'>'+to)
-  const active = {
-    B:'bogor', C:'cikarang', R:'rangkasbitung',
-    J:from === 'J-04' ? null : Number(from.slice(2)) >= 5 ? 'cikarang-senen' : 'tanjung-priok',
-    LT:Number(from.slice(3)) >= 15 && 'nambo',
-    BK:from < 'BK-14' && 'bekasi', CB:from < 'CB-13' && 'cibubur',
-    S:from >= 'S-07' && from <= 'S-10' && 'lrt-jakarta'
-  }[line]
-  if (active) {
-    const coordinates = section(tracks.get(active),a,b)
-    assert(coordinates,from+'>'+to)
-    return {coordinates,source:'lines.geojson#'+active,active:true}
+function syncPoints() {
+  const changed = []
+  for (const [id,{geometry}] of points) {
+    const [x,y] = location(id)
+    const [lon,lat] = geometry.coordinates
+    if (x !== lon || y !== lat) changed.push([id,[lon,lat]])
   }
-  for (const [ref,track] of oldRoutes) {
-    const coordinates = section(track,a,b)
-    if (coordinates?.length === 2) return {coordinates,source:'planned-lines.geojson#'+ref}
-  }
-  return {coordinates:[a,b],source:'Koridor '+from+' → '+to}
+  for (const [id,xy] of changed) refs[id] = xy
+  for (const [id,{geometry}] of points) assert.deepEqual(location(id),geometry.coordinates,id)
+  console.log('Titik berubah:',changed.length)
 }
 
 export function buildNetwork() {
   const features = []
-  function add(type,coordinates,ids,source,active) {
-    const source_type = active ? 'existing_corridor' : 'indicative_pdf'
-    features.push({type:'Feature',geometry:{type,coordinates},properties:{
-      ...ids,source,source_type,verified:false
-    }})
-  }
   const eligible = id => rows.get(id).tier || rows.get(id).status === 'cek'
   for (const line of catalog.lines) {
     for (const {id} of line.stations) {
       if (!eligible(id)) continue
-      const {xy,source,active} = location(id)
-      add('Point',xy,{id},source,active)
+      const point = points.get(id)
+      assert(point,id)
+      features.push({...point,geometry:{type:'Point',coordinates:location(id)}})
     }
     for (const path of line.jalur ?? []) {
       for (let i=1; i<path.length; i++) {
         const from = path[i-1], to = path[i]
         if (!eligible(from) && !eligible(to) && !isPlanConnector(from,to)) continue
-        const {coordinates,source,active} = segment(line.id,from,to)
-        add('LineString',coordinates,{from,to},source,active)
+        const key = from+'>'+to
+        const segment = lines.get(key)
+        assert(segment,key)
+        const raw = segment.geometry.coordinates
+        const start = points.has(from) ? location(from) : raw[0]
+        const end = points.has(to) ? location(to) : raw.at(-1)
+        assert.notDeepEqual(start,end,key)
+        const coordinates = [start,...(overrides.get(key) ?? []),end]
+        features.push({...segment,geometry:{type:'LineString',coordinates}})
       }
     }
   }
+  assert.equal(features.length,points.size+lines.size)
   const result = parseSnapped(catalog,{type:'FeatureCollection',features})
   for (const {properties:p} of result.features) {
     p.line = p.ids[0].split('-')[0]
@@ -100,7 +102,14 @@ export function buildNetwork() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const sync = process.argv.includes('--sync-points')
+  if (sync) syncPoints()
   const data = buildNetwork()
+  if (sync) {
+    const entries = Object.entries(refs).map(([key,value]) =>
+      '  '+JSON.stringify(key)+': '+JSON.stringify(value).replace(',',', '))
+    writeFileSync(new URL('docs/jutpi3/coordinates.json',root),'{\n'+entries.join(',\n')+'\n}\n')
+  }
   console.log(data.warnings)
   const output = ['{"type":"FeatureCollection","features":[',
     data.features.map(f => JSON.stringify(f)).join(',\n'),
