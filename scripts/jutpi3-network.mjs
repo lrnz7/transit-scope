@@ -48,6 +48,11 @@ function location(id) {
   return tracks.get(line)[index]
 }
 
+function endpoint(id, qgisPosition) {
+  if (id === 'S-11' || points.has(id)) return location(id)
+  return qgisPosition
+}
+
 function syncPoints() {
   const changed = []
   for (const [id,{geometry}] of points) {
@@ -78,8 +83,8 @@ export function buildNetwork() {
         const segment = lines.get(key)
         assert(segment,key)
         const raw = segment.geometry.coordinates
-        const start = points.has(from) ? location(from) : raw[0]
-        const end = points.has(to) ? location(to) : raw.at(-1)
+        const start = endpoint(from,raw[0])
+        const end = endpoint(to,raw.at(-1))
         assert.notDeepEqual(start,end,key)
         const coordinates = [start,...(overrides.get(key) ?? []),end]
         features.push({...segment,geometry:{type:'LineString',coordinates}})

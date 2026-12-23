@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+* Memperbaiki sambungan LRT Jakarta di Manggarai dengan menyelaraskan S-11 ke posisi stasiun aktif. Lengkungan perantara hasil QGIS tetap utuh.
+
 * Sinkronisasi QGIS memperbarui 121 posisi titik dan 169 geometri segmen JUTPI 3. Generator mempertahankan lengkungan manual termasuk LRT Jakarta Fase 1B.
 
 * Lapisan peta kini menyediakan filter moda dan contoh garis untuk jaringan 2045. Popup menampilkan moda, kode lin dan rute di atas nama stasiun atau segmen.

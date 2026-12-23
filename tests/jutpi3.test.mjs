@@ -174,16 +174,19 @@ test('Titik QGIS dan seluruh vertex perantara tetap sama setelah regenerasi', ()
   for (const {properties:p,geometry} of qgisPoints) {
     assert.deepEqual(points.get(p.id).geometry.coordinates,geometry.coordinates,p.id)
   }
+  const stations = JSON.parse(readFileSync(new URL('../public/data/stations.geojson',import.meta.url)))
+  const manggarai = stations.features.find(f => f.properties.id === 'manggarai').geometry.coordinates
+  const position = id => id === 'S-11' ? manggarai : points.get(id)?.geometry.coordinates
   for (const {properties:p,geometry} of qgisLines) {
     const actual = segments.get(p.key).geometry.coordinates
-    const start = points.get(p.from)?.geometry.coordinates ?? geometry.coordinates[0]
-    const end = points.get(p.to)?.geometry.coordinates ?? geometry.coordinates.at(-1)
+    const start = position(p.from) ?? geometry.coordinates[0]
+    const end = position(p.to) ?? geometry.coordinates.at(-1)
     assert.deepEqual(actual,[start,...geometry.coordinates.slice(1,-1),end],p.key)
   }
   assert.equal(segments.get('S-08>S-09').geometry.coordinates.length,4)
   assert.equal(segments.get('S-10>S-11').geometry.coordinates.length,9)
-  assert.deepEqual(segments.get('S-10>S-11').geometry.coordinates.at(-1),
-    segments.get('S-11>S-12').geometry.coordinates[0])
+  assert.deepEqual(segments.get('S-10>S-11').geometry.coordinates.at(-1),manggarai)
+  assert.deepEqual(segments.get('S-11>S-12').geometry.coordinates[0],manggarai)
 })
 
 test('Atribut sumber QGIS tetap utuh dan flag serta catatan berupa teks', () => {

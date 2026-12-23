@@ -29,7 +29,7 @@ Jalankan `node scripts/jutpi3-network.mjs` untuk membangun `public/data/jutpi3.g
 
 Setelah mengganti ekspor WGS84, jalankan `node scripts/jutpi3-network.mjs --sync-points` untuk menyinkronkan titik dan membangun ulang GeoJSON. Perintah tanpa opsi membaca posisi dari `coordinates.json`. Referensi yang masih menghasilkan posisi yang sama dipertahankan. ID titik harus cocok dengan key dan segmen harus memakai urutan from>to di katalog.
 
-Setiap regenerasi membaca vertex perantara dari `lines-qgis-fixed.geojson`. Ujung segmen mengikuti posisi titik dengan ID terkait. Jika simpul penghubung tidak memiliki fitur titik di overlay, ujung garis mengikuti QGIS. Aturan ini menyelaraskan 43 ujung yang berbeda pada ekspor awal. Segmen J-07>J-06 memiliki vertex berulang di ekspor dan dipertahankan sesuai sumber.
+Setiap regenerasi membaca vertex perantara dari `lines-qgis-fixed.geojson`. Ujung segmen mengikuti posisi titik dengan ID terkait. Untuk S-11, kedua segmen memakai posisi stasiun aktif `manggarai` melalui `coordinates.json`. Simpul penghubung lain tanpa fitur titik di overlay mengikuti ujung garis QGIS. Aturan ini menyelaraskan 43 ujung yang berbeda pada ekspor awal. Segmen J-07>J-06 memiliki vertex berulang di ekspor dan dipertahankan sesuai sumber.
 
 Atribut asal dan status verifikasi tetap mengikuti sumber masing-masing fitur. Flag dan catatan dibangun kembali dari katalog karena QGIS mengubah sebagian daftar teks menjadi angka nol. Field tambahan ekspor seperti fid tidak masuk ke skema publik.
 
