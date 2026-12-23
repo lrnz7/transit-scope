@@ -3,7 +3,8 @@ from pathlib import Path
 import sys
 import unittest
 
-from shapely.geometry import Point, shape
+from shapely import STRtree
+from shapely.geometry import LineString, Point, shape
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from isochrone import build_station, graph, segments, shortest
@@ -34,6 +35,45 @@ def render(ways):
 
 
 class RiverTest(unittest.TestCase):
+    def test_fallback_splits_only_the_main_component(self):
+        fragment = [(1, *xy(0, 2)), (2, *xy(0, -2))]
+        street = [(i + 3, *xy(30, i - 35)) for i in range(70)]
+        meta = {}
+        _, adj, snap = graph([fragment, street], ORIGIN, STRtree([]), meta)
+        self.assertTrue(meta["fallbackSnap"])
+        self.assertAlmostEqual(snap, 30, places=4)
+        self.assertNotIn(1, shortest(adj))
+        self.assertIn(3, shortest(adj))
+
+    def test_river_or_motorway_blocks_fallback_even_to_large_component(self):
+        fragment = [(1, *xy(0, 2)), (2, *xy(0, -2))]
+        street = [(i + 3, *xy(30, i - 35)) for i in range(70)]
+        barrier = STRtree([LineString([(ORIGIN[0] + 10, ORIGIN[1] - 100),
+                                      (ORIGIN[0] + 10, ORIGIN[1] + 100)])])
+        meta = {}
+        _, adj, _ = graph([fragment, street], ORIGIN, barrier, meta)
+        self.assertFalse(meta["fallbackSnap"])
+        self.assertNotIn(3, shortest(adj))
+
+    def test_fallback_uses_safe_side_and_honors_150_m_limit(self):
+        fragment = [(1, *xy(0, 2)), (2, *xy(0, -2))]
+        street = [(i + 3, *xy(30, i - 35)) for i in range(70)]
+        street.append((100, *xy(-60, 34)))
+        barrier = STRtree([LineString([(ORIGIN[0] + 10, ORIGIN[1] - 10),
+                                      (ORIGIN[0] + 10, ORIGIN[1] + 10)])])
+        _, _, snap = graph([fragment, street], ORIGIN, barrier)
+        self.assertGreater(snap, 30)
+        self.assertLess(snap, 35)
+        far = [(i + 3, *xy(151, i - 35)) for i in range(70)]
+        _, adj, _ = graph([fragment, far], ORIGIN, STRtree([]))
+        self.assertNotIn(3, shortest(adj))
+
+    def test_larger_isolated_component_like_lebak_bulus(self):
+        fragment = [(i + 1, *xy(8, i - 155)) for i in range(310)]
+        street = [(i + 500, *xy(19, i - 700)) for i in range(1400)]
+        _, _, snap = graph([fragment, street], ORIGIN, STRtree([]))
+        self.assertAlmostEqual(snap, 19, places=4)
+
     def test_disconnected(self):
         _, adj, _ = graph(river(), ORIGIN)
         self.assertNotIn(6, shortest(adj))
@@ -47,6 +87,16 @@ class RiverTest(unittest.TestCase):
         _, adj, _ = graph(ways, ORIGIN)
         self.assertAlmostEqual(shortest(adj)[6], 160, places=3)
         self.assertTrue(shape(render(ways)[0]["geometry"]).covers(Point(xy(160, 0))))
+
+    def test_river_guard_preserves_a_reachable_footbridge(self):
+        ways = river({"highway": "footway", "foot": "yes"})
+        station = {"properties": {"id": "test", "name": "Test", "modes": ["KRL"]},
+                   "geometry": {"coordinates": xy(0, 0)}}
+        river_line = LineString([(ORIGIN[0] + 130, ORIGIN[1] - 200),
+                                 (ORIGIN[0] + 130, ORIGIN[1] + 200)])
+        guard = STRtree([river_line])
+        rings = list(build_station(station, ways, barriers=guard, rivers=guard))
+        self.assertTrue(shape(rings[0]["geometry"]).covers(Point(xy(160, 0))))
 
     def test_motorway(self):
         ways = river({"highway": "motorway", "foot": "no"})

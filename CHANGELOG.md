@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+* Dua belas stasiun kini memakai ruas pada komponen jalan yang lebih besar. Laporan menunjukkan jarak ke ruas pengganti dan memberi peringatan bila zona 1.200 m mencakup kurang dari 250 simpul atau luasnya di bawah 400.000 m².
+* Saat zona OSM aktif, peta menyembunyikan lingkaran jarak lurus. Daftar stasiun dan garis putus-putus menandai estimasi lurus.
+* Validasi Pasar Minggu Baru memeriksa sumbu Ciliwung di sekitar stasiun serta titik Condet Utara. Indeks penghalang memakai PBF lokal.
 * Laporan pin membandingkan jarak lurus ke stasiun terdekat dengan zona jalan kaki 5, 10 dan 15 menit. Skor transit dan SAW tetap sama. Sakelar peta menampilkan zona tiga stasiun terdekat.
 * Ekstrak OSM Jawa 22 Desember 2026 menghasilkan 375 zona untuk 125 stasiun. Workbox menyimpan berkas setelah digunakan. Laporan menandai koneksi terbatas dan menampilkan “Belum tersedia” jika berkas gagal dimuat.
 * Tes mencakup hambatan sungai, JPO, tol, ketercakupan poligon, Condet Utara dan pemuatan ulang offline.

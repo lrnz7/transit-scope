@@ -53,7 +53,7 @@ export default defineConfig(({ mode }) => ({
           {
             urlPattern: /\/data\/walk-isochrones\.geojson$/,
             handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'transitscope-walking', cacheableResponse: { statuses: [200] } },
+            options: { cacheName: 'transitscope-walking-v2', cacheableResponse: { statuses: [200] } },
           },
           {
             urlPattern: /\/data\/(toll-gates|arterial-roads)\.geojson$/,

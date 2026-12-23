@@ -12,7 +12,6 @@ import {
   Info,
   MagnifyingGlass,
   MapPin,
-  PersonSimpleWalk,
   Stack,
   Train,
   X,
@@ -532,10 +531,7 @@ function Score({
               </span>
               <span className="text-right">
                 <b>{metersText(meters)}</b>
-                <small>
-                  <PersonSimpleWalk weight="bold" size={14} />
-                  {minutes} mnt
-                </small>
+                <small title="Estimasi dari jarak garis lurus">~{minutes} mnt · lurus</small>
               </span>
               <CaretRight aria-hidden size={15} />
             </button>
@@ -637,7 +633,7 @@ function Method({ save }: { save?: () => void }) {
           <h3>Zona jalan kaki</h3>
           <p>
             Zona mengikuti jalan yang terhubung di OpenStreetMap hingga 400, 800, dan 1.200 m
-            dari titik jalan terdekat dengan stasiun. Batasnya mencakup sekitar 28 m di sisi
+            dari titik akses yang dipilih di dekat stasiun. Batasnya mencakup sekitar 28 m di sisi
             jalan. Zona ini memberi perkiraan akses dan tidak mengubah skor.
           </p>
           <h3>Skor Akses Transit</h3>

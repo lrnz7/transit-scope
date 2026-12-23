@@ -8,6 +8,9 @@ export type Zone = Feature<Polygon | MultiPolygon, {
   ringMeters: Radius
   snapMeters: number
   reachableNodes: number
+  areaM2: number
+  fallbackSnap: boolean
+  originalSnapMeters?: number
 }>
 
 function validRing(ring: Position[]) {
@@ -52,7 +55,11 @@ export function indexZones(collection: { type: string; features: Zone[] }, netwo
     if (feature?.type !== 'Feature' || !feature.geometry || !p ||
         !network.stationById.has(p.stationId) || !radii.includes(p.ringMeters) ||
         !Number.isFinite(p.snapMeters) || p.snapMeters < 0 ||
-        !Number.isInteger(p.reachableNodes) || p.reachableNodes < 0) throw invalid
+        !Number.isInteger(p.reachableNodes) || p.reachableNodes < 0 ||
+        !Number.isFinite(p.areaM2) || p.areaM2 <= 0 || typeof p.fallbackSnap !== 'boolean' ||
+        (p.fallbackSnap && (p.snapMeters > 150 || typeof p.originalSnapMeters !== 'number' ||
+          !Number.isFinite(p.originalSnapMeters) || p.originalSnapMeters < 0 ||
+          p.originalSnapMeters > p.snapMeters))) throw invalid
     const parts = polygons(feature.geometry)
     if (!Array.isArray(parts) || !parts.length || !parts.every(part =>
       Array.isArray(part) && part.length && part.every(validRing))) throw invalid

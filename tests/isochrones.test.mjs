@@ -6,7 +6,8 @@ const square = (x, y, size) => [[x,y], [x+size,y], [x+size,y+size], [x,y+size], 
 const network = {stationById: new Map([['ui', {}]])}
 function collection() {
   return { type: 'FeatureCollection', features: [1200, 400, 800].map(ringMeters => ({
-    type: 'Feature', properties: { stationId: 'ui', ringMeters, snapMeters: 4, reachableNodes: 100 },
+    type: 'Feature', properties: { stationId: 'ui', ringMeters, snapMeters: 4, reachableNodes: 100,
+      areaM2: 200000, fallbackSnap: false },
     geometry: { type: 'Polygon', coordinates: [square(106.25, -6.75, ringMeters / 2000)] },
   })) }
 }
@@ -34,6 +35,8 @@ test('Reject malformed, incomplete, unknown, duplicate and out-of-bounds zones',
     f => f.properties.ringMeters = 600, f => f.geometry.type = 'Point',
     f => f.geometry.coordinates[0].pop(), f => f.geometry.coordinates[0][2] = [0, -6],
     f => f.geometry.coordinates[0][2] = [NaN, -6], f => f.geometry = null,
+    f => f.properties.areaM2 = -1, f => f.properties.fallbackSnap = true,
+    f => Object.assign(f.properties, {fallbackSnap:true, snapMeters:151, originalSnapMeters:4}),
   ]) {
     const data = collection()
     modify(data.features[0])

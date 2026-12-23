@@ -20,10 +20,10 @@ export function WalkingReport({ report, zones, enabled, toggle, pin }: {
   const outer = zones?.rings(id).at(-1)?.properties
   const nearGap = outer && !radius && meters <= outer.snapMeters + 28 &&
     !zones?.lookup(id, station.geometry.coordinates)
-  const limited = outer && (outer.snapMeters > 150 || outer.reachableNodes < 50)
+  const limited = outer && (outer.snapMeters > 150 || outer.reachableNodes < 250 || outer.areaM2 < 400_000)
   const farther = zones && meters <= 1200 && (!radius || (radius > 400 && meters <= radius - 400))
   const estimate = zones === undefined ? 'Memuat zona…' : zones === null ? 'Belum tersedia'
-    : radius ? labels[radius] : nearGap ? 'Di luar zona terpetakan' : '> 1.200 m (di luar zona 15 mnt)'
+    : radius ? labels[radius] : nearGap || limited ? 'Di luar zona terpetakan' : '> 1.200 m (di luar zona 15 mnt)'
   return (
     <section className="walk-report" aria-label="Perbandingan jarak jalan kaki">
       <h2>Pin {pin} ke {name}</h2>
@@ -31,10 +31,12 @@ export function WalkingReport({ report, zones, enabled, toggle, pin }: {
         <div><dt>Jarak garis lurus (Euclidean)</dt><dd>{meters.toLocaleString('id-ID')} m</dd></div>
         <div><dt>Zona jalan kaki (jaringan OSM)</dt><dd>{estimate}</dd></div>
       </dl>
-      {nearGap ? <p>Titik stasiun berjarak {Math.round(outer.snapMeters)} m dari jalan terdekat di OSM.
-        Jarak jalan kaki dari pin ini belum bisa dipastikan.</p>
-        : limited ? <p><b>Periksa akses stasiun.</b> Koneksi jalan di OSM terbatas. Zona ini bisa terlalu kecil.</p>
-        : farther && <p><b>Jalan kaki bisa lebih jauh.</b> Sungai, tol, atau tembok mungkin membuat Anda harus memutar.</p>}
+      {outer?.fallbackSnap && <p>Ruas terdekat terputus di peta OSM. Zona dihitung dari ruas lain
+        yang berjarak {Math.round(outer.snapMeters)} m dari titik stasiun.</p>}
+      {nearGap && !outer.fallbackSnap && <p>Titik stasiun berjarak {Math.round(outer.snapMeters)} m dari jalan terdekat di OSM.
+        Jarak jalan kaki dari pin ini belum bisa dipastikan.</p>}
+      {limited ? <p><b>Periksa akses stasiun.</b> Koneksi jalan di OSM terbatas. Zona ini bisa terlalu kecil.</p>
+        : !nearGap && farther && <p><b>Jalan kaki bisa lebih jauh.</b> Sungai, tol, atau tembok mungkin membuat Anda harus memutar.</p>}
       {zones && <>
         <button role="switch" aria-checked={enabled} onClick={toggle}>
           Zona 3 stasiun terdekat

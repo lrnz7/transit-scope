@@ -28,6 +28,13 @@ def drop(page):
     expect(page.locator(".score")).to_be_visible()
 
 
+def check_circles(page, count):
+    page.wait_for_function("""count => Object.values(walkMap._layers).filter(p =>
+        p instanceof L.Polygon && p.options.color === '#2568ed').length === count""", arg=count)
+    if not count:
+        expect(page.locator(".ring-label")).to_have_count(0)
+
+
 def verify(page, mobile):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -57,9 +64,13 @@ def verify(page, mobile):
     assert len(requests) == 1
     score = page.locator(".score").inner_text()
     toggle = panel.get_by_role("switch")
+    check_circles(page, 3)
+    expect(page.locator(".nearest button .text-right small").first).to_contain_text("mnt · lurus")
+    expect(page.locator(".station-tag.detail span").first).to_contain_text("Lurus")
     expect(page.locator(OVERLAY)).to_have_count(0)
     toggle.press("Space")
     expect(page.locator(OVERLAY)).to_have_count(1)
+    check_circles(page, 0)
     assert page.evaluate("""Object.values(walkMap._layers).filter(
         p=>p instanceof L.Polygon && p.options.pane==='walking').length===9""")
     assert panel.evaluate("e=>e.scrollWidth<=e.clientWidth")
@@ -74,6 +85,7 @@ def verify(page, mobile):
         expect(page.locator(OVERLAY)).to_have_count(1)
     toggle.press("Enter")
     expect(page.locator(OVERLAY)).to_have_count(0)
+    check_circles(page, 3)
     if not mobile:
         page.get_by_role("button", name="Transit", exact=True).click()
         page.evaluate("void walkMap.setView([-6.21061,106.85015],16,{animate:false})")
@@ -81,6 +93,17 @@ def verify(page, mobile):
         expect(panel).to_contain_text("Manggarai")
         expect(panel).to_contain_text("Di luar zona terpetakan")
         expect(panel).to_contain_text("65 m dari jalan")
+        # Lebak Bulus has more than 250 nodes but still covers less than 0.4 km².
+        page.evaluate("void walkMap.setView([-6.289296,106.776488],16,{animate:false})")
+        drop(page)
+        expect(panel).to_contain_text("Lebak Bulus")
+        expect(panel).to_contain_text("Ruas terdekat terputus")
+        expect(panel).to_contain_text("Koneksi jalan di OSM terbatas")
+        page.evaluate("void walkMap.setView([-6.245877,106.887297],16,{animate:false})")
+        drop(page)
+        expect(panel).to_contain_text("Halim")
+        expect(panel).to_contain_text("149 m")
+        expect(panel).to_contain_text("Periksa akses stasiun")
         assert len(requests) == 1
     assert not errors, errors
     page.close()

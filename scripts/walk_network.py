@@ -12,6 +12,9 @@ GRAPH = CACHE / "walking.sqlite"
 METRIC = Transformer.from_crs(4326, 32748, always_xy=True)
 WGS = Transformer.from_crs(32748, 4326, always_xy=True)
 RINGS = (400, 800, 1200)
+MAX_SNAP = 150
+MIN_NODES = 250
+MIN_AREA = 400_000
 SOURCE = "OSM walking network (precomputed)"
 LIMITS = "Portal atau tembok bisa menutup akses. Gang dan JPO kecil bisa belum terpetakan."
 ALLOWED = {"yes", "designated", "permissive"}

@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ComponentProps } from 'react'
 import { createPortal } from 'react-dom'
-import { CornersOut, Crosshair, Minus, Plus, PersonSimpleWalk } from '@phosphor-icons/react'
+import { CornersOut, Crosshair, Minus, Plus } from '@phosphor-icons/react'
 import L from 'leaflet'
 import type { Position } from 'geojson'
 import { attachBase, type Base } from './lib/basemap'
@@ -250,7 +250,7 @@ export function MapView(props: Props) {
     const group = L.layerGroup().addTo(map)
     const order =
       reports.length > 2 ? [active] : [...reports.keys()].filter((i) => i !== active).concat(active)
-    for (const slot of order)
+    for (const slot of walking ? [] : order)
       reports[slot]?.buffers.forEach((buffer, i) => {
         const on = slot === active
         L.geoJSON(buffer, {
@@ -333,7 +333,7 @@ export function MapView(props: Props) {
       paths.clear()
       group.remove()
     }
-  }, [map, network, reports, active, modes, detailed])
+  }, [map, network, reports, active, modes, detailed, walking])
   useEffect(() => {
     const pin = reports[active]
     if (!map || !pin || !props.nearest[active]?.length) return
@@ -439,6 +439,7 @@ export function MapView(props: Props) {
 
 function Markers({
   map,
+  walking,
   reports,
   active,
   network,
@@ -562,7 +563,7 @@ function Markers({
         const detail = !!near && zoom >= 12
         const width = detail
           ? Math.max(
-              (mobile() ? 110 : 118) + (near.meters >= 1000 ? 18 : 0),
+              (mobile() ? 135 : 146) + (near.meters >= 1000 ? 18 : 0),
               p.name.length * 8 + 20,
             )
           : p.name.length * 7 + 9
@@ -637,8 +638,7 @@ function Markers({
                 {(!compact || !detail) && <b>{p.name}</b>}
                 {detail && (
                   <span>
-                    {metersText(near.meters)} · <PersonSimpleWalk size={14} weight="bold" />{' '}
-                    {near.minutes} mnt
+                    Lurus {metersText(near.meters)} · ~{near.minutes} mnt
                   </span>
                 )}
               </span>
@@ -646,7 +646,7 @@ function Markers({
           </div>
         )
       })}
-      {!!modes.length && rings()}
+      {!!modes.length && !walking && rings()}
       {pins.map(({ slot, pt }, i) => (
         <div
           key={slot}
