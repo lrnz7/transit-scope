@@ -2,7 +2,49 @@
 
 Unggahan JUTPI3_Jangkau.html mencantumkan pembaruan hingga 23 Desember 2026. Nama berbeda dari JUTPI3_Jangkau_2.html sehingga kesamaan isi kedua versi belum dapat dikonfirmasi. Sidik SHA-256 unggahan tersimpan di catalog.json.
 
-Dari 29 lin dan 566 baris, tidak ada bidang koordinat WGS84, piksel, atau geometri. Jalur hanya memuat ID berurutan atau null. Semua posisi dan trase baru menunggu verifikasi. Overlay lama berisi 77 titik dan 11 koridor indikatif dengan ID plan-* yang belum dipetakan ke sumber ini. Tidak ada perubahan pada Leaflet, menu Layers, SAW atau peringkat.
+Dari 29 lin dan 566 baris, tidak ada bidang koordinat WGS84, piksel, atau geometri. Jalur hanya memuat ID berurutan atau null. Sumber posisi terpisah dari katalog.
+
+## GeoJSON visual tiga tier
+
+Jalankan `node scripts/jutpi3-network.mjs` untuk membangun `public/data/jutpi3.geojson` dan `node scripts/validate-geojson.mjs` untuk memeriksa hasilnya. Semua posisi memakai WGS84 dalam urutan bujur dan lintang. Seluruh fitur memakai `verified: false`. Peta ini menggambarkan keterhubungan, bukan trase konstruksi.
+
+| Tier | Titik eksisting | Titik indikatif | Segmen eksisting | Segmen indikatif |
+|---|---:|---:|---:|---:|
+| 1 | 21 | 41 | 30 | 40 |
+| 2 | 19 | 118 | 0 | 132 |
+| 3 termasuk L44–L47 | 29 | 157 | 0 | 177 |
+| S tanpa tier | 3 | 0 | 4 | 0 |
+| Total | 72 | 316 | 34 | 349 |
+
+`coordinates.json` memetakan ID internal ke ID stasiun repo, ID plan-*, ID lain dengan posisi yang sama, pasangan koordinat perkiraan atau referensi lintasan dan indeks vertex berbasis nol. Posisi stasiun aktif dan geometri yang disalin dari rel aktif memakai `existing_corridor`. Estimasi infill pada vertex rel, titik dari rencana lama, perkiraan wilayah dan segmen usulan memakai `indicative_pdf`. Garis antarposisi indikatif hanya menyatakan urutan. Kode PDF dan nama digunakan untuk tampilan. Simpul dengan posisi identik berbagi popup dan tetap memiliki entri masing-masing.
+
+- BK-14 Bekasi Barat merupakan ujung rel di aplikasi. Katalog menandai BK-15 Jati Mulya aktif. Parser mengizinkan satu segmen tambahan BK-14 ke BK-15 pada Tier 1 berdasarkan plan-bk agar perpanjangan hingga Cibatu terhubung. BK-15 hanya menjadi ujung segmen.
+- LT-16 memakai perkiraan posisi pada lintasan Nambo, terpisah dari CB-15. LT-14 ke LT-15 masuk Tier 2. Seluruh J dan bagian LT di atas rel Nambo menggunakan ring. Segmen Rajawali ke Ancol di katalog bersifat indikatif dan tidak digambar sebagai rel baru.
+- S-30 ke S-31 masuk Tier 2. S-08 sampai S-10 dan keempat sisi aktif terkait tidak memiliki tier. L-44 sampai L-47 beserta sisi terkait memerlukan Tier 3 dan Cek / Parsial. BT hanya berisi titik. Offset DT dan DC hanya mengubah tampilan.
+- LL-07 dan ujung LL-06 ke LL-07 memicu dua peringatan untuk satu lokasi. Koordinat stasiun Rangkasbitung dari repo berada di barat batas lunak 106,4 BT. Validator memastikan posisi keduanya tetap identik dengan stasiun tersebut.
+
+[Daftar awal titik Tier 1 yang perlu verifikasi](missing_coords.md) mencatat kekosongan sebelum estimasi ditambahkan.
+
+## Sinkronisasi QGIS
+
+Setelah mengganti ekspor WGS84, jalankan `node scripts/jutpi3-network.mjs --sync-points` untuk menyinkronkan titik indikatif dan membangun ulang GeoJSON. Titik `existing_corridor` tetap mengikuti `coordinates.json`. Perintah tanpa opsi hanya menghasilkan GeoJSON publik. Pertahankan kedua ekspor QGIS di Git sebagai masukan. ID titik harus cocok dengan key dan segmen harus memakai urutan from>to di katalog.
+
+Sejak v7, semua ujung segmen mengikuti 415 referensi kanonis, termasuk simpul tanpa titik overlay. M-08 Lebak Bulus dan S-06 Velodrome kini tepat bertemu stasiun aktif, seperti S-11 Manggarai. Generator mempertahankan vertex perantara QGIS, membuang posisi identik berurutan dan menghentikan J-07>J-06 saat pertama mencapai Pasar Senen. L-20>L-21, BA-34>BA-35, BA-35>BA-36 dan DT-10>DT-11 masing-masing kehilangan satu langkah nol.
+
+J-06 dan TB-29 memakai `pasar-senen`, S-09 memakai `pasar-pramuka`, S-14 memakai `dukuh-atas` dan PT-12 memakai `bendungan-hilir`. Generator memeriksa jarak 70 titik terhadap stasiun rujukan dengan toleransi 1 m. Hanya L-19 Tanjung Barat dan PT-08 Tebet dikecualikan. Keduanya mengikuti penempatan manual usulan jalur L dan PT, masing-masing 804,8 m dan 213,5 m dari stasiun aktif. Sumber dan catatannya menyebutkan keputusan ini. Seluruh fitur tetap belum terverifikasi. Flag serta catatan katalog menghindari kehilangan teks saat ekspor QGIS.
+
+### Simpul dengan beberapa lokasi
+
+Jarak antartitik dihitung dengan Turf pada koordinat WGS84 hasil regenerasi. Klasifikasi berikut adalah rekomendasi peninjauan. Pertahankan ID dan koordinat masing-masing sampai ada bukti lapangan.
+
+| Simpul | Titik yang dibandingkan | Jarak | Rekomendasi |
+|---|---|---:|---|
+| C-02 | J-08 Kramat dan S-09 Pasar Pramuka | 941,99 m | Perlakukan sebagai stasiun terpisah. |
+| C-12 | TB-25 Cideng dan S-18 Tanah Abang | 1.089,86 m | Periksa kemungkinan pasangan transfer dan akses pejalan kaki. |
+| CB-18 | CB-18 dan BG-10 Sukaraja terhadap BT-01 | 860,70 m | CB-18 dan BG-10 berimpit (0 m). Pertahankan halte trem terpisah. |
+| T-09 | DT-28 Poris Plawad dan DT-29 Batu Ceper | 470,62 m | Periksa hubungan transfer dan identitas kedua stasiun. |
+
+Pemeriksaan bentuk menunjukkan perubahan arah terakhir pada M-07>M-08 sekitar 68,2° dan pada S-08>S-09 sekitar 42,1°. S-09>S-10 tetap berupa garis dua titik. Ketiganya sederhana dan tidak berbalik arah. Tinjau belokan tersebut pada skala lokal sebelum memakai gambar sebagai acuan trase.
 
 ## Pembagian berdasarkan ID
 
@@ -64,4 +106,4 @@ Setiap fitur memerlukan `source` berupa teks asal data, `source_type` dan boolea
 - `reviewOnly` tetap mengikuti keberadaan flag lama untuk kompatibilitas. Gunakan `defaultOff` untuk visibilitas. `notes` menyimpan anomali tambahan.
 - Parser menolak koordinat di luar 105…108 BT atau −8…−5 lintang. Di luar 106,4…107,3 BT atau −6,8…−5,9 lintang, fitur tetap diterima dalam batas keras. Array `warnings` pada FeatureCollection memuat satu entri per posisi dengan `code` bernilai `outside_jabodetabek`, `key` fitur, `index` mulai dari nol dan `coordinates`. Semua batas inklusif.
 
-Tidak ada ekspor otomatis ke aplikasi.
+Perintah snap sendiri tidak mengubah berkas publik.

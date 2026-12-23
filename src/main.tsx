@@ -21,6 +21,8 @@ import type { Position } from 'geojson'
 import { MapView, metersText, type MapNavigation } from './MapView'
 import { basemaps, defaultBase, type Base } from './lib/basemap'
 import { searchAddress, type Address } from './lib/geocoding'
+import { changePlan, type PlanFilters, type PlanState } from './lib/planned'
+import JutpiOptions from './JutpiOptions'
 import { loadNetwork, type Network, type Station } from './lib/network'
 import { colorFor } from './lib/railColors'
 import {
@@ -243,6 +245,8 @@ const roadLabels = { gates: 'Gerbang Tol', roads: 'Jalan Arteri' }
 type RoadKey = keyof typeof roadLabels
 const noModes: string[] = []
 
+const loadingPlan: PlanState = {status:'loading',visibleCount:0}
+
 function Filters({
   visibility,
   unavailable,
@@ -252,7 +256,9 @@ function Filters({
   modes,
   toggle,
   planned,
-  togglePlanned,
+  setPlanned,
+  planState,
+  retryPlan,
   hotspot,
   toggleHotspot,
   bus,
@@ -267,8 +273,10 @@ function Filters({
   network: Network
   modes: string[]
   toggle: (mode: string) => void
-  planned: boolean
-  togglePlanned: () => void
+  planned: PlanFilters | null
+  setPlanned: (value: PlanFilters | null) => void
+  planState: PlanState
+  retryPlan: () => void
   hotspot: boolean
   toggleHotspot: () => void
   bus: BusCategory[]
@@ -309,7 +317,7 @@ function Filters({
         ref={button}
         aria-label="Lapisan peta"
         aria-expanded={open}
-        className="layer-title"
+        className={'layer-title' + (planned ? ' jutpi-active' : '')}
         onClick={() => setOpen(!open)}
       >
         <Stack size={21} weight="bold" />
@@ -428,18 +436,20 @@ function Filters({
             <button
               className="planned-toggle"
               role="switch"
-              aria-checked={planned}
-              onClick={togglePlanned}
+              aria-checked={!!planned}
+              onClick={() => setPlanned(planned ? null : {
+                tier1: true, tier2: false, tier3: false, partial: false,
+                modes: { krl: true, mrt: true, lrt: true, local: true },
+              })}
             >
               <span className="planned-sample" aria-hidden />
-              <span>
-                Rencana jaringan perkeretaapian Jabodetabek 2045
-                <small>Berdasarkan visi JUTPI-3 · tidak memengaruhi skor akses</small>
-              </span>
-              <span className="switch" aria-hidden>
-                <i />
-              </span>
+              Jaringan Rel 2045 (JUTPI 3)
+              <span className="switch" aria-hidden><i /></span>
             </button>
+            {planned && (
+              <JutpiOptions planned={planned} setPlanned={setPlanned} state={planState}
+                retry={retryPlan} dismiss={() => setOpen(false)} />
+            )}
           </div>
         </div>
       )}
@@ -698,7 +708,13 @@ function App({ network }: { network: Network }) {
   const [selected, select] = useState<Station | null>(null)
   const [bus, setBus] = useState<BusCategory[]>([])
   const [hotspot, setHotspot] = useState(false)
-  const [planned, setPlanned] = useState(false)
+  const [planned, setPlanned] = useState<PlanFilters | null>(null)
+  const [planState, setPlanState] = useState<PlanState>(loadingPlan)
+  const [planAttempt, setPlanAttempt] = useState(0)
+  function retryPlan() {
+    setPlanState(loadingPlan)
+    setPlanAttempt(n => n + 1)
+  }
   const [modes, setModes] = useState(network.modes)
   const [tab, setTab] = useState<IndexTab>('Transit')
   const [percent, setPercent] = useState(50)
@@ -708,7 +724,14 @@ function App({ network }: { network: Network }) {
   const gates = useRoadData('toll-gates', visibility.gates || pins.some(Boolean))
   const roads = useRoadData('arterial-roads', visibility.roads || pins.some(Boolean))
   const visibleModes = hideRail || focus ? noModes : modes
+  const visiblePlan = focus ? null : planned
+  useEffect(() => {
+    if (!visiblePlan) setPlanState(loadingPlan)
+  }, [visiblePlan])
   const [sheet, setSheet] = useState<SheetState>('half')
+  const makeSpace = useCallback(() => {
+    setSheet(current => innerHeight < 565 ? 'closed' : current === 'full' ? 'half' : current)
+  }, [])
   const expanded = sheet === 'full'
   const expand = (full: boolean) => setSheet(full ? 'full' : 'half')
   const [collapsed, collapse] = useState(false)
@@ -883,6 +906,15 @@ function App({ network }: { network: Network }) {
         <aside className="sheet" aria-label="Analisis akses">
           <SheetHandle state={sheet} snap={setSheet} />
           <div className="sheet-body" key={selected?.properties.id}>
+            {visiblePlan && (
+              <div className="jutpi-status" aria-live="polite" aria-atomic="true">
+                <span>{planState.status === 'loading' ? 'Memuat jaringan 2045…' :
+                  planState.status === 'error' ? <>Jaringan 2045 gagal dimuat · <button onClick={retryPlan}>Coba lagi</button></> :
+                  planState.visibleCount ? 'Jaringan 2045 aktif · Tidak memengaruhi skor' :
+                    'Tidak ada jalur atau stasiun yang dipilih'}</span>
+                <button onClick={() => setPlanned(null)}>Matikan</button>
+              </div>
+            )}
             {!selected && (
               <div className="mode-picker" role="group" aria-label="Mode analisis">
                 <button aria-pressed={!comparing} onClick={() => changeMode(false)}>
@@ -1020,6 +1052,11 @@ function App({ network }: { network: Network }) {
             <Method save={canSave ? () => setFavorites('save') : undefined} />
           </div>
         </aside>
+        {visiblePlan && (
+          <button className="plan-compact-off" onClick={() => setPlanned(null)}>
+            Matikan jaringan 2045
+          </button>
+        )}
       </div>
       {favorites && (
         <Favorites
@@ -1057,14 +1094,17 @@ function App({ network }: { network: Network }) {
           setHideRail(true)
           setBus([])
           setHotspot(false)
-          setPlanned(false)
+          setPlanned(null)
           select(null)
         }}
-        planned={!focus && planned}
-        togglePlanned={() => {
-          setPlanned(focus || !planned)
-          setFocus(false)
+        planned={visiblePlan}
+        setPlanned={next => {
+          const updated = changePlan(focus, planned, next)
+          setFocus(updated.focus)
+          setPlanned(updated.planned)
         }}
+        planState={planState}
+        retryPlan={retryPlan}
         hotspot={!focus && hotspot}
         toggleHotspot={() => {
           setHotspot(focus || !hotspot)
@@ -1088,7 +1128,10 @@ function App({ network }: { network: Network }) {
         roads={!focus && visibility.roads ? roads : undefined}
         hotspot={!focus && hotspot}
         bus={focus ? [] : bus}
-        planned={!focus && planned}
+        planned={visiblePlan}
+        planAttempt={planAttempt}
+        onPlanState={setPlanState}
+        makeSpace={makeSpace}
         navigation={navigation}
         comparing={comparing}
         network={network}

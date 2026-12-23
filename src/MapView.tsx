@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ComponentProps } from 'react'
 import { createPortal } from 'react-dom'
 import { CornersOut, Crosshair, Minus, Plus, PersonSimpleWalk } from '@phosphor-icons/react'
 import L from 'leaflet'
@@ -12,16 +12,20 @@ import { LocateButton } from './LocateButton'
 import { Hotspot } from './Hotspot'
 import { edgePan } from './lib/edgePan'
 import type { Network, Station } from './lib/network'
-import { loadPlanned } from './lib/planned'
+import type { PlanFilters, PlanState } from './lib/planned'
 import { colorFor } from './lib/railColors'
 import { radii, type Report } from './lib/scoring'
 
-const plannedColors: Record<string, string> = {
-  KRL: '#ae5787',
-  'MRT Jakarta': '#bd5570',
-  'LRT Jakarta': '#df894b',
-  'LRT Jabodebek': '#506da9',
-  LRT: '#789647',
+class PlanBoundary extends Component<ComponentProps<typeof import('./JutpiLayer').default>> {
+  // Retry mounts a fresh lazy component so a rejected import is not reused.
+  Layer = lazy(() => import('./JutpiLayer'))
+  state = {failed:false}
+  static getDerivedStateFromError() { return {failed:true} }
+  componentDidCatch() { this.props.report({status:'error',visibleCount:0}) }
+  render() {
+    const Layer = this.Layer
+    return this.state.failed ? null : <Suspense fallback={null}><Layer {...this.props} /></Suspense>
+  }
 }
 
 const monas: L.LatLngTuple = [-6.1754, 106.8272]
@@ -92,7 +96,10 @@ interface Props extends RoadLayers {
   nearest: NearestGates
   hotspot: boolean
   bus: BusCategory[]
-  planned: boolean
+  planned: PlanFilters | null
+  onPlanState: (state: PlanState) => void
+  planAttempt: number
+  makeSpace: () => void
   network: Network
   base: Base
   navigation: MapNavigation
@@ -113,8 +120,8 @@ export function MapView(props: Props) {
   const scale = useRef<HTMLSpanElement>(null)
   const railPaths = useRef(new Map<L.Polyline, string>())
   const resetBus = useRef<(() => void) | null>(null)
+  const planHit = useRef<((event: L.LeafletMouseEvent) => boolean) | null>(null)
   const [map, setMap] = useState<L.Map>()
-  const [plannedError, setPlannedError] = useState(false)
   const [missingTiles, setMissingTiles] = useState(false)
   const [, refresh] = useState(0)
   useLayoutEffect(() => {
@@ -152,62 +159,6 @@ export function MapView(props: Props) {
       view.remove()
     }
   }, [])
-  useEffect(() => {
-    if (!map || !props.planned) return
-    const controller = new AbortController()
-    const group = L.layerGroup()
-    setPlannedError(false)
-    loadPlanned(controller.signal)
-      .then((features) => {
-        if (controller.signal.aborted) return
-        for (const { geometry, properties } of features) {
-          const style = { bubblingMouseEvents: false, weight: 3, opacity: 0.45, dashArray: '6 6' }
-          const layer =
-            geometry.type === 'Point'
-              ? L.circleMarker(ll(geometry.coordinates), {
-                  ...style,
-                  radius: 5,
-                  weight: 1.5,
-                  dashArray: '3 2',
-                  color: '#526580',
-                  opacity: 0.8,
-                  fillColor: '#fff',
-                  fillOpacity: 0.85,
-                })
-              : L.polyline(geometry.coordinates.map(ll), {
-                  ...style,
-                  color: plannedColors[properties.mode ?? 'LRT'],
-                })
-          const popup = document.createElement('div')
-          const title = document.createElement('strong')
-          title.textContent = 'Usulan / Rencana 2045'
-          popup.append(
-            title,
-            document.createElement('br'),
-            properties.name,
-            document.createElement('br'),
-            properties.source,
-            document.createElement('br'),
-            'Estimasi koridor indikatif — koordinat belum final dan tidak dihitung ke dalam Skor Akses Transit',
-          )
-          layer
-            .bindPopup(popup, {
-              maxWidth: mobile() ? Math.min(219, innerWidth - 120) : 230,
-              autoPanPaddingTopLeft: mobile() ? [6, 70] : [innerWidth >= 990 ? 390 : 350, 12],
-              autoPanPaddingBottomRight: [66, mobile() ? 250 : 24],
-            })
-            .addTo(group)
-        }
-        group.addTo(map)
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setPlannedError(true)
-      })
-    return () => {
-      controller.abort()
-      group.remove()
-    }
-  }, [map, props.planned])
   useLayoutEffect(() => {
     if (map) return attachBase(map, base, setMissingTiles)
   }, [map, base])
@@ -218,7 +169,7 @@ export function MapView(props: Props) {
     if (!map) return
     const drop = (e: L.LeafletMouseEvent) => {
       if (resetBus.current) resetBus.current()
-      else place([e.latlng.lng, e.latlng.lat])
+      else if (!planHit.current?.(e)) place([e.latlng.lng, e.latlng.lat])
     }
     map.on('click', drop)
     return () => {
@@ -401,6 +352,10 @@ export function MapView(props: Props) {
           }
         }}
       />
+      {map && props.planned && (
+        <PlanBoundary key={props.planAttempt} map={map} report={props.onPlanState}
+          makeSpace={props.makeSpace} filters={props.planned} hit={planHit} />
+      )}
       {map && <RoadLayer map={map} gates={props.gates} roads={props.roads} />}
       {map && props.bus.length > 0 && <BusLayer map={map} enabled={props.bus} reset={resetBus} />}
       {map && createPortal(<Markers {...props} map={map} />, map.getPane('markerPane')!)}
@@ -409,7 +364,6 @@ export function MapView(props: Props) {
           <span className="scale-bar" ref={scale} />© Lorenzo Calvin (2026)
         </span>
         {map && <Hotspot map={map} network={network} enabled={props.hotspot} />}
-        {props.planned && plannedError && <span role="alert">Rencana 2045 gagal dimuat</span>}
         {missingTiles && <span role="status">Peta jalan tidak tersedia</span>}
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
           © OpenStreetMap contributors

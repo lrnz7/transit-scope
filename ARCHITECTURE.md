@@ -4,9 +4,9 @@ Jangkau adalah aplikasi satu halaman yang menghitung akses rel, akses tol dan sk
 
 ## Data rencana JUTPI 3
 
-[Audit dan format impor](docs/jutpi3/README.md) berada di luar aplikasi. Skrip Node membaca katalog lokal dan GeoJSON WGS84 dengan jenis sumber serta status verifikasi per fitur. Parser memisahkan visibilitas awal, kebutuhan pemeriksaan stasiun dan peringatan koordinat. Data ini tidak masuk ke public, cache PWA, SAW, peringkat atau perhitungan akses.
+[Audit dan format impor](docs/jutpi3/README.md) berada di luar aplikasi. Skrip Node membaca katalog lokal dan GeoJSON WGS84 dengan jenis sumber serta status verifikasi per fitur. Parser memisahkan visibilitas awal, kebutuhan pemeriksaan stasiun dan peringatan koordinat. Hasil kompilasi ketiga tier masuk ke public dan cache PWA. Katalog dan overlay tidak menjadi input SAW, peringkat atau perhitungan akses.
 
-## v6.0.0
+## v7.0.0
 
 Jangkau — Peta Akses Jabodetabek adalah nama tampilan di web dan manifest PWA. Nama paket `transit-scope`, basis data `transitscope`, kunci penyimpanan dan ikon tetap sama. Unduhan memakai nama `Jangkau-SAW.csv` dan `jangkau-favorit.json`.
 
@@ -68,7 +68,12 @@ Pada desktop tanpa layar sentuh, `edgePan.ts` memakai `requestAnimationFrame` da
 ## Overlay Rencana 2045
 
 - `public/data/planned-lines.geojson` menyimpan LineString dan moda. `planned-stations.geojson` menyimpan Point dan ID koridor terkait. Validator memeriksa ID, geometri, batas wilayah, kecocokan titik dengan simpul garis, serta nilai persis `status`, `source` dan `disclaimer`. Simpul yang berimpit dengan stasiun aktif seperti Harjamukti cukup disimpan sebagai koordinat garis. Validator menolak status `planned` di berkas aktif.
-- `App` memisahkan sakelar `planned` (awalnya `false`) dari `modes`. Saat aktif, efek di `MapView` meminta kedua berkas melalui `src/lib/planned.ts` dan memasang satu Leaflet LayerGroup. Workbox memasukkan keempat GeoJSON ke precache. Kegagalan memuat usulan hanya menampilkan peringatan pada peta. Saat dinonaktifkan, efek membatalkan permintaan dan melepas grup beserta popup.
+- `scripts/jutpi3-network.mjs` menyelesaikan kedua ujung setiap segmen melalui 415 referensi di `docs/jutpi3/coordinates.json`. Generator menjaga lengkungan QGIS, membuang langkah nol dan memotong pengulangan di Pasar Senen. Sinkronisasi titik melindungi posisi koridor eksisting. Pemeriksaan GIS-02 menerapkan toleransi 1 m dan hanya mengecualikan L-19 serta PT-08 karena keduanya diposisikan manual pada trase usulan. Validator membandingkan regenerasi dengan berkas publik dan memeriksa dua peringatan Rangkasbitung.
+- `App` meneruskan `visiblePlan = focus ? null : planned` ke menu, indikator dan peta. Fokus gerbang menyimpan pilihan pengguna. Mengaktifkan jaringan saat fokus memulihkan pilihan tersebut. Tier 1 aktif saat pertama dibuka. Status melalui `aria-live` membedakan pemuatan, kegagalan dengan tombol coba lagi, pilihan kosong dan fitur yang tampil.
+- `loadPlanned()` memeriksa koleksi, kunci unik, tipe geometri, koordinat WGS84, kode lin, tier, warna dan metadata sebelum menyimpan fitur. `MapView` membatasi pemuatan modul melalui Suspense dan error boundary lokal. Mematikan lapisan membatalkan permintaan dan melepas grup, renderer, popup serta pendengar kejadian.
+- `JutpiLayer` memakai satu renderer SVG pada pane tersendiri. Indeks segmen memakai key, indeks titik memakai simpul dan posisi persis. Perubahan filter hanya mengganti fitur yang berubah. Satu pendengar zoomend memperbarui ukuran titik dan offset simetris semua segmen berimpit, termasuk pasangan berurutan terbalik. Koordinat sumber tetap utuh. Warna dengan kontras di bawah 3:1 terhadap putih mendapat tepi gelap.
+- Penjelajah memakai daftar fitur yang sama dengan peta. Cari nama atau kode, pilih dengan tombol panah dan buka dengan Enter atau Spasi. Escape menutup dialog dan mengembalikan fokus. Klik dekat fitur memakai jarak layar 22 piksel. Popup memuat teks melalui DOM, menyimpan metadata di dalam details dan menghitung ruang dari panel, lembar bawah, menu serta kontrol peta saat dibuka atau tata letak berubah.
+- `JutpiOptions` menampilkan legenda dan sakelar KRL, MRT, LRT serta KA Lokal/Trem. Semua moda 2045 aktif saat layer dibuka. `src/lib/planned.ts` memetakan kode lin ke moda, pola, ketebalan dan judul popup. Filter moda diterapkan sebelum pengelompokan simpul agar popup hanya memuat lin yang terlihat. LB memakai variasi garis panjang dan pendek KRL untuk membedakannya dari LT.
 - Klik pada fitur usulan membuka popup tanpa meneruskan klik ke penempatan pin. Data usulan tidak masuk ke `loadNetwork()`, indeks pencarian, favorit atau dependensi memo laporan pin. `analyze()` di `src/lib/scoring.ts` hanya menerima koordinat pin, `network.stations` dan filter moda aktif.
 
 ## Gerbang tol, arteri dan indeks Gabungan

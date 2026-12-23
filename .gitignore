@@ -6,3 +6,13 @@ dist/
 !.env.example
 *.tsbuildinfo
 /scripts/basoetta-osm.geojson
+
+# QGIS working files
+*.gpkg
+*.gpkg-wal
+*.gpkg-shm
+*.gpkg-journal
+*.qgz~
+*.qgs~
+*.geojson.tmp
+/docs/jutpi3/tmp/

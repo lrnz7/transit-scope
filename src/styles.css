@@ -1247,3 +1247,196 @@ article p {
     width: min(240px, 100vw - 132px);
   }
 }
+
+.layer-scroll {
+  background:
+    linear-gradient(white, transparent) top / 100% 24px local,
+    linear-gradient(transparent, white) bottom / 100% 24px local,
+    linear-gradient(#163a651a, transparent) top / 100% 8px scroll,
+    linear-gradient(transparent, #163a651a) bottom / 100% 8px scroll;
+  background-repeat: no-repeat;
+}
+.layer-title.jutpi-active {
+  color: var(--blue);
+  background: #edf5ff;
+  box-shadow: inset 0 0 0 2px var(--blue);
+  border-radius: 12px;
+}
+.jutpi-options {
+  border-left: 2px solid #c1d5f0;
+  padding-left: 5px;
+  margin-left: 19px;
+}
+.jutpi-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--rule);
+  padding-block: 2px 6px;
+  margin-bottom: 4px;
+  gap: 4px;
+}
+.jutpi-modes button {
+  padding: 4px;
+  gap: 3px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: normal;
+}
+.jutpi-modes svg {
+  display: block;
+  margin-top: 3px;
+}
+.jutpi-modes [aria-checked='false'] {
+  color: var(--muted);
+}
+.jutpi-status {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  line-height: 1.35;
+  font-size: 13px;
+  color: var(--muted);
+}
+.jutpi-status button {
+  font-weight: 650;
+  color: var(--blue);
+  flex: none;
+}
+.jutpi-status > span:has(button) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.plan-compact-off {
+  display: none;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 650;
+}
+@media (width >= 760px) {
+  .collapsed .plan-compact-off {
+    display: flex;
+  }
+}
+@media (width < 760px) {
+  main[data-sheet='closed'] .plan-compact-off {
+    display: flex;
+    position: fixed;
+    bottom: env(safe-area-inset-bottom);
+    left: max(12px, env(safe-area-inset-left));
+    z-index: 1;
+  }
+  main[data-sheet='closed']:has(.plan-compact-off) .grab {
+    width: 46%;
+    margin-left: auto;
+  }
+}
+.layer-list .explore-plan {
+  color: var(--blue);
+  font-weight: 700;
+}
+.plan-explorer[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 94vw);
+  height: min(600px, 85dvh);
+  padding: 12px 16px;
+}
+.plan-explorer h2 {
+  font-size: 19px;
+  font-weight: 750;
+}
+.plan-explorer .row button {
+  width: 44px;
+  justify-content: center;
+  font-size: 22px;
+  margin-left: auto;
+}
+.plan-explorer label {
+  font-weight: 650;
+}
+.plan-explorer input {
+  display: block;
+  margin-top: 4px;
+  width: 100%;
+  font-size: 16px;
+  padding: 8px;
+  min-height: 44px;
+  border: 1px solid #74829a;
+  border-radius: 8px;
+}
+.plan-explorer p, .plan-results span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.plan-explorer p {
+  margin-block: 8px;
+}
+.plan-results {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.plan-results button {
+  display: block;
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--rule);
+}
+.plan-results strong {
+  display: block;
+}
+.leaflet-container a.leaflet-popup-close-button {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  font-size: 22px;
+  color: #334155;
+}
+.plan-popup .leaflet-popup-content {
+  margin: 12px 22px;
+  font: 14px/1.4 'DM Sans Variable', sans-serif;
+}
+.jutpi-popup strong {
+  padding-right: 22px;
+}
+.jutpi-popup summary {
+  cursor: pointer;
+  color: var(--blue);
+  padding-block: 10px;
+  min-height: 44px;
+  font-weight: 650;
+}
+.jutpi-popup details {
+  color: var(--muted);
+  font-size: 13px;
+}
+.jutpi-popup {
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.jutpi-popup strong, .jutpi-popup b {
+  display: block;
+}
+.jutpi-popup strong:not(:first-child) {
+  border-top: 1px solid var(--rule);
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.jutpi-popup b {
+  color: #914600;
+}
+@media (width < 760px) {
+  main:has(.jutpi-status) {
+    --plan-height: 44px;
+  }
+  main[data-sheet='half']:has(.jutpi-status) {
+    --sheet: calc(var(--peek) + var(--plan-height) + env(safe-area-inset-bottom));
+  }
+}

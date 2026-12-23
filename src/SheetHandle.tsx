@@ -22,7 +22,8 @@ export function SheetHandle({ state, snap }: { state: SheetState; snap: (state: 
     gesture.current = {
       start: e.clientY,
       initial,
-      half: height - parseFloat(style.getPropertyValue('--peek')),
+      half: height - parseFloat(style.getPropertyValue('--peek')) -
+        (parseFloat(style.getPropertyValue('--plan-height')) || 0),
       closed: height - 44,
       moved: false,
     }

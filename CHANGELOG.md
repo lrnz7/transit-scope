@@ -1,10 +1,31 @@
 # Riwayat Jangkau
 
-## Belum dirilis
+## [7.0.0] - 2026-12-23
 
-* Parser JUTPI 3 membedakan titik tersembunyi dan titik yang perlu diperiksa, mewajibkan jenis sumber koordinat dan memperingatkan posisi di luar Jabodetabek.
+### Added
 
-* Menambahkan audit ID, klasifikasi tier dan parser GeoJSON JUTPI 3. Tampilan peta tetap sama sampai geometri tersedia.
+* Jaringan Rel 2045 JUTPI 3 memuat 771 fitur, terdiri dari 388 titik dan 383 segmen pada tiga tier termasuk data parsial. Empat filter moda bekerja terpisah dari jaringan aktif.
+* UX-01, UX-05 dan UX-06. Penjelajah keyboard mengikuti pilihan peta. Status pemuatan, hasil kosong dan tombol coba lagi tersedia bersama ringkasan berbahasa Indonesia dan detail sumber yang bisa dibuka.
+
+### Changed
+
+* ENG-03 dan ENG-04. Satu renderer memperbarui fitur yang berubah. Dengan seluruh opsi aktif, 736 fitur menghasilkan 333 penanda dan 348 garis beserta tepinya. Pengujian 256 kombinasi mempertahankan skor Transit dan SAW untuk 125 stasiun dan 12 lintasan aktif.
+* UX-02, UX-03, UX-04 dan UX-07. Tujuh pasang segmen berimpit mendapat jarak layar simetris. Popup menyesuaikan ruang yang tersedia. Tepi gelap menjaga kontras warna pucat, dan area interaksi diperluas menjadi 44 piksel.
+
+### Fixed
+
+* GIS-01 dan GIS-02. Seluruh ujung mengikuti 415 referensi kanonis, termasuk Manggarai, Lebak Bulus dan Velodrome. Lima titik kembali ke koordinat stasiun. L-19 serta PT-08 mempertahankan posisi manual dengan sumber yang diperjelas.
+* GIS-03. Menghapus tujuh langkah nol pada lima segmen dan lintasan berulang menuju Pasar Senen. Seluruh 383 garis lulus uji kesederhanaan geometri.
+* ENG-01 dan ENG-02. Fokus gerbang menyembunyikan JUTPI sambil mempertahankan pilihan. Validasi GeoJSON dan penanganan galat lokal melindungi peta saat pemuatan gagal.
+
+### Security
+
+* SEC-01. Audit produksi mencatat nol kerentanan. Empat temuan moderat pada perkakas pengembangan ditunda. Versi dependensi tetap.
+* SEC-02 dan SEC-03. Git mengabaikan berkas kerja QGIS. Tes regresi memeriksa bahwa popup dan penjelajah menampilkan markup sebagai teks.
+
+### Documentation
+
+* GIS-04 dan GIS-05. Dokumentasi memuat empat simpul dengan lokasi berbeda dan dua peringatan untuk satu posisi Rangkasbitung. Arsitektur menjelaskan alur sinkronisasi, filter, interaksi dan pemisahan skor.
 
 ## [6.0.0]
 
