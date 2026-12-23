@@ -1,5 +1,9 @@
 # Riwayat Jangkau
 
+## Belum dirilis
+
+* Menambahkan audit ID, klasifikasi tier dan parser GeoJSON JUTPI 3. Tampilan peta tetap sama sampai geometri tersedia.
+
 ## [6.0.0]
 
 * Nama aplikasi menjadi Jangkau — Peta Akses Jabodetabek di web dan PWA. Ekspor memakai nama Jangkau. Favorit dan cadangan lama tetap dapat dibuka.
