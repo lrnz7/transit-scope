@@ -1,7 +1,11 @@
-# Riwayat TransitScope
+# Riwayat Jangkau
 
 ## [6.0.0]
 
+* Nama aplikasi menjadi Jangkau — Peta Akses Jabodetabek di web dan PWA. Ekspor memakai nama Jangkau. Favorit dan cadangan lama tetap dapat dibuka.
+* Kategori akses menjadi Ramah transportasi umum, Lebih enak bawa mobil, Akses seimbang dan Akses terbatas. Ambang skor tetap sama.
+* Baris peringkat yang dibuka menampilkan tiga indikator ringkas di bawah label lokasi.
+* Rute Basoetta dari Manggarai dan Bogor ke Bandara Soekarno-Hatta ditunda karena koordinat stasiun dan jalur belum dapat diverifikasi.
 * Peta dimulai di Monas pada zoom 11 tanpa pin otomatis. Hapus semua mengosongkan perbandingan tanpa keluar dari Bandingkan.
 * Hotspot menyatu dengan peta dasar dan makin transparan saat diperbesar. Rumus skor tetap sama.
 * Fokus penilaian memakai bahasa sehari-hari. Rincian hitungan menjelaskan jarak ke jalan utama dan potongan skor dalam persen.

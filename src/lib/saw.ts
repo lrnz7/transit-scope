@@ -41,10 +41,10 @@ export function nearestGate(point: Position, gates?: Gate[] | null) {
 export type NearestGates = ReturnType<typeof nearestGates>[]
 
 export function classify(transit: number, toll: number) {
-  if (Math.max(transit, toll) < 40) return 'Terisolasi'
-  if (transit - toll >= 20) return 'Transit-Oriented'
-  if (toll - transit >= 20) return 'Bergantung Mobil'
-  return 'Akses Seimbang'
+  if (Math.max(transit, toll) < 40) return 'Akses terbatas'
+  if (transit - toll >= 20) return 'Ramah transportasi umum'
+  if (toll - transit >= 20) return 'Lebih enak bawa mobil'
+  return 'Akses seimbang'
 }
 
 export function arterialFactor(meters: number) {

@@ -26,7 +26,7 @@ function openDatabase() {
     let blocked = false
     request.onblocked = () => {
       blocked = true
-      reject(new RangeError('Tutup tab TransitScope lain lalu coba lagi.'))
+      reject(new RangeError('Tutup tab Jangkau lain lalu coba lagi.'))
     }
     request.onupgradeneeded = () => {
       request.result.createObjectStore(storeName, { keyPath: 'id' })
@@ -147,17 +147,17 @@ export function deleteFavorite(id: string) {
 
 export async function exportBackup() {
   const favorites = await listFavorites()
-  return JSON.stringify({ format: 'TransitScope', version: backupVersion, favorites }, null, 2)
+  return JSON.stringify({ format: 'Jangkau', version: backupVersion, favorites }, null, 2)
 }
 
 export async function importBackup(json: string) {
   const backup = JSON.parse(json)
   if (
-    backup?.format !== 'TransitScope' ||
+    (backup?.format !== 'Jangkau' && backup?.format !== 'TransitScope') ||
     backup.version !== backupVersion ||
     !Array.isArray(backup.favorites)
   ) {
-    throw new RangeError('Pilih berkas backup TransitScope versi 1.')
+    throw new RangeError('Pilih berkas backup Jangkau versi 1.')
   }
   const favorites: Favorite[] = backup.favorites.map(checkRecord)
   if (new Set(favorites.map((f) => f.id)).size !== favorites.length) {

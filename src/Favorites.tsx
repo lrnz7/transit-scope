@@ -33,7 +33,7 @@ interface Props {
 
 function message(error: unknown) {
   if (error instanceof SyntaxError)
-    return 'JSON tidak terbaca. Pilih berkas backup TransitScope yang utuh.'
+    return 'JSON tidak terbaca. Pilih berkas backup Jangkau yang utuh.'
   if (error instanceof RangeError) return error.message
   if (error instanceof DOMException && error.name === 'QuotaExceededError')
     return 'Ruang penyimpanan penuh. Kosongkan ruang lalu coba lagi.'
@@ -98,13 +98,13 @@ export function Favorites({ initial, close, restore }: Props) {
   async function download() {
     const url = URL.createObjectURL(new Blob([await exportBackup()], { type: 'application/json' }))
     const link = document.createElement('a')
-    link.download = 'transitscope-favorit.json'
+    link.download = 'jangkau-favorit.json'
     link.href = url
     document.body.append(link)
     link.click()
     link.remove()
     setTimeout(() => URL.revokeObjectURL(url), 30000)
-    return 'Periksa unduhan transitscope-favorit.json.'
+    return 'Periksa unduhan jangkau-favorit.json.'
   }
 
   return (

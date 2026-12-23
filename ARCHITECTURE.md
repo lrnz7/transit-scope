@@ -1,6 +1,16 @@
-# Arsitektur TransitScope
+# Arsitektur Jangkau
 
-TransitScope adalah aplikasi satu halaman yang menghitung akses rel, akses tol dan skor gabungan di browser. Vite membangun React dan TypeScript, Tailwind CSS dan CSS aplikasi mengatur antarmuka. Leaflet menampilkan peta. Turf.js menangani geometri analisis.
+Jangkau adalah aplikasi satu halaman yang menghitung akses rel, akses tol dan skor gabungan di browser. Vite membangun React dan TypeScript, Tailwind CSS dan CSS aplikasi mengatur antarmuka. Leaflet menampilkan peta. Turf.js menangani geometri analisis.
+
+## v6.0.0
+
+Jangkau — Peta Akses Jabodetabek adalah nama tampilan di web dan manifest PWA. Nama paket `transit-scope`, basis data `transitscope`, kunci penyimpanan dan ikon tetap sama. Unduhan memakai nama `Jangkau-SAW.csv` dan `jangkau-favorit.json`.
+
+Empat label kategori kini memakai bahasa sehari-hari dengan ambang yang sama. Untuk 3–5 pin, tabel mempertahankan empat kolom. Baris terbuka menampilkan tiga indikator di bawah label. Transit, Tol dan jarak Arteri dapat berpindah baris di layar sempit.
+
+### Cakupan Commuter Line Basoetta
+
+Rute Manggarai–Bandara Soekarno-Hatta melalui BNI City, Duri dan Batuceper serta Bogor–Bandara Soekarno-Hatta belum masuk jaringan aktif. Akses sumber operator dan OpenStreetMap mengembalikan HTTP 403. Data lokal belum memuat geometri terverifikasi untuk kedua layanan. Titik bandara di lapisan rencana MRT tidak digunakan. Verifikasi urutan pemberhentian, koordinat stasiun dan geometri jalur sebelum memperbarui kedua GeoJSON aktif.
 
 ## Jaringan rel dan alur laporan
 
@@ -71,7 +81,7 @@ Dua pin mempertahankan tampilan berdampingan. Untuk 3–5 pin, `src/Ranking.tsx`
 
 `weights` membulatkan dan membatasi persentase Transit pada 0–100. Persentase Tol adalah sisanya. Naik transportasi umum memakai 70/30, Seimbang 50/50 (awal) dan Prioritas akses tol 30/70. Semua pin memakai bobot yang sama. `saw` menghitung rata-rata berbobot, mengalikannya dengan faktor arteri lalu membulatkan satu kali. Kedua indeks harus tersedia, termasuk saat salah satu bobot nol.
 
-`classify` memakai skor asli agar perubahan prioritas tidak mengubah kategori wilayah. Jika kedua skor di bawah 40, hasilnya Terisolasi. Jika tidak, keunggulan minimal 20 poin untuk rel berarti Transit-Oriented dan untuk tol berarti Bergantung Mobil. Hasil lainnya Akses Seimbang. Rincian hitungan menampilkan klasifikasi dan skor asli. Ambang klasifikasi dan jarak 5 km merupakan asumsi analisis.
+`classify` memakai skor asli agar perubahan prioritas tidak mengubah kategori wilayah. Jika kedua skor di bawah 40, hasilnya Akses terbatas. Jika tidak, keunggulan minimal 20 poin untuk rel berarti Ramah transportasi umum dan untuk tol berarti Lebih enak bawa mobil. Hasil lainnya Akses seimbang. Rincian hitungan menampilkan klasifikasi dan skor asli. Ambang klasifikasi dan jarak 5 km merupakan asumsi analisis.
 
 ## Antarmuka dan lokasi
 
@@ -94,7 +104,7 @@ Nama stasiun dan kota dicari lokal. Tombol alamat dan Enter mengirim teks ke Nom
 
 `src/Favorites.tsx` memanggil `src/lib/storage.ts`. Database `transitscope` versi 1 memiliki object store `favorites` dengan kunci `id` berupa UUID. Rekaman menyimpan `name`, `a`, `b`, `modes` dan `updatedAt`. Pin B bernilai null pada Single. Kolom opsional `extra` menyimpan hingga tiga koordinat tambahan dan `labels` menyimpan label setiap pin. Cadangan lama tetap valid. Daftar diurutkan dari perubahan terbaru. Saat pemulihan, aplikasi mencocokkan moda dengan jaringan saat ini dan menghitung ulang laporan. Skor, geometri gerbang, bobot dan tile tidak disalin ke favorit.
 
-Setiap operasi menunggu transaksi selesai sebelum menutup koneksi. Ekspor menghasilkan JSON berformat TransitScope versi 1. Impor memeriksa format, versi, isi setiap rekaman serta ID ganda sebelum menulis. Transaksi menambahkan ID baru dan melewati ID yang sudah tersimpan. Favorit bertahan antar-sesi pada profil browser dan origin yang sama selama data situs tersedia. Penghapusan data situs menghapus favorit lokal. Gunakan ekspor untuk cadangan dan perpindahan perangkat.
+Setiap operasi menunggu transaksi selesai sebelum menutup koneksi. Ekspor menghasilkan JSON berformat Jangkau versi 1. Impor juga menerima cadangan TransitScope versi 1. Impor memeriksa format, versi, isi setiap rekaman serta ID ganda sebelum menulis. Transaksi menambahkan ID baru dan melewati ID yang sudah tersimpan. Favorit bertahan antar-sesi pada profil browser dan origin yang sama selama data situs tersedia. Penghapusan data situs menghapus favorit lokal. Gunakan ekspor untuk cadangan dan perpindahan perangkat.
 
 ## PWA dan distribusi
 

@@ -34,6 +34,9 @@ with sync_playwright() as playwright, TemporaryDirectory() as folder:
             assert not page.locator('.pin, .calculation, .ranking, .index-score').count()
             assert not page.get_by_role('button', name='Hapus semua').count()
         check_empty()
+        assert page.title() == 'Jangkau — Peta Akses Jabodetabek'
+        assert page.locator('h1').inner_text() == 'Jangkau'
+        assert 'Jangkau' in page.locator('meta[name=description]').get_attribute('content')
         place(0)
         click('Gabungan')
         page.wait_for_selector('.arterial')
@@ -62,7 +65,14 @@ with sync_playwright() as playwright, TemporaryDirectory() as folder:
             click('+ Tambah pin')
             place(i)
             assert page.locator('.ranking tbody tr[data-active]').count() == i
+            assert page.locator('.ranking th').all_inner_texts() == ['#', 'Label', 'Skor', '×']
+            button = page.locator('.ranking tr[data-active=true] td:nth-child(2) button')
+            button.click()
+            chips = page.locator('.indicators > span')
+            assert [text.split()[0] for text in chips.all_inner_texts()] == ['Transit', 'Tol', 'Arteri']
+            assert chips.evaluate_all('(els) => els.every(e => e.scrollWidth <= e.clientWidth)')
             check_size()
+            button.click()
         assert not page.get_by_text('+ Tambah pin').count()
         page.get_by_label('Label Pin E').fill('NamaSangatPanjangE')
         scores = list(map(int, page.locator('.ranking tr[data-active] td:nth-child(3)').all_inner_texts()))
@@ -79,6 +89,7 @@ with sync_playwright() as playwright, TemporaryDirectory() as folder:
         assert page.locator('.calculation section').count() == 5
         with page.expect_download() as info:
             click('Export CSV')
+        assert info.value.suggested_filename == 'Jangkau-SAW.csv'
         target = Path(folder) / info.value.suggested_filename
         info.value.save_as(target)
         data = target.read_text(encoding='utf-8-sig')

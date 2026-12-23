@@ -108,14 +108,13 @@ export function Ranking({
               {open && (
                 <tr>
                   <td colSpan={4}>
-                    <div className="indicators">
+                    <div className="indicators" role="group" aria-label={pinLabel(index, label)}>
                       <span>Transit {transit ?? '–'}</span>
                       <span>Tol {toll ?? '–'}</span>
                       <span>
                         Arteri{' '}
                         {arterialMeters == null ? '–' : metersText(Math.round(arterialMeters))}
                       </span>
-                      {arterialMeters !== null && <ArterialChip meters={arterialMeters} />}
                     </div>
                     {showGates && <GateList row={row} gates={nearest[index]} />}
                   </td>
@@ -144,7 +143,7 @@ export function Calculation({
     link.href = URL.createObjectURL(
       new Blob([sawCsv(rows, percent)], { type: 'text/csv;charset=utf-8' }),
     )
-    link.download = 'TransitScope-SAW.csv'
+    link.download = 'Jangkau-SAW.csv'
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 1000)
   }

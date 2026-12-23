@@ -740,10 +740,18 @@ footer:has(.save) > .save {
 }
 .ranking td:nth-child(4) button { font-size: 20px; }
 .indicators {
-  justify-content: space-between;
   flex-wrap: wrap;
-  font-size: 13px;
-  padding: 8px 4px;
+  gap: 4px;
+  padding: 4px 0 8px 28px;
+}
+.indicators > span {
+  padding: 3px 6px;
+  background: #eef1f5;
+  border-radius: 6px;
+  color: #43546a;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
 }
 .arterial {
   display: inline-block;

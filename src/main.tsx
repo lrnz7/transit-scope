@@ -619,7 +619,7 @@ function Method({ save }: { save?: () => void }) {
             </button>
           </div>
           <p>
-            TransitScope mengukur jarak lurus dari tiap pin. Estimasi waktu jalan kaki memakai
+            Jangkau mengukur jarak lurus dari tiap pin. Estimasi waktu jalan kaki memakai
             kecepatan {metersPerMinute} m/menit dan pembulatan ke atas. Jalan memutar, kali, tol,
             dan hambatan fisik lain belum masuk hitungan.
           </p>
@@ -659,10 +659,11 @@ function Method({ save }: { save?: () => void }) {
             Tanpa data arteri, skor tetap utuh.
           </p>
           <p>
-            Jika kedua skor di bawah 40, wilayah tergolong Terisolasi. Selain itu, keunggulan
-            minimal 20 poin untuk Transit berarti Transit-Oriented dan untuk Tol berarti Bergantung
-            Mobil. Selisih yang lebih kecil berarti Akses Seimbang. Batas ini merupakan asumsi
-            analisis.
+            Jika kedua skor di bawah 40, Jangkau menampilkan “Akses terbatas”.
+            Untuk lokasi lainnya, selisih minimal 20 poin menentukan kategori.
+            Transit yang lebih tinggi berarti “Ramah transportasi umum”.
+            Tol yang lebih tinggi berarti “Lebih enak bawa mobil”.
+            Selisih di bawah 20 poin berarti “Akses seimbang”.
           </p>
           <h3>Favorit</h3>
           <p>{favoriteNote} Ekspor cadangan sebelum berganti perangkat.</p>
@@ -858,7 +859,7 @@ function App({ network }: { network: Network }) {
             <div className="brand">
               <Train aria-hidden weight="fill" size={26} />
             </div>
-            <h1>TransitScope</h1>
+            <h1>Jangkau</h1>
             <button
               className="bookmarks"
               aria-label="Favorit"
@@ -1118,7 +1119,7 @@ function Startup() {
   if (data) return <App network={data} />
   return (
     <main className="grid place-content-center gap-3 text-center">
-      <h1>TransitScope</h1>
+      <h1>Jangkau</h1>
       {error ? (
         <>
           <p role="alert">Data jaringan gagal dimuat. Periksa koneksi.</p>

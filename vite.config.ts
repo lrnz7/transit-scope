@@ -25,8 +25,8 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'TransitScope Jabodetabek',
-        short_name: 'TransitScope',
+        name: 'Jangkau — Peta Akses Jabodetabek',
+        short_name: 'Jangkau',
         lang: 'id',
         start_url: '/',
         theme_color: '#ffffff',

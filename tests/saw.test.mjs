@@ -42,10 +42,10 @@ test('slider membulatkan dan membatasi bobot', () => {
 })
 
 test('klasifikasi mengutamakan isolasi sebelum selisih', () => {
-  assert.equal(classify(39, 0), 'Terisolasi')
-  assert.equal(classify(40, 21), 'Akses Seimbang')
-  assert.equal(classify(60, 40), 'Transit-Oriented')
-  assert.equal(classify(40, 60), 'Bergantung Mobil')
+  assert.equal(classify(39, 0), 'Akses terbatas')
+  assert.equal(classify(40, 21), 'Akses seimbang')
+  assert.equal(classify(60, 40), 'Ramah transportasi umum')
+  assert.equal(classify(40, 60), 'Lebih enak bawa mobil')
 })
 
 test('jarak Euclidean lokal dan penurunan skor tol', () => {
