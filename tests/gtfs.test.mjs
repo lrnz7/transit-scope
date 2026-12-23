@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 
+const pythonCmd = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3')
+
 function setup(t) {
   const dir = mkdtempSync(join(tmpdir(), 'transitscope-gtfs-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
@@ -13,7 +15,7 @@ function setup(t) {
   cpSync('tests/fixtures/gtfs', input, { recursive: true })
   function run(source, ...args) {
     return spawnSync(
-      'python3',
+      pythonCmd,
       ['scripts/gtfs_to_geojson.py', source, '--output', output, ...args],
       { encoding: 'utf8' },
     )
@@ -60,7 +62,7 @@ test('GTFS folder: urutan numerik, shape unik dan halte dua rute', (t) => {
 test('GTFS ZIP dengan subfolder: filter nomor publik dan ID internal', (t) => {
   const { dir, input, run, read } = setup(t)
   const zip = join(dir, 'feed.zip')
-  const pack = spawnSync('python3', ['-m', 'zipfile', '-c', zip, input])
+  const pack = spawnSync(pythonCmd, ['-m', 'zipfile', '-c', zip, input])
   assert.equal(pack.status, 0, pack.stderr.toString())
   for (const filter of ['D11', 'test-b', 'D11, K1']) {
     const result = run(zip, '--routes', filter)
