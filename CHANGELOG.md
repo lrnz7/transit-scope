@@ -1,6 +1,6 @@
 # Riwayat Jangkau
 
-## [Unreleased]
+## [7.1.0] - 2026-12-24
 
 * Dua belas stasiun kini memakai ruas pada komponen jalan yang lebih besar. Laporan menunjukkan jarak ke ruas pengganti dan memberi peringatan bila zona 1.200 m mencakup kurang dari 250 simpul atau luasnya di bawah 400.000 m².
 * Saat zona OSM aktif, peta menyembunyikan lingkaran jarak lurus. Daftar stasiun dan garis putus-putus menandai estimasi lurus.
