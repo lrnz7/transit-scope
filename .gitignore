@@ -16,3 +16,11 @@ dist/
 *.qgs~
 *.geojson.tmp
 /docs/jutpi3/tmp/
+
+# Local OSM extract, graph index and isolated Python environment
+/tmp/osm/
+*.osm.pbf
+*.osm.xml
+*.graphml
+/scripts/__pycache__/
+/tests/__pycache__/

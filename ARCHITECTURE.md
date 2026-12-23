@@ -2,6 +2,38 @@
 
 Jangkau adalah aplikasi satu halaman yang menghitung akses rel, akses tol dan skor gabungan di browser. Vite membangun React dan TypeScript, Tailwind CSS dan CSS aplikasi mengatur antarmuka. Leaflet menampilkan peta. Turf.js menangani geometri analisis.
 
+## Zona jalan kaki dari stasiun aktif
+
+Saat ada pin, `main.tsx` memuat `src/lib/isochrones.ts` secara dinamis. Modul ini memeriksa tipe geometri, batas koordinat Jabodetabek, penutupan cincin, ID stasiun dan tiga radius unik sebelum membuat indeks. Data hilang, gagal dibaca atau tidak lengkap menghasilkan “Belum tersedia”. Menutup semua pin lalu menaruh pin lagi mencoba ulang pemuatan yang gagal.
+
+`WalkingReport` membandingkan jarak lurus dengan zona terkecil yang memuat pin untuk stasiun terdekat sesuai filter. Kolom berdampingan dan angka tabular memudahkan pembacaan. Kolom bertumpuk jika lebar isi di bawah 260 px. Uji titik dalam poligon memperhitungkan lubang dan bagian terpisah. Pengguna bisa menampilkan tiga zona untuk masing-masing dari tiga stasiun terdekat. Satu Canvas hijau transparan di bawah jalur rel menjaga garis operator tetap terlihat. Sakelar awalnya mati. Fokus gerbang tol menyembunyikan lapisan sementara seperti `visiblePlan`. Jarak, waktu dan lingkaran 400/800/1.500 m di laporan lama, skor transit serta SAW tetap memakai perhitungan yang sama.
+
+Saat zona aktif, peta menyembunyikan lingkaran jarak lurus dan label radius agar poligon hijau mudah dibaca. Mematikan zona memulihkan lingkaran. Label garis putus-putus dan daftar stasiun menyebut estimasi lurus. Keduanya tetap memakai hasil `analyze`.
+
+### Regenerasi lokal dengan Python 3.12
+
+Jalankan dari akar repositori di PowerShell. Dependensi GIS hanya dipakai saat pembuatan data dan pengujian.
+
+```powershell
+python -m venv tmp/osm/venv
+$py = ".\tmp\osm\venv\Scripts\python.exe"
+& $py -m pip install -r scripts/requirements-osm.txt
+if (!(Test-Path tmp/osm/walking.sqlite)) { & $py scripts/fetch-osm-walk.py }
+& $py tests/test_walk.py -v
+& $py scripts/build-walk-isochrones.py
+& $py scripts/validate-walk-isochrones.py
+```
+
+1. Sumber [Geofabrik Jawa](https://download.geofabrik.de/asia/indonesia/java.html) berasal dari [© OpenStreetMap contributors, ODbL 1.0](https://www.openstreetmap.org/copyright). Ekstrak yang dipakai untuk hasil ini bertanggal 22 Desember 2026 pukul 21.21.12 UTC. Unduhan hanya sekali. Skrip memakai ulang `tmp/osm/java.osm.pbf` jika tersedia. Untuk snapshot baru, arsipkan PBF lama dengan nama lain sebelum menjalankan fetch. Simpan PBF yang sama untuk reproduksi.
+2. Pyosmium membaca simpul dan way. Indeks R-tree di SQLite menyimpan way yang memotong batas seluruh stasiun ditambah 3 km. Filter di `walk_network.py` mengecualikan jalan tol, busway, konstruksi, rencana dan larangan pejalan kaki. Jalan privat atau tertutup memerlukan izin eksplisit bagi pejalan kaki. Trunk memerlukan izin atau trotoar. Hanya ID simpul yang sama menyambung ruas. Persilangan gambar jalan tidak membuat simpul.
+3. Builder membaca SQLite dalam jendela sekitar 2,8 km ke setiap sisi stasiun. `walk_barriers.py` membaca PBF lokal dengan snapshot yang sama untuk membuat indeks penghalang terpisah di `tmp/osm/snap-barriers-v2.json`. Builder berhenti jika PBF dan cache yang sesuai sama-sama tidak tersedia. Tidak ada unduhan dalam builder.
+4. Pada UTM 48S, bila proyeksi terdekat berada di komponen dengan kurang dari 500 simpul, builder membandingkan komponen dalam jangkauan 150 m. Kandidat pengganti harus punya setidaknya 50 simpul dan empat kali ukuran komponen awal. Aturan ini menangkap komponen Lebak Bulus yang berisi 310 simpul sambil mempertahankan jaringan yang sudah besar. Pemilihan mengutamakan komponen terbesar yang memenuhi syarat, lalu proyeksi terdekat. Garis dari stasiun dan dari snap lama ke proyeksi baru harus bebas dari sungai, kanal, aliran air, batas perairan, tol, motorway, ramp, dinding dan pagar yang terpetakan. Lihat [audit 19 stasiun](docs/walk-snap-audit.md).
+5. Hanya ruas terpilih yang dibagi. Dijkstra mulai di proyeksi dan menginterpolasi kedua ujung ruas pada batas 400, 800 dan 1.200 m. Waktu 5, 10 dan 15 menit memakai 80 m/menit. Jarak dari stasiun ke proyeksi disimpan terpisah sebagai `snapMeters`. Setiap zona menyimpan `fallbackSnap` dan luas aktual `areaM2`. Jika proyeksi berpindah, `originalSnapMeters` menyimpan jarak awal.
+6. Zona menggabungkan buffer 28 m di sepanjang ruas terjangkau. Lubang di bawah 25 m² dibersihkan. Penyederhanaan menjaga topologi dengan toleransi 9 m atau 10 m bila ukuran mencapai 2,6 MB. Bila buffer asli terpisah dari sebuah ruas sungai, pemotongan tepi mencegah hasil penyederhanaan melewati sumbu ruas tersebut. Jarak pengaman mengecil dari zona dalam ke luar untuk mengakomodasi pembulatan lima desimal. Builder memeriksa inklusi penuh, mengurutkan hasil menurut ID dan radius, lalu membatasi berkas di bawah 2,6 MB. Lebar buffer masih dapat menjangkau penghalang sempit yang bersinggungan dengan buffer asli.
+7. Validator memeriksa 375 geometri, metadata, luas, inklusi dan titik Condet Utara [106.85750, -6.264298]. Ketiga zona Pasar Minggu Baru juga harus terpisah dari seluruh sumbu sungai dalam `tests/fixtures/ciliwung-pasar-minggu.geojson`. Potongan ini berasal dari empat way Ci Liwung di PBF lokal pada batas [106.837, -6.278, 106.865, -6.250]. Sukatani merupakan titik kelurahan OSM 6448184045 sehingga diagnostik lokal hanya menghitung jarak titik itu ke ruas.
+
+Laporan memberi peringatan bila jarak proyeksi di atas 150 m, jumlah simpul terjangkau di bawah 250 atau luas zona 1.200 m di bawah 400.000 m². Ambang ini membantu pemeriksaan manual. Zona kecil bisa muncul pada jaringan yang jarang. Untuk data terbatas atau pin dekat stasiun yang titiknya di luar zona, laporan menjelaskan ketidakpastian tanpa menyimpulkan perjalanan pasti lebih dari 1.200 m.
+
 ## Data rencana JUTPI 3
 
 [Audit dan format impor](docs/jutpi3/README.md) berada di luar aplikasi. Skrip Node membaca katalog lokal dan GeoJSON WGS84 dengan jenis sumber serta status verifikasi per fitur. Parser memisahkan visibilitas awal, kebutuhan pemeriksaan stasiun dan peringatan koordinat. Hasil kompilasi ketiga tier masuk ke public dan cache PWA. Katalog dan overlay tidak menjadi input SAW, peringkat atau perhitungan akses.
@@ -71,7 +103,9 @@ Pada desktop tanpa layar sentuh, `edgePan.ts` memakai `requestAnimationFrame` da
 - `scripts/jutpi3-network.mjs` menyelesaikan kedua ujung setiap segmen melalui 415 referensi di `docs/jutpi3/coordinates.json`. Generator menjaga lengkungan QGIS, membuang langkah nol dan memotong pengulangan di Pasar Senen. Sinkronisasi titik melindungi posisi koridor eksisting. Pemeriksaan GIS-02 menerapkan toleransi 1 m dan hanya mengecualikan L-19 serta PT-08 karena keduanya diposisikan manual pada trase usulan. Validator membandingkan regenerasi dengan berkas publik dan memeriksa dua peringatan Rangkasbitung.
 - `App` meneruskan `visiblePlan = focus ? null : planned` ke menu, indikator dan peta. Fokus gerbang menyimpan pilihan pengguna. Mengaktifkan jaringan saat fokus memulihkan pilihan tersebut. Tier 1 aktif saat pertama dibuka. Status melalui `aria-live` membedakan pemuatan, kegagalan dengan tombol coba lagi, pilihan kosong dan fitur yang tampil.
 - `loadPlanned()` memeriksa koleksi, kunci unik, tipe geometri, koordinat WGS84, kode lin, tier, warna dan metadata sebelum menyimpan fitur. `MapView` membatasi pemuatan modul melalui Suspense dan error boundary lokal. Mematikan lapisan membatalkan permintaan dan melepas grup, renderer, popup serta pendengar kejadian.
-- `JutpiLayer` memakai satu renderer SVG pada pane tersendiri. Indeks segmen memakai key, indeks titik memakai simpul dan posisi persis. Perubahan filter hanya mengganti fitur yang berubah. Satu pendengar zoomend memperbarui ukuran titik dan offset simetris semua segmen berimpit, termasuk pasangan berurutan terbalik. Koordinat sumber tetap utuh. Warna dengan kontras di bawah 3:1 terhadap putih mendapat tepi gelap.
+- `JutpiLayer` memakai satu Canvas pada pane tersendiri (padding 0,5). Klik peta memilih geometri terdekat dalam 22 px agar urutan gambar tidak menentukan pilihan. Filter mempertahankan segmen dengan kunci yang sama dan titik dengan simpul, posisi serta anggota yang sama. Saat data dimuat, `routeGroups` mengindeks pasangan searah dan terbalik sekali. Filter hanya mengecek anggota yang terlihat.
+- Satu pendengar `zoomend` mengatur detail. Di bawah zoom 12, garis 1,5 px dan titik kecil mengurangi beban gambar. Mulai zoom 12, tujuh pasangan yang tampil lengkap bergeser ±4 px, pola moda dan cincin koridor terlihat penuh. Garis dengan kontras di bawah 3:1 terhadap putih mendapat tepi gelap. Penjelajah mencari seluruh hasil filter, memasang 90 hasil per tahap dan melepas daftar saat ditutup.
+- Vite memisahkan Leaflet agar browser dapat menyimpan kode peta secara terpisah. Workbox menyertakan chunk aplikasi dan modul JUTPI dalam precache. GitHub Actions menjalankan instalasi terkunci, validasi, tes, build, audit produksi dan Playwright Chromium pada push dan pull request.
 - Penjelajah memakai daftar fitur yang sama dengan peta. Cari nama atau kode, pilih dengan tombol panah dan buka dengan Enter atau Spasi. Escape menutup dialog dan mengembalikan fokus. Klik dekat fitur memakai jarak layar 22 piksel. Popup memuat teks melalui DOM, menyimpan metadata di dalam details dan menghitung ruang dari panel, lembar bawah, menu serta kontrol peta saat dibuka atau tata letak berubah.
 - `JutpiOptions` menampilkan legenda dan sakelar KRL, MRT, LRT serta KA Lokal/Trem. Semua moda 2045 aktif saat layer dibuka. `src/lib/planned.ts` memetakan kode lin ke moda, pola, ketebalan dan judul popup. Filter moda diterapkan sebelum pengelompokan simpul agar popup hanya memuat lin yang terlihat. LB memakai variasi garis panjang dan pendek KRL untuk membedakannya dari LT.
 - Klik pada fitur usulan membuka popup tanpa meneruskan klik ke penempatan pin. Data usulan tidak masuk ke `loadNetwork()`, indeks pencarian, favorit atau dependensi memo laporan pin. `analyze()` di `src/lib/scoring.ts` hanya menerima koordinat pin, `network.stations` dan filter moda aktif.
@@ -132,9 +166,10 @@ Setiap operasi menunggu transaksi selesai sebelum menutup koneksi. Ekspor mengha
 | HTML, JS, CSS, font, PNG, GeoJSON rel aktif dan rencana | Precache saat instalasi | Aplikasi dan analisis rel dapat dibuka setelah instalasi berhasil. |
 | Pasangan rute dan halte bus | NetworkFirst di `transitscope-bus` | Tiap kategori memerlukan kedua berkas yang pernah dimuat. |
 | Gerbang dan arteri | NetworkFirst di `transitscope-roads` | Hanya berkas yang sudah dimuat dan masih tersimpan dapat digunakan. |
+| Zona jalan kaki | StaleWhileRevalidate di `transitscope-walking-v2` | Pin pertama setelah pembaruan memuat data dengan metadata luas dan snap. Salinan tersimpan dapat dipakai offline. |
 | Tile CARTO dan OSM | CacheFirst di `transitscope-tiles`, maksimal 600 entri selama 14 hari | Detail jalan dapat kosong di lokasi atau zoom yang belum tersimpan. |
 
-Ketiga cache runtime menyimpan respons HTTP 200. Bus, tol dan arteri dikecualikan dari precache. Pencarian alamat eksternal membutuhkan jaringan untuk kueri baru. Vite menghasilkan `dist/` untuk root `/`. `vercel.json` menangani rute SPA dan mencegah penggunaan salinan HTTP lama untuk `sw.js`.
+Cache runtime menyimpan respons HTTP 200. Bus, tol, arteri dan zona jalan kaki dikecualikan dari precache. Pencarian alamat eksternal membutuhkan jaringan untuk kueri baru. Vite menghasilkan `dist/` untuk root `/`. `vercel.json` menangani rute SPA dan mencegah penggunaan salinan HTTP lama untuk `sw.js`.
 
 ## Verifikasi
 

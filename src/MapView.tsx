@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ComponentProps } from 'react'
 import { createPortal } from 'react-dom'
-import { CornersOut, Crosshair, Minus, Plus, PersonSimpleWalk } from '@phosphor-icons/react'
+import { CornersOut, Crosshair, Minus, Plus } from '@phosphor-icons/react'
 import L from 'leaflet'
 import type { Position } from 'geojson'
 import { attachBase, type Base } from './lib/basemap'
@@ -12,6 +12,7 @@ import { LocateButton } from './LocateButton'
 import { Hotspot } from './Hotspot'
 import { edgePan } from './lib/edgePan'
 import type { Network, Station } from './lib/network'
+import type { WalkingIndex } from './lib/isochrones'
 import type { PlanFilters, PlanState } from './lib/planned'
 import { colorFor } from './lib/railColors'
 import { radii, type Report } from './lib/scoring'
@@ -93,6 +94,8 @@ function focusPins(map: L.Map, reports: (Report | null)[]) {
 export type MapNavigation = { point: Position; fly: boolean } | 'reset' | null
 
 interface Props extends RoadLayers {
+  walking?: WalkingIndex | null
+  walkReport?: Report | null
   nearest: NearestGates
   hotspot: boolean
   bus: BusCategory[]
@@ -122,6 +125,27 @@ export function MapView(props: Props) {
   const resetBus = useRef<(() => void) | null>(null)
   const planHit = useRef<((event: L.LeafletMouseEvent) => boolean) | null>(null)
   const [map, setMap] = useState<L.Map>()
+  const { walking, walkReport } = props
+  useEffect(() => {
+    if (!map || !walking || !walkReport?.nearest.length) return
+    const pane = map.getPane('walking') ?? map.createPane('walking')
+    pane.style.zIndex = '390'
+    pane.style.pointerEvents = 'none'
+    const renderer = L.canvas({ pane: 'walking' })
+    const group = L.layerGroup().addTo(map)
+    for (const { station } of walkReport.nearest) {
+      for (const zone of walking.rings(station.properties.id)) {
+        L.geoJSON(zone, {
+          pane: 'walking', interactive: false,
+          style: { renderer, color: '#087461', weight: 1, opacity: 0.48, fillOpacity: 0.08 },
+        }).addTo(group)
+      }
+    }
+    return () => {
+      group.remove()
+      renderer.remove()
+    }
+  }, [map, walking, walkReport])
   const [missingTiles, setMissingTiles] = useState(false)
   const [, refresh] = useState(0)
   useLayoutEffect(() => {
@@ -226,7 +250,7 @@ export function MapView(props: Props) {
     const group = L.layerGroup().addTo(map)
     const order =
       reports.length > 2 ? [active] : [...reports.keys()].filter((i) => i !== active).concat(active)
-    for (const slot of order)
+    for (const slot of walking ? [] : order)
       reports[slot]?.buffers.forEach((buffer, i) => {
         const on = slot === active
         L.geoJSON(buffer, {
@@ -309,7 +333,7 @@ export function MapView(props: Props) {
       paths.clear()
       group.remove()
     }
-  }, [map, network, reports, active, modes, detailed])
+  }, [map, network, reports, active, modes, detailed, walking])
   useEffect(() => {
     const pin = reports[active]
     if (!map || !pin || !props.nearest[active]?.length) return
@@ -415,6 +439,7 @@ export function MapView(props: Props) {
 
 function Markers({
   map,
+  walking,
   reports,
   active,
   network,
@@ -538,7 +563,7 @@ function Markers({
         const detail = !!near && zoom >= 12
         const width = detail
           ? Math.max(
-              (mobile() ? 110 : 118) + (near.meters >= 1000 ? 18 : 0),
+              (mobile() ? 135 : 146) + (near.meters >= 1000 ? 18 : 0),
               p.name.length * 8 + 20,
             )
           : p.name.length * 7 + 9
@@ -613,8 +638,7 @@ function Markers({
                 {(!compact || !detail) && <b>{p.name}</b>}
                 {detail && (
                   <span>
-                    {metersText(near.meters)} · <PersonSimpleWalk size={14} weight="bold" />{' '}
-                    {near.minutes} mnt
+                    Lurus {metersText(near.meters)} · ~{near.minutes} mnt
                   </span>
                 )}
               </span>
@@ -622,7 +646,7 @@ function Markers({
           </div>
         )
       })}
-      {!!modes.length && rings()}
+      {!!modes.length && !walking && rings()}
       {pins.map(({ slot, pt }, i) => (
         <div
           key={slot}

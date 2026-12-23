@@ -1,0 +1,34 @@
+name: TransitScope
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: node scripts/validate-geojson.mjs
+      - run: npm test
+      - run: |
+          python -m pip install -r scripts/requirements-osm.txt
+          python tests/test_walk.py
+          python scripts/validate-walk-isochrones.py
+      - run: npm run build
+      - run: npm audit --omit=dev
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - run: |
+          npm run preview -- --host 127.0.0.1 --strictPort &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4173/ >/dev/null
+          python tests/jutpi_ui.py
+          python tests/walk_ui.py

@@ -6,6 +6,13 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig(({ mode }) => ({
   base: '/',
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: { groups: [{ name: 'leaflet', test: /node_modules[\\/]leaflet[\\/]/ }] },
+      },
+    },
+  },
   define: {
     'import.meta.env.ROAD_FILES': JSON.stringify(
       ['toll-gates', 'arterial-roads'].filter((name) => existsSync(`public/data/${name}.geojson`)),
@@ -40,8 +47,14 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,geojson}'],
-        globIgnores: ['**/bus-*.geojson', '**/toll-gates.geojson', '**/arterial-roads.geojson'],
+        globIgnores: ['**/bus-*.geojson', '**/toll-gates.geojson', '**/arterial-roads.geojson',
+          '**/walk-isochrones.geojson'],
         runtimeCaching: [
+          {
+            urlPattern: /\/data\/walk-isochrones\.geojson$/,
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'transitscope-walking-v2', cacheableResponse: { statuses: [200] } },
+          },
           {
             urlPattern: /\/data\/(toll-gates|arterial-roads)\.geojson$/,
             handler: 'NetworkFirst',

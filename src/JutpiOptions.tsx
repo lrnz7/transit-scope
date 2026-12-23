@@ -14,7 +14,8 @@ function Explorer({
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const [index, setIndex] = useState(0)
-  const items = !open
+  const [limit, setLimit] = useState(90)
+  const matches = !open
     ? []
     : state.items.filter(({ properties: p }) =>
         [lineTitle(p.line), stopNames(p), p.key, tierLabel(p)]
@@ -22,6 +23,7 @@ function Explorer({
           .toLowerCase()
           .includes(query.trim().toLowerCase()),
       )
+  const items = matches.slice(0, limit)
   const active = Math.min(index, items.length - 1)
   function move(next: number) {
     if (!items.length) return
@@ -37,6 +39,7 @@ function Explorer({
         onClick={() => {
           setIndex(0)
           setOpen(true)
+          setLimit(90)
           setQuery('')
           dialog.current?.showModal()
           dialog.current?.querySelector('input')?.focus()
@@ -72,6 +75,7 @@ function Explorer({
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)
+              setLimit(90)
               setIndex(0)
               results.current?.scrollTo(0, 0)
             }}
@@ -79,10 +83,10 @@ function Explorer({
         </label>
         <p role="status">
           {items.length
-            ? items.length + ' hasil · Gunakan ↑ ↓ untuk memilih'
+            ? matches.length + ' hasil · Gunakan ↑ ↓ untuk memilih'
             : 'Tidak ada hasil dalam filter ini.'}
         </p>
-        <div ref={results} className="plan-results">
+        {open && <div ref={results} className="plan-results">
           {items.map(({ properties: p }, i) => (
             <button
               key={p.key}
@@ -100,7 +104,13 @@ function Explorer({
               </span>
             </button>
           ))}
-        </div>
+          {items.length < matches.length && (
+            <button onClick={() => {
+              setLimit(limit + 90)
+              requestAnimationFrame(() => results.current?.querySelectorAll('button')[limit]?.focus())
+            }}>Tampilkan lebih banyak</button>
+          )}
+        </div>}
       </dialog>
     </>
   )
