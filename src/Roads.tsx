@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react'
 import L from 'leaflet'
-import type { Feature, LineString, MultiLineString } from 'geojson'
+import type { Road } from './lib/scoring'
 import type { Gate } from './lib/saw'
 
-type Road = Feature<LineString | MultiLineString, { id: string; name?: string }>
 type Files = { 'toll-gates': Gate; 'arterial-roads': Road }
 
 export function useRoadData<K extends keyof Files>(file: K, enabled: boolean) {
   const [data, setData] = useState<Files[K][] | null>()
   const available = import.meta.env.ROAD_FILES.includes(file)
   useEffect(() => {
-    if (!enabled || !available || data) return
+    if (!enabled || !available || data !== undefined) return
     const controller = new AbortController()
     const { signal } = controller
     fetch('/data/' + file + '.geojson', { signal })

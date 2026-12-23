@@ -1,4 +1,4 @@
-# Desain TransitScope
+# Desain Jangkau
 
 Peta memenuhi layar dalam mode terang. Panel kiri di desktop dan lembar bawah yang bisa digeser di ponsel memberi ruang untuk membandingkan lokasi.
 

@@ -1,5 +1,6 @@
 export const railColors: Record<string, string> = {
   bogor: '#EC2329',
+  basoetta: '#1E3A8A',
   cikarang: '#26BAED',
   rangkasbitung: '#99CA3E',
   tangerang: '#C25F28',

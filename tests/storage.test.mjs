@@ -19,7 +19,7 @@ test('ekspor, hapus, pemulihan dan konflik ID dalam IndexedDB', async () => {
   const backup = await exportBackup()
   const decoded = JSON.parse(backup)
   assert.equal(decoded.version, 1)
-  assert.equal(decoded.format, 'TransitScope')
+  assert.equal(decoded.format, 'Jangkau')
   assert.equal(decoded.favorites.length, 2)
   assert.equal(home.name, 'Rumah')
   await deleteFavorite(both.id)
@@ -36,6 +36,15 @@ test('ekspor, hapus, pemulihan dan konflik ID dalam IndexedDB', async () => {
   await deleteFavorite(both.id)
   await assert.rejects(renameFavorite(both.id, 'Lama'))
   assert.deepEqual(await listFavorites(), [])
+})
+
+test('cadangan TransitScope versi 1 tetap bisa dipulihkan di Jangkau', async () => {
+  const item = await saveFavorite('Rumah lama', single)
+  await deleteFavorite(item.id)
+  const legacy = JSON.stringify({ format: 'TransitScope', version: 1, favorites: [item] })
+  assert.deepEqual(await importBackup(legacy), { added: 1, skipped: 0 })
+  assert.deepEqual(await listFavorites(), [item])
+  await deleteFavorite(item.id)
 })
 
 test('tolak seluruh backup jika ada satu entri salah, tanpa mengubah data lama', async () => {
@@ -64,4 +73,24 @@ test('tolak seluruh backup jika ada satu entri salah, tanpa mengubah data lama',
   await assert.rejects(renameFavorite(old.id, 'x'.repeat(81)))
   assert.deepEqual(await listFavorites(), [old])
   await deleteFavorite(old.id)
+})
+
+test('favorit lima pin dan label bertahan saat ekspor dan impor', async () => {
+  const extra = [
+    [106.7, -6],
+    [106.8, -6],
+    [106.9, -6],
+  ]
+  const labels = ['Kos A', 'Kos B', '', '', 'Kos E']
+  const item = await saveFavorite('Kos', { ...pair, extra, labels })
+  const backup = await exportBackup()
+  await deleteFavorite(item.id)
+  await importBackup(backup)
+  assert.deepEqual(
+    (await listFavorites()).find((row) => row.id === item.id),
+    item,
+  )
+  await assert.rejects(saveFavorite('Enam', { ...pair, extra: [...extra, pair.a] }))
+  await assert.rejects(saveFavorite('Label', { ...pair, labels }))
+  await deleteFavorite(item.id)
 })

@@ -60,7 +60,10 @@ def check(browser, url, folder, width, available):
     page.route("**/*", respond)
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.route("https://va.vercel-scripts.com/**", lambda route: route.fulfill(
+        content_type="application/javascript", body=""))
     page.goto(url)
+    page.locator(".map").press("Enter")
     before = page.locator(".gauge").inner_text()
     brt = page.get_by_role("switch", name="BRT (Koridor 1–14)")
     other = page.get_by_role("switch", name="Transjabodetabek (B/D/S/T/P)")
@@ -113,7 +116,7 @@ def check(browser, url, folder, width, available):
         page.locator(".leaflet-popup-content").wait_for(state="detached")
         assert page.evaluate("styles()") == idle
         assert page.locator(".gauge").inner_text() == before
-    page.get_by_role("button", name="Compare (A vs B)").click()
+    page.get_by_role("button", name="Bandingkan").click()
     page.get_by_role("button", name="Pin B", exact=True).wait_for(state="attached")
     page.evaluate("() => { view.setView(lines()[0].getBounds().getCenter(), 15, {animate:false}) }")
     page.wait_for_timeout(100)

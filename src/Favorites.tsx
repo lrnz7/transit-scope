@@ -33,7 +33,7 @@ interface Props {
 
 function message(error: unknown) {
   if (error instanceof SyntaxError)
-    return 'JSON tidak terbaca. Pilih berkas backup TransitScope yang utuh.'
+    return 'JSON tidak terbaca. Pilih berkas backup Jangkau yang utuh.'
   if (error instanceof RangeError) return error.message
   if (error instanceof DOMException && error.name === 'QuotaExceededError')
     return 'Ruang penyimpanan penuh. Kosongkan ruang lalu coba lagi.'
@@ -98,13 +98,13 @@ export function Favorites({ initial, close, restore }: Props) {
   async function download() {
     const url = URL.createObjectURL(new Blob([await exportBackup()], { type: 'application/json' }))
     const link = document.createElement('a')
-    link.download = 'transitscope-favorit.json'
+    link.download = 'jangkau-favorit.json'
     link.href = url
     document.body.append(link)
     link.click()
     link.remove()
     setTimeout(() => URL.revokeObjectURL(url), 30000)
-    return 'Periksa unduhan transitscope-favorit.json.'
+    return 'Periksa unduhan jangkau-favorit.json.'
   }
 
   return (
@@ -125,7 +125,11 @@ export function Favorites({ initial, close, restore }: Props) {
           <h2 tabIndex={-1} id="favorites-title">
             {title}
           </h2>
-          <button disabled={busy} aria-label="Tutup Favorit" onClick={() => dialog.current?.close()}>
+          <button
+            disabled={busy}
+            aria-label="Tutup Favorit"
+            onClick={() => dialog.current?.close()}
+          >
             <X />
           </button>
         </div>
@@ -158,13 +162,16 @@ export function Favorites({ initial, close, restore }: Props) {
                   if (backup)
                     run(async () => {
                       const { added, skipped } = await importBackup(await backup.text())
-                      return added + ' favorit ditambahkan. ' + skipped + ' ID sudah ada dan dilewati.'
+                      return (
+                        added + ' favorit ditambahkan. ' + skipped + ' ID sudah ada dan dilewati.'
+                      )
                     })
                 }}
               />
             </div>
             <small>
-              Impor mempertahankan favorit lokal dengan ID yang sama. Berkas berisi koordinat pribadi.
+              Impor mempertahankan favorit lokal dengan ID yang sama. Berkas berisi koordinat
+              pribadi.
             </small>
             {items === null ? (
               error ? (
@@ -192,7 +199,11 @@ export function Favorites({ initial, close, restore }: Props) {
                       {item.b ? <ArrowsLeftRight aria-hidden /> : <MapPin aria-hidden />}
                       <span>
                         <b>{item.name}</b>
-                        <small>{item.b ? 'Compare · A vs B' : 'Single · A'}</small>
+                        <small>
+                          {item.b
+                            ? 'Bandingkan · ' + (2 + (item.extra?.length ?? 0)) + ' pin'
+                            : 'Single · A'}
+                        </small>
                       </span>
                     </button>
                     <button
@@ -239,8 +250,10 @@ export function Favorites({ initial, close, restore }: Props) {
               <>
                 {view.page === 'save' && (
                   <p>
-                    {view.locations.b ? 'Pasangan A vs B' : 'Lokasi A'} ·{' '}
-                    {view.locations.modes.join(', ')}
+                    {view.locations.b
+                      ? 'Bandingkan · ' + (2 + (view.locations.extra?.length ?? 0)) + ' pin'
+                      : 'Lokasi A'}{' '}
+                    · {view.locations.modes.join(', ')}
                   </p>
                 )}
                 <label htmlFor="favorite-name">Nama favorit</label>
@@ -259,7 +272,9 @@ export function Favorites({ initial, close, restore }: Props) {
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => (view.page === 'save' ? dialog.current?.close() : go({ page: 'list' }))}
+                onClick={() =>
+                  view.page === 'save' ? dialog.current?.close() : go({ page: 'list' })
+                }
               >
                 Batal
               </button>

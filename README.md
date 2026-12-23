@@ -1,9 +1,9 @@
-# TransitScope
+# Jangkau — Peta Akses Jabodetabek
 
-[Buka TransitScope](https://transit-scope-zeta.vercel.app/)
+[Buka Jangkau](https://jangkau-jabodetabek.vercel.app/)
 
-TransitScope adalah PWA untuk menilai akses rel dan gerbang tol di Jabodetabek.
-Pilih satu titik atau bandingkan dua lokasi dengan bobot Transit dan Tol yang dapat disesuaikan.
+Jangkau adalah PWA untuk menilai akses rel dan gerbang tol di Jabodetabek.
+Pilih satu titik atau bandingkan hingga lima lokasi dengan bobot Transit dan Tol yang dapat disesuaikan.
 Jarak menggunakan garis lurus. Favorit tersimpan di browser melalui IndexedDB.
 
 ## Stack

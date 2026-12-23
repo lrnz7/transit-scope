@@ -1,6 +1,6 @@
 import { circle } from '@turf/circle'
 import { distance } from '@turf/distance'
-import type { Position } from 'geojson'
+import type { Feature, LineString, MultiLineString, Position } from 'geojson'
 import type { Station } from './network.ts'
 
 export const radii = [400, 800, 1500] as const
@@ -55,4 +55,43 @@ export function compare({ A, B }: Reports) {
   const difference = Math.abs(A.score - B.score)
   const winner: Slot | null = difference === 0 ? null : A.score > B.score ? 'A' : 'B'
   return { winner, difference }
+}
+
+export type Road = Feature<
+  LineString | MultiLineString,
+  { id: string; name?: string; highway?: string }
+>
+
+export function arterialLines(roads?: Road[] | null) {
+  return (roads ?? []).flatMap((road) => {
+    if (!road) return []
+    const { properties, geometry } = road
+    if (properties?.highway !== 'primary' && properties?.highway !== 'trunk') return []
+    if (geometry?.type === 'MultiLineString') return geometry.coordinates
+    return geometry?.type === 'LineString' ? [geometry.coordinates] : []
+  })
+}
+
+export function nearestArterial([lon, lat]: Position, lines: Position[][]) {
+  const scale = Math.cos((lat * Math.PI) / 180)
+  let best = Infinity
+  // Project onto each segment in the local tangent plane, clamping to its endpoints.
+  for (const line of lines) {
+    if (!Array.isArray(line)) continue
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i - 1],
+        b = line[i]
+      if (!a || !b) continue
+      const x = (a[0] - lon) * scale,
+        y = a[1] - lat
+      const dx = (b[0] - a[0]) * scale,
+        dy = b[1] - a[1]
+      const lengthSquared = dx * dx + dy * dy
+      if (!lengthSquared) continue
+      const t = Math.max(0, Math.min(1, -(x * dx + y * dy) / lengthSquared))
+      const squared = (x + t * dx) ** 2 + (y + t * dy) ** 2
+      if (squared < best) best = squared
+    }
+  }
+  return best === Infinity ? null : (Math.sqrt(best) * Math.PI * 6371008.8) / 180
 }

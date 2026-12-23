@@ -4,6 +4,8 @@ export type Locations = {
   a: Position
   b: Position | null
   modes: string[]
+  extra?: Position[]
+  labels?: string[]
 }
 
 export type Favorite = Locations & {
@@ -24,7 +26,7 @@ function openDatabase() {
     let blocked = false
     request.onblocked = () => {
       blocked = true
-      reject(new RangeError('Tutup tab TransitScope lain lalu coba lagi.'))
+      reject(new RangeError('Tutup tab Jangkau lain lalu coba lagi.'))
     }
     request.onupgradeneeded = () => {
       request.result.createObjectStore(storeName, { keyPath: 'id' })
@@ -41,7 +43,10 @@ function result<T>(request: IDBRequest<T>) {
   })
 }
 
-async function transaction<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => Promise<T>) {
+async function transaction<T>(
+  mode: IDBTransactionMode,
+  run: (store: IDBObjectStore) => Promise<T>,
+) {
   const db = await openDatabase()
   try {
     const tx = db.transaction(storeName, mode)
@@ -76,12 +81,18 @@ function checkedName(name: unknown) {
 
 function checkRecord(input: unknown): Favorite {
   if (!input || typeof input !== 'object') throw new RangeError('Isi favorit tidak valid.')
-  const { id, name, a, b, modes, updatedAt } = input as Partial<Favorite>
+  const { id, name, a, b, modes, extra, labels, updatedAt } = input as Partial<Favorite>
   if (
     typeof id !== 'string' ||
     !id.trim() ||
     !validPoint(a) ||
     !(b === null || validPoint(b)) ||
+    (extra !== undefined &&
+      (!b || !Array.isArray(extra) || extra.length > 3 || !extra.every(validPoint))) ||
+    (labels !== undefined &&
+      (!Array.isArray(labels) ||
+        labels.length !== (b ? 2 : 1) + (extra?.length ?? 0) ||
+        !labels.every((label) => typeof label === 'string' && label.length <= 18))) ||
     typeof updatedAt !== 'string' ||
     !Number.isFinite(Date.parse(updatedAt)) ||
     !Array.isArray(modes) ||
@@ -91,7 +102,16 @@ function checkRecord(input: unknown): Favorite {
   ) {
     throw new RangeError('Data favorit tidak lengkap atau koordinat tidak valid.')
   }
-  return { id, name: checkedName(name), a, b, modes, updatedAt: new Date(updatedAt).toISOString() }
+  return {
+    id,
+    name: checkedName(name),
+    a,
+    b,
+    modes,
+    ...(extra && { extra }),
+    ...(labels && { labels }),
+    updatedAt: new Date(updatedAt).toISOString(),
+  }
 }
 
 export function listFavorites(): Promise<Favorite[]> {
@@ -127,17 +147,17 @@ export function deleteFavorite(id: string) {
 
 export async function exportBackup() {
   const favorites = await listFavorites()
-  return JSON.stringify({ format: 'TransitScope', version: backupVersion, favorites }, null, 2)
+  return JSON.stringify({ format: 'Jangkau', version: backupVersion, favorites }, null, 2)
 }
 
 export async function importBackup(json: string) {
   const backup = JSON.parse(json)
   if (
-    backup?.format !== 'TransitScope' ||
+    (backup?.format !== 'Jangkau' && backup?.format !== 'TransitScope') ||
     backup.version !== backupVersion ||
     !Array.isArray(backup.favorites)
   ) {
-    throw new RangeError('Pilih berkas backup TransitScope versi 1.')
+    throw new RangeError('Pilih berkas backup Jangkau versi 1.')
   }
   const favorites: Favorite[] = backup.favorites.map(checkRecord)
   if (new Set(favorites.map((f) => f.id)).size !== favorites.length) {
