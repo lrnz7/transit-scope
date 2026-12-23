@@ -2,6 +2,34 @@
 
 Jangkau adalah aplikasi satu halaman yang menghitung akses rel, akses tol dan skor gabungan di browser. Vite membangun React dan TypeScript, Tailwind CSS dan CSS aplikasi mengatur antarmuka. Leaflet menampilkan peta. Turf.js menangani geometri analisis.
 
+## Zona jalan kaki dari stasiun aktif
+
+Saat ada pin, `main.tsx` memuat `src/lib/isochrones.ts` secara dinamis. Modul ini memeriksa tipe geometri, batas koordinat Jabodetabek, penutupan cincin, ID stasiun dan tiga radius unik sebelum membuat indeks. Data hilang, gagal dibaca atau tidak lengkap menghasilkan “Belum tersedia”. Menutup semua pin lalu menaruh pin lagi mencoba ulang pemuatan yang gagal.
+
+`WalkingReport` membandingkan jarak lurus dengan zona terkecil yang memuat pin untuk stasiun terdekat sesuai filter. Kolom berdampingan dan angka tabular memudahkan pembacaan. Kolom bertumpuk jika lebar isi di bawah 260 px. Uji titik dalam poligon memperhitungkan lubang dan bagian terpisah. Pengguna bisa menampilkan tiga zona untuk masing-masing dari tiga stasiun terdekat. Satu Canvas hijau transparan di bawah jalur rel menjaga garis operator tetap terlihat. Sakelar awalnya mati. Fokus gerbang tol menyembunyikan lapisan sementara seperti `visiblePlan`. Jarak, waktu dan lingkaran 400/800/1.500 m di laporan lama, skor transit serta SAW tetap memakai perhitungan yang sama.
+
+### Regenerasi lokal dengan Python 3.12
+
+Jalankan dari akar repositori di PowerShell. Dependensi GIS hanya dipakai saat pembuatan data dan pengujian.
+
+```powershell
+python -m venv tmp/osm/venv
+$py = ".\tmp\osm\venv\Scripts\python.exe"
+& $py -m pip install -r scripts/requirements-osm.txt
+& $py scripts/fetch-osm-walk.py
+& $py tests/test_walk.py -v
+& $py scripts/build-walk-isochrones.py
+& $py scripts/validate-walk-isochrones.py
+```
+
+1. Sumber [Geofabrik Jawa](https://download.geofabrik.de/asia/indonesia/java.html) berasal dari [© OpenStreetMap contributors, ODbL 1.0](https://www.openstreetmap.org/copyright). Ekstrak yang dipakai untuk hasil ini bertanggal 22 Desember 2026 pukul 21.21.12 UTC. Unduhan hanya sekali. Skrip memakai ulang `tmp/osm/java.osm.pbf` jika tersedia. Untuk snapshot baru, arsipkan PBF lama dengan nama lain sebelum menjalankan fetch. Simpan PBF yang sama untuk reproduksi.
+2. Pyosmium membaca simpul dan way. Indeks R-tree di SQLite menyimpan way yang memotong batas seluruh stasiun ditambah 3 km. Filter di `walk_network.py` mengecualikan jalan tol, busway, konstruksi, rencana dan larangan pejalan kaki. Jalan privat atau tertutup memerlukan izin eksplisit bagi pejalan kaki. Trunk memerlukan izin atau trotoar. Hanya ID simpul yang sama menyambung ruas. Persilangan gambar jalan tidak membuat simpul.
+3. Builder memproses satu stasiun per giliran dalam jendela sekitar 2,8 km ke setiap sisi. Pada UTM 48S, proyeksi terdekat membagi satu ruas. Jarak ke proyeksi dicatat terpisah dari biaya jaringan. Dijkstra mulai di proyeksi, mengikuti ruas dua arah dan menginterpolasi kedua ujung ruas pada batas 400, 800 dan 1.200 m. Waktu 5, 10 dan 15 menit memakai 80 m/menit.
+4. Setiap zona berupa gabungan buffer 28 m di sepanjang ruas terjangkau. Lubang di bawah 25 m² dibersihkan. Penyederhanaan menjaga topologi dengan toleransi 8 m (10 m bila ukuran melewati 2,5 MB). Setelah pembulatan lima desimal, builder memeriksa inklusi penuh dan memperbaiki tepi bila perlu. Hasil diurutkan berdasarkan ID dan radius. Lebar buffer bisa menjangkau sisi lain penghalang sempit. Portal, tembok, gang dan JPO yang belum terpetakan tetap membatasi akurasi.
+5. Validator memeriksa 375 geometri, metadata, luas, inklusi dan titik Condet Utara [106.85750, -6.264298]. Pada lintang ini sumbu Ciliwung dalam ekstrak berada di sekitar 106.85655 BT. Titik uji berada di luar ketiga zona Pasar Minggu Baru. Sukatani merupakan titik kelurahan OSM 6448184045 sehingga diagnostik lokal hanya menghitung jarak titik itu ke ruas. Skrip menandai snap di atas 150 m dan komponen dengan kurang dari 50 simpul terjangkau pada 1.200 m. Ambang kedua merupakan petunjuk untuk pemeriksaan manual. Aplikasi menampilkan peringatan untuk kedua kondisi.
+
+Pada 18 stasiun, koordinat stasiun berada di luar zona jalan. Bila pin juga di luar zona dan jarak lurusnya paling jauh sebesar jarak proyeksi ditambah 28 m, laporan menampilkan jarak stasiun ke jalan OSM dan menjelaskan ketidakpastian jarak jalan kaki. Menambahkan garis langsung dari koordinat stasiun ke jalan bisa membuat pintasan palsu.
+
 ## Data rencana JUTPI 3
 
 [Audit dan format impor](docs/jutpi3/README.md) berada di luar aplikasi. Skrip Node membaca katalog lokal dan GeoJSON WGS84 dengan jenis sumber serta status verifikasi per fitur. Parser memisahkan visibilitas awal, kebutuhan pemeriksaan stasiun dan peringatan koordinat. Hasil kompilasi ketiga tier masuk ke public dan cache PWA. Katalog dan overlay tidak menjadi input SAW, peringkat atau perhitungan akses.
@@ -134,9 +162,10 @@ Setiap operasi menunggu transaksi selesai sebelum menutup koneksi. Ekspor mengha
 | HTML, JS, CSS, font, PNG, GeoJSON rel aktif dan rencana | Precache saat instalasi | Aplikasi dan analisis rel dapat dibuka setelah instalasi berhasil. |
 | Pasangan rute dan halte bus | NetworkFirst di `transitscope-bus` | Tiap kategori memerlukan kedua berkas yang pernah dimuat. |
 | Gerbang dan arteri | NetworkFirst di `transitscope-roads` | Hanya berkas yang sudah dimuat dan masih tersimpan dapat digunakan. |
+| Zona jalan kaki | StaleWhileRevalidate di `transitscope-walking` | Pin pertama memuat berkas. Salinan yang tersimpan tetap dapat dipakai offline. |
 | Tile CARTO dan OSM | CacheFirst di `transitscope-tiles`, maksimal 600 entri selama 14 hari | Detail jalan dapat kosong di lokasi atau zoom yang belum tersimpan. |
 
-Ketiga cache runtime menyimpan respons HTTP 200. Bus, tol dan arteri dikecualikan dari precache. Pencarian alamat eksternal membutuhkan jaringan untuk kueri baru. Vite menghasilkan `dist/` untuk root `/`. `vercel.json` menangani rute SPA dan mencegah penggunaan salinan HTTP lama untuk `sw.js`.
+Cache runtime menyimpan respons HTTP 200. Bus, tol, arteri dan zona jalan kaki dikecualikan dari precache. Pencarian alamat eksternal membutuhkan jaringan untuk kueri baru. Vite menghasilkan `dist/` untuk root `/`. `vercel.json` menangani rute SPA dan mencegah penggunaan salinan HTTP lama untuk `sw.js`.
 
 ## Verifikasi
 

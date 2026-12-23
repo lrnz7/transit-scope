@@ -12,6 +12,7 @@ import { LocateButton } from './LocateButton'
 import { Hotspot } from './Hotspot'
 import { edgePan } from './lib/edgePan'
 import type { Network, Station } from './lib/network'
+import type { WalkingIndex } from './lib/isochrones'
 import type { PlanFilters, PlanState } from './lib/planned'
 import { colorFor } from './lib/railColors'
 import { radii, type Report } from './lib/scoring'
@@ -93,6 +94,8 @@ function focusPins(map: L.Map, reports: (Report | null)[]) {
 export type MapNavigation = { point: Position; fly: boolean } | 'reset' | null
 
 interface Props extends RoadLayers {
+  walking?: WalkingIndex | null
+  walkReport?: Report | null
   nearest: NearestGates
   hotspot: boolean
   bus: BusCategory[]
@@ -122,6 +125,27 @@ export function MapView(props: Props) {
   const resetBus = useRef<(() => void) | null>(null)
   const planHit = useRef<((event: L.LeafletMouseEvent) => boolean) | null>(null)
   const [map, setMap] = useState<L.Map>()
+  const { walking, walkReport } = props
+  useEffect(() => {
+    if (!map || !walking || !walkReport?.nearest.length) return
+    const pane = map.getPane('walking') ?? map.createPane('walking')
+    pane.style.zIndex = '390'
+    pane.style.pointerEvents = 'none'
+    const renderer = L.canvas({ pane: 'walking' })
+    const group = L.layerGroup().addTo(map)
+    for (const { station } of walkReport.nearest) {
+      for (const zone of walking.rings(station.properties.id)) {
+        L.geoJSON(zone, {
+          pane: 'walking', interactive: false,
+          style: { renderer, color: '#087461', weight: 1, opacity: 0.48, fillOpacity: 0.08 },
+        }).addTo(group)
+      }
+    }
+    return () => {
+      group.remove()
+      renderer.remove()
+    }
+  }, [map, walking, walkReport])
   const [missingTiles, setMissingTiles] = useState(false)
   const [, refresh] = useState(0)
   useLayoutEffect(() => {

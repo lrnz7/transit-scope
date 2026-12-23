@@ -23,6 +23,8 @@ import { basemaps, defaultBase, type Base } from './lib/basemap'
 import { searchAddress, type Address } from './lib/geocoding'
 import { changePlan, type PlanFilters, type PlanState } from './lib/planned'
 import JutpiOptions from './JutpiOptions'
+import { WalkingReport } from './WalkingReport'
+import type { WalkingIndex } from './lib/isochrones'
 import { loadNetwork, type Network, type Station } from './lib/network'
 import { colorFor } from './lib/railColors'
 import {
@@ -629,9 +631,14 @@ function Method({ save }: { save?: () => void }) {
             </button>
           </div>
           <p>
-            Jangkau mengukur jarak lurus dari tiap pin. Estimasi waktu jalan kaki memakai
-            kecepatan {metersPerMinute} m/menit dan pembulatan ke atas. Jalan memutar, kali, tol,
-            dan hambatan fisik lain belum masuk hitungan.
+            Skor dan daftar stasiun memakai jarak lurus dari pin. Waktu di daftar memakai
+            kecepatan {metersPerMinute} m/menit dan dibulatkan ke atas.
+          </p>
+          <h3>Zona jalan kaki</h3>
+          <p>
+            Zona mengikuti jalan yang terhubung di OpenStreetMap hingga 400, 800, dan 1.200 m
+            dari titik jalan terdekat dengan stasiun. Batasnya mencakup sekitar 28 m di sisi
+            jalan. Zona ini memberi perkiraan akses dan tidak mengubah skor.
           </p>
           <h3>Skor Akses Transit</h3>
           <p>
@@ -770,6 +777,20 @@ function App({ network }: { network: Network }) {
     ]
   })
   const report = reports[0]
+  const walkSlot = reports[active] ? active : reports.findIndex(Boolean)
+  const walkReport = reports[walkSlot]
+  const [zones, setZones] = useState<WalkingIndex | null>()
+  const [showWalk, setShowWalk] = useState(false)
+  const needsZones = !!walkReport && !zones
+  useEffect(() => {
+    if (!needsZones) return
+    const controller = new AbortController()
+    import('./lib/isochrones')
+      .then(module => module.loadZones(network, controller.signal))
+      .then(index => { if (!controller.signal.aborted) setZones(index) })
+      .catch(() => { if (!controller.signal.aborted) setZones(null) })
+    return () => controller.abort()
+  }, [network, needsZones])
   const adding = active === pins.length
   const loading = gates === undefined || roads === undefined
   const canSave = points.every(Boolean) && !!modes.length && !selected && !adding
@@ -1046,6 +1067,10 @@ function App({ network }: { network: Network }) {
                 </>
               )
             )}
+            {!selected && !focus && !!walkReport?.nearest.length && (
+              <WalkingReport report={walkReport} pin={slots[walkSlot]} zones={zones}
+                enabled={showWalk} toggle={() => setShowWalk(value => !value)} />
+            )}
             {!selected && rows.length > 0 && (
               <Calculation rows={rows} percent={percent} loading={loading} />
             )}
@@ -1123,6 +1148,8 @@ function App({ network }: { network: Network }) {
         setBase={setBase}
       />
       <MapView
+        walking={showWalk && !focus && !selected ? zones : null}
+        walkReport={walkReport}
         nearest={tab !== 'Transit' && !selected ? nearest : []}
         gates={focus || visibility.gates ? gates : undefined}
         roads={!focus && visibility.roads ? roads : undefined}

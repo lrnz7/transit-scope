@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+* Laporan pin membandingkan jarak lurus ke stasiun terdekat dengan zona jalan kaki 5, 10 dan 15 menit. Skor transit dan SAW tetap sama. Sakelar peta menampilkan zona tiga stasiun terdekat.
+* Ekstrak OSM Jawa 22 Desember 2026 menghasilkan 375 zona untuk 125 stasiun. Workbox menyimpan berkas setelah digunakan. Laporan menandai koneksi terbatas dan menampilkan “Belum tersedia” jika berkas gagal dimuat.
+* Tes mencakup hambatan sungai, JPO, tol, ketercakupan poligon, Condet Utara dan pemuatan ulang offline.
 * Peta JUTPI 3 memakai Canvas dan mengurangi detail di bawah zoom 12. Penjelajah memuat 90 hasil per tahap dan mencari seluruh fitur yang terlihat.
 * Build memisahkan Leaflet. GitHub Actions memeriksa data, tes, build, audit produksi dan regresi Chromium.
 

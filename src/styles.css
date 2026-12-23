@@ -318,6 +318,40 @@ small {
   font-size: 14px;
   color: #142137;
 }
+.walk-report {
+  border-top: 1px solid var(--rule);
+  padding-block: 16px;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.walk-report dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-block: 8px;
+}
+.walk-report dt, .walk-report p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.walk-report dd {
+  font-weight: 700;
+}
+.walk-report button {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  color: var(--blue);
+}
+.walk-report .switch {
+  flex-shrink: 0;
+}
+@container (width < 260px) {
+  .walk-report dl { grid-template-columns: 1fr; }
+}
+@media (width < 760px) {
+  main:not(.expanded) .sheet:not(.dragging) .walk-report { visibility: hidden; }
+}
 .nearest {
   border-top: 1px solid var(--rule);
   padding: 17px 0 8px;
