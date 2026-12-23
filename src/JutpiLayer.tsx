@@ -127,7 +127,8 @@ function createOverlay(map: L.Map, makeSpace: Props['makeSpace']) {
           }
           if (!entry.offset && !next) return
           const shifted = parallel(map, track, detailed ? next : 0)
-          if (detailed) casing.setLatLngs(shifted)
+          // Keep a detached casing aligned if its partner is filtered out at low zoom.
+          casing.setLatLngs(shifted)
           path.setLatLngs(shifted)
         },
       }

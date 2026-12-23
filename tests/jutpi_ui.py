@@ -18,7 +18,7 @@ def count_paths(page, count, name=None):
 
 def page_at(browser, width, height):
     page = browser.new_page(viewport={"width": width, "height": height}, service_workers="block",
-                            has_touch=width < 760)
+                            has_touch=width < 760 or width == 1440)
     page.set_default_timeout(5000)
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("console", lambda msg: errors.append((msg.text, msg.location)) if msg.type == "error" else None)
@@ -163,7 +163,7 @@ def dense_hubs(page):
     # Place two competing targets in each hub so draw order would select the wrong stop.
     data = json.loads(Path("public/data/jutpi3.geojson").read_text(encoding="utf8"))
     sample = data["features"][0]
-    hubs = [("Manggarai",106.85,-6.21), ("Dukuh Atas",106.825525,-6.204851)]
+    hubs = [("Manggarai",106.85015,-6.21061), ("Dukuh Atas",106.825525,-6.204851)]
     features = []
     for name, lon, lat in hubs:
         for dx in [0, 0.00032]:
@@ -181,7 +181,10 @@ def dense_hubs(page):
     count_paths(page, 4)
     for name, lon, lat in hubs:
         page.evaluate("xy=>{planMap.setView(xy,16,{animate:false})}", [lat,lon])
-        page.mouse.click(725,450)
+        if name == "Dukuh Atas":
+            page.touchscreen.tap(725, 450)
+        else:
+            page.mouse.click(725, 450)
         expect(page.locator(".jutpi-popup")).to_contain_text(name)
         page.locator(".plan-popup .leaflet-popup-close-button").click()
     master.click()
