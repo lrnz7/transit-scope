@@ -47,6 +47,21 @@ node --test tests/jutpi3.test.mjs
 
 Perintah audit membangun ulang katalog dari JSON satu baris dalam HTML tanpa menjalankan skrip halaman. Aturan ID khusus versi ini. Periksa ulang jika sidik berkas berubah.
 
-Gunakan GeoJSON FeatureCollection WGS84 tanpa crs, urutan [bujur, lintang]. Setiap Feature memerlukan properties.source berupa teks asal data dan properties.verified bernilai boolean true setelah pemeriksaan manual. Point memerlukan properties.id internal. LineString memerlukan properties.from dan properties.to berupa dua ID bertetangga searah jalur katalog, termasuk titik sambung aktif bila diperlukan. Kirim geometri trase tersendiri untuk setiap segmen. Parser tidak menarik garis antar-marker.
+Gunakan GeoJSON FeatureCollection WGS84 tanpa crs dengan urutan [bujur, lintang]. Point memerlukan `properties.id` internal. LineString memerlukan `properties.from` dan `properties.to` bertetangga searah jalur katalog. Kirim geometri setiap segmen secara terpisah. Periksa snapping dan kecocokan ujung garis di GIS.
 
-Parser memeriksa batas regional kasar, ID, urutan dan duplikasi. Kebenaran snapping dan kecocokan ujung garis dengan lokasi stasiun tetap perlu diperiksa di GIS. Segmen antar-tier memakai nomor tier lebih tinggi. reviewOnly menandai Cek/Parsial dari kedua ujung, notes menyimpan anomali tambahan. Hasil parsial boleh diproses secara terpisah. Tidak ada ekspor otomatis ke aplikasi.
+Setiap fitur memerlukan `source` berupa teks asal data, `source_type` dan boolean `verified` di dalam properties. Parser mempertahankan ketiganya beserta `accuracy_m` (angka terbatas ≥ 0 dalam meter) dan `osm_id` (string) bila tersedia.
+
+| source_type | verified |
+|---|---|
+| osm_verified | true |
+| existing_corridor | true atau false sesuai pemeriksaan |
+| indicative_pdf | false, hanya untuk perkiraan yang sudah dikonversi ke WGS84 |
+
+## Hasil impor
+
+- `defaultOff` menyembunyikan L44–L47 dan S-08 sampai S-10 secara bawaan saat diterapkan oleh UI. Titik aktif yang menjadi ujung segmen tidak memicu flag ini.
+- `needsCheck` menandai 19 stasiun yang tetap tampil bersama tier-nya dengan peringatan. Segmen mewarisi kedua flag dari masing-masing ujung dan memakai nomor tier tertinggi.
+- `reviewOnly` tetap mengikuti keberadaan flag lama untuk kompatibilitas. Gunakan `defaultOff` untuk visibilitas. `notes` menyimpan anomali tambahan.
+- Parser menolak koordinat di luar 105…108 BT atau −8…−5 lintang. Di luar 106,4…107,3 BT atau −6,8…−5,9 lintang, fitur tetap diterima dalam batas keras. Array `warnings` pada FeatureCollection memuat satu entri per posisi dengan `code` bernilai `outside_jabodetabek`, `key` fitur, `index` mulai dari nol dan `coordinates`. Semua batas inklusif.
+
+Tidak ada ekspor otomatis ke aplikasi.

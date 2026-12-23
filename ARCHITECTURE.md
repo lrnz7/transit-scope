@@ -4,7 +4,7 @@ Jangkau adalah aplikasi satu halaman yang menghitung akses rel, akses tol dan sk
 
 ## Data rencana JUTPI 3
 
-[Audit dan format impor](docs/jutpi3/README.md) berada di luar aplikasi. Skrip Node membaca katalog lokal dan GeoJSON terverifikasi. Data ini tidak masuk ke public, cache PWA, SAW, peringkat atau perhitungan akses.
+[Audit dan format impor](docs/jutpi3/README.md) berada di luar aplikasi. Skrip Node membaca katalog lokal dan GeoJSON WGS84 dengan jenis sumber serta status verifikasi per fitur. Parser memisahkan visibilitas awal, kebutuhan pemeriksaan stasiun dan peringatan koordinat. Data ini tidak masuk ke public, cache PWA, SAW, peringkat atau perhitungan akses.
 
 ## v6.0.0
 

@@ -72,6 +72,24 @@ export function audit(html) {
   return {sha256:createHash('sha256').update(html).digest('hex'), lines}
 }
 
+function coordinateSource({source,source_type,verified,accuracy_m,osm_id}) {
+  assert(typeof source === 'string' && source.trim(), 'source wajib diisi')
+  assert(['osm_verified','existing_corridor','indicative_pdf'].includes(source_type), 'source_type tidak valid')
+  assert.equal(typeof verified,'boolean','verified harus boolean')
+  if (source_type === 'osm_verified') assert(verified,'osm_verified memerlukan verified=true')
+  if (source_type === 'indicative_pdf') assert(!verified,'indicative_pdf memerlukan verified=false')
+  const metadata = {source,source_type,verified}
+  if (accuracy_m !== undefined) {
+    assert(Number.isFinite(accuracy_m) && accuracy_m >= 0,'accuracy_m harus angka nonnegatif')
+    metadata.accuracy_m = accuracy_m
+  }
+  if (osm_id !== undefined) {
+    assert.equal(typeof osm_id,'string','osm_id harus string')
+    metadata.osm_id = osm_id
+  }
+  return metadata
+}
+
 export function parseSnapped(catalog, geo) {
   assert.equal(geo.type,'FeatureCollection')
   assert(!geo.crs || geo.crs.properties?.name === 'urn:ogc:def:crs:OGC:1.3:CRS84')
@@ -81,18 +99,14 @@ export function parseSnapped(catalog, geo) {
     path.slice(1).forEach((id,i) => edges.add(path[i]+'>'+id))
   }
   const used = new Set()
-  function validate([lon,lat]) {
-    assert(Number.isFinite(lon) && Number.isFinite(lat) &&
-      lon >= 105 && lon <= 108 && lat >= -8 && lat <= -5, 'Periksa WGS84 [lon,lat]')
-  }
-  return {type:geo.type, features:geo.features.map(f => {
+  const warnings = []
+  const features = geo.features.map(f => {
     assert.equal(f.type,'Feature')
     const {type,coordinates} = f.geometry
-    const {id,from,to,source,verified} = f.properties
-    assert(verified === true && typeof source === 'string' && source.trim())
+    const {id,from,to} = f.properties
+    const metadata = coordinateSource(f.properties)
     let key, endpoints
     if (type === 'Point') {
-      validate(coordinates)
       key = id
       endpoints = [stations.get(id)]
     } else {
@@ -100,9 +114,16 @@ export function parseSnapped(catalog, geo) {
       key = from+'>'+to
       assert(edges.has(key),key)
       assert(coordinates.length >= 2)
-      coordinates.forEach(validate)
       endpoints = [stations.get(from),stations.get(to)]
     }
+    const positions = type === 'Point' ? [coordinates] : coordinates
+    positions.forEach(([lon,lat],index) => {
+      assert(Number.isFinite(lon) && Number.isFinite(lat) &&
+        lon >= 105 && lon <= 108 && lat >= -8 && lat <= -5, 'Periksa WGS84 [lon,lat] ' + key)
+      if (lon < 106.4 || lon > 107.3 || lat < -6.8 || lat > -5.9) {
+        warnings.push({code:'outside_jabodetabek',key,index,coordinates:[lon,lat]})
+      }
+    })
     assert(!used.has(key),key)
     used.add(key)
     assert(endpoints.every(s => s && s.status !== 'antarkota'),key)
@@ -110,10 +131,13 @@ export function parseSnapped(catalog, geo) {
     assert(planned.length || endpoints.some(s => s.status === 'cek'),key)
     const tier = Math.max(...planned.map(s => s.tier),0) || null
     const flags = endpoints.flatMap(s => s.flags.map(flag => s.id+' '+flag))
-    return {type:'Feature',geometry:f.geometry, properties:{key,source,tier,flags,
+    const defaultOff = endpoints.some(s => s.status === 'cek' || s.flags.includes('Lanjutan L43'))
+    const needsCheck = endpoints.some(s => s.tier && s.flags.some(flag => flag !== 'Lanjutan L43'))
+    return {type:'Feature',geometry:f.geometry, properties:{key,...metadata,tier,flags,defaultOff,needsCheck,
       notes:endpoints.filter(s => s.note).map(s => s.id+' '+s.note),
       reviewOnly:flags.length > 0, ids:endpoints.map(s => s.id)}}
-  })}
+  })
+  return {type:geo.type,features,warnings}
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

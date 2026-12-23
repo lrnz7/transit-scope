@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+* Parser JUTPI 3 membedakan titik tersembunyi dan titik yang perlu diperiksa, mewajibkan jenis sumber koordinat dan memperingatkan posisi di luar Jabodetabek.
+
 * Menambahkan audit ID, klasifikasi tier dan parser GeoJSON JUTPI 3. Tampilan peta tetap sama sampai geometri tersedia.
 
 ## [6.0.0]
