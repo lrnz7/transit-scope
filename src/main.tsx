@@ -670,8 +670,9 @@ function Method({ save }: { save?: () => void }) {
           <h3>Cakupan data</h3>
           <p>
             Jaringan KRL mencakup Bogor, Nambo, Cikarang, Rangkasbitung, Tangerang dan Tanjung
-            Priok. Skor hanya menghitung stasiun dalam data. Peta jalan mencakup wilayah yang lebih
-            luas.
+            Priok. Commuter Line Basoetta menghubungkan Bogor dan Bandara Soekarno-Hatta melalui
+            Manggarai. Skor hanya menghitung stasiun dalam data. Peta jalan mencakup wilayah yang
+            lebih luas.
           </p>
           <p>
             Data rel dan jalan © OpenStreetMap contributors (ODbL). Peta terang © CARTO. Pencarian

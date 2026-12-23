@@ -258,7 +258,9 @@ export function MapView(props: Props) {
           },
         }).addTo(group)
       })
-    const routes = network.lines.filter((l) => modes.includes(l.properties.mode))
+    const visible = network.lines.filter((l) => modes.includes(l.properties.mode))
+    const routes = visible.filter((l) => l.properties.id !== 'basoetta')
+    const basoetta = visible.find((l) => l.properties.id === 'basoetta')
     const stroke = detailed ? 5 : 3.5
     for (const line of routes) {
       L.geoJSON(line, { interactive: false, style: { color: '#fff', weight: stroke + 3 } }).addTo(
@@ -286,6 +288,14 @@ export function MapView(props: Props) {
       if (count > 1)
         L.polyline(coords.slice(0, count), { ...style, dashArray: '10 14' }).addTo(group)
       L.polyline(coords.slice(Math.max(0, count - 1)), style).addTo(group)
+    }
+    // Draw the complete airport service last, without a white casing over shared tracks.
+    if (basoetta) {
+      L.polyline(basoetta.geometry.coordinates.map(ll), {
+        color: colorFor(basoetta.properties),
+        weight: 2,
+        interactive: false,
+      }).addTo(group)
     }
     for (const slot of order) {
       const report = reports[slot]

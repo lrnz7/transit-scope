@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { validate } from '../scripts/validate-geojson.mjs'
+import { colorFor } from '../src/lib/railColors.ts'
 import { analyze, distanceScore } from '../src/lib/scoring.ts'
 
 const load = (name) =>
@@ -73,8 +74,15 @@ test('tolak data duplikat, properti kosong, koordinat rusak, dan tetangga tidak 
 })
 
 test('cakupan lima lin KRL, cabang dan urutan stasiun perpanjangan', () => {
-  const corridor = (id) => lines.features.find((line) => line.properties.id === id).properties.stations
-  assert.deepEqual(corridor('bogor').slice(-5), ['depok', 'citayam', 'bojong-gede', 'cilebut', 'bogor'])
+  const corridor = (id) =>
+    lines.features.find((line) => line.properties.id === id).properties.stations
+  assert.deepEqual(corridor('bogor').slice(-5), [
+    'depok',
+    'citayam',
+    'bojong-gede',
+    'cilebut',
+    'bogor',
+  ])
   assert.deepEqual(corridor('nambo'), ['citayam', 'pondok-rajeg', 'cibinong', 'nambo'])
   assert.deepEqual(corridor('cikarang').slice(-5), [
     'bekasi-timur',
@@ -146,4 +154,48 @@ test('LRT Jakarta 1B terhubung ke KRL di Manggarai dan terpisah dari Matraman KR
     assert.equal(report.nearest[0].station, hub)
     assert.equal(report.bonus, 15)
   }
+})
+
+test('Basoetta tersambung dari Bogor melalui Manggarai sampai titik berhenti bandara', () => {
+  const line = lines.features.find((l) => l.properties.id === 'basoetta')
+  assert.deepEqual(line.properties.osm_relations, [17675694, 17675695])
+  assert.equal(line.properties.mode, 'KRL')
+  assert.equal(colorFor(line.properties), '#1E3A8A')
+  assert.equal(colorFor({ id: 'tangerang' }), '#C25F28')
+  assert.equal(colorFor({ id: 'bogor' }), '#EC2329')
+  const ids = [
+    'bogor',
+    'depok-baru',
+    'manggarai',
+    'bni-city',
+    'duri',
+    'rawa-buaya',
+    'batuceper',
+    'bandara-soekarno-hatta',
+  ]
+  assert.deepEqual(line.properties.stations, ids)
+  const stops = points.features.filter((s) => s.properties.corridors.includes('basoetta'))
+  assert.equal(stops.length, ids.length)
+  for (const id of ids.slice(0, -1)) {
+    const station = stops.find((s) => s.properties.id === id)
+    assert.equal(station.properties.is_hub, true)
+    assert.ok(station.properties.corridors.length > 1)
+    assert.equal(
+      points.features.filter((s) => s.properties.name === station.properties.name).length,
+      1,
+    )
+  }
+  const airport = stops.find((s) => s.properties.id === ids.at(-1))
+  const xy = airport.geometry.coordinates
+  assert.deepEqual(xy, [106.6510538, -6.1278915])
+  const coords = line.geometry.coordinates
+  assert.deepEqual(coords.at(-1), xy)
+  const batuceper = stops.find((s) => s.properties.id === 'batuceper')
+  const index = coords.findIndex((c) => c.join() === batuceper.geometry.coordinates.join())
+  assert.ok(index > 0 && coords.length - index > 10)
+  const report = analyze(xy, points.features, ['KRL'])
+  assert.equal(report.nearest[0].station, airport)
+  assert.equal(report.nearest[0].meters, 0)
+  assert.equal(report.score, 70)
+  assert.equal(analyze(xy, points.features, ['MRT']).score, 0)
 })

@@ -10,7 +10,15 @@ Empat label kategori kini memakai bahasa sehari-hari dengan ambang yang sama. Un
 
 ### Cakupan Commuter Line Basoetta
 
-Rute Manggarai–Bandara Soekarno-Hatta melalui BNI City, Duri dan Batuceper serta Bogor–Bandara Soekarno-Hatta belum masuk jaringan aktif. Akses sumber operator dan OpenStreetMap mengembalikan HTTP 403. Data lokal belum memuat geometri terverifikasi untuk kedua layanan. Titik bandara di lapisan rencana MRT tidak digunakan. Verifikasi urutan pemberhentian, koordinat stasiun dan geometri jalur sebelum memperbarui kedua GeoJSON aktif.
+Ekspor Overpass Turbo lokal `scripts/basoetta-osm.geojson` dari commit `e15fb95` (23 Desember 2026, 03.11 UTC, © OpenStreetMap contributors, ODbL) memuat [Bandara–Bogor](https://www.openstreetmap.org/relation/17675694) dan [Bogor–Bandara](https://www.openstreetmap.org/relation/17675695). Kedua arah membentuk satu koridor KRL `basoetta`. Manggarai–Bandara merupakan bagian koridor ini. Ekspor tidak mencantumkan relasi terpisah yang berawal di Manggarai. Git mengabaikan salinan mentah setelah ekstraksi.
+
+Urutan pemberhentian mengikuti posisi anggota kedua relasi. Tujuh stasiun menggunakan ID dan koordinat jaringan aktif yang sudah ada, yaitu Bogor, Depok Baru, Manggarai, BNI City, Duri, Rawa Buaya dan Batuceper. Titik berhenti arah berlawanan di sekitar BNI City mengapit titik stasiun yang ada. Jangkau menggabungkan pasangan itu di BNI City. [Node 10246792254](https://www.openstreetmap.org/node/10246792254) menambahkan stasiun Bandara Soekarno-Hatta. Tujuh simpul bersama berstatus transit, termasuk Bogor, Depok Baru dan Rawa Buaya. Semua layanan ini tetap menggunakan satu moda KRL untuk skor keragaman. Jaringan aktif berisi 126 stasiun dan 12 lintasan.
+
+Geometri memakai komponen utama relasi 17675694 dalam urutan terbalik karena jalurnya paling dekat dengan titik Duri yang ada. Garis berhenti di node bandara. Komponen pendek yang menelusuri ulang jalur di Duri dikeluarkan. Penyederhanaan Douglas–Peucker per ruas antarstasiun memakai toleransi 0,000025 derajat dan mempertahankan setiap simpul stasiun. Penyesuaian ke titik bersama menghasilkan selisih maksimum sekitar 38 m dari geometri sumber yang dipotong di stasiun bandara.
+
+`MapView` menggambar seluruh garis Basoetta setelah rel reguler, termasuk ruas Batuceper–Bandara. Garis navy `#1E3A8A` selebar 2 piksel tanpa tepi putih menjaga jalur KRL di bawahnya tetap terlihat. Legenda dan panel stasiun memakai warna yang sama melalui `colorFor`.
+
+Alamat produksi Jangkau adalah [jangkau-jabodetabek.vercel.app](https://jangkau-jabodetabek.vercel.app/).
 
 ## Jaringan rel dan alur laporan
 
