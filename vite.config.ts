@@ -6,6 +6,13 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig(({ mode }) => ({
   base: '/',
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: { groups: [{ name: 'leaflet', test: /node_modules[\\/]leaflet[\\/]/ }] },
+      },
+    },
+  },
   define: {
     'import.meta.env.ROAD_FILES': JSON.stringify(
       ['toll-gates', 'arterial-roads'].filter((name) => existsSync(`public/data/${name}.geojson`)),

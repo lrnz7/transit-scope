@@ -1,5 +1,10 @@
 # Riwayat Jangkau
 
+## [Unreleased]
+
+* Peta JUTPI 3 memakai Canvas dan mengurangi detail di bawah zoom 12. Penjelajah memuat 90 hasil per tahap dan mencari seluruh fitur yang terlihat.
+* Build memisahkan Leaflet. GitHub Actions memeriksa data, tes, build, audit produksi dan regresi Chromium.
+
 ## [7.0.0] - 2026-12-23
 
 ### Added

@@ -45,7 +45,7 @@ export function whiteContrast(hex: string) {
 }
 
 // A reversed path needs the opposite normal to stay in the same screen reference frame.
-export function routeOffsets(items: Proposal[]) {
+export function routeGroups(items: Proposal[]) {
   const groups = new Map<string, { key: string; direction: number }[]>()
   for (const { geometry, properties } of items) {
     if (geometry.type !== 'LineString') continue
@@ -56,8 +56,14 @@ export function routeOffsets(items: Proposal[]) {
     group.push({ key: properties.key, direction: signature === forward ? 1 : -1 })
     groups.set(signature, group)
   }
+  return [...groups.values()].filter(group => group.length > 1)
+}
+
+export function routeOffsets(items: Proposal[], groups = routeGroups(items)) {
+  const visible = new Set(items.map(item => item.properties.key))
   const offsets = new Map<string, number>()
-  for (const group of groups.values()) {
+  for (const candidates of groups) {
+    const group = candidates.filter(item => visible.has(item.key))
     if (group.length < 2) continue
     group.sort((a, b) => a.key.localeCompare(b.key))
     group.forEach(({ key, direction }, i) =>

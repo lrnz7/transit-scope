@@ -2,14 +2,13 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import L from 'leaflet'
 import {
   lineStyle,
-  lineTitle,
   loadPlanned,
   visibleProposal,
   type PlanFilters,
   type PlanState,
   type Proposal,
 } from './lib/planned'
-import { routeOffsets, whiteContrast } from './lib/proposalDetails'
+import { routeGroups, routeOffsets, whiteContrast } from './lib/proposalDetails'
 import { planPopup } from './lib/planPopup'
 
 type Props = {
@@ -51,9 +50,11 @@ type Entry = {
 function createOverlay(map: L.Map, makeSpace: Props['makeSpace']) {
   const pane = map.getPane('jutpi') ?? map.createPane('jutpi')
   pane.style.zIndex = '610'
-  const renderer = L.svg({ pane: 'jutpi' })
+  const renderer = L.canvas({ pane: 'jutpi', padding: 0.5, tolerance: 22 })
+  let detailed = map.getZoom() >= 12
   const group = L.layerGroup().addTo(map)
-  const style = { renderer, pane: 'jutpi', bubblingMouseEvents: false }
+  // Canvas picks the last painted hit. Let MapView rank all candidates by screen distance.
+  const style = { renderer, pane: 'jutpi', interactive: false }
   const popup = planPopup(map, makeSpace)
   const routes = new Map<string, Entry>()
   const markers = new Map<string, Entry>()
@@ -73,22 +74,25 @@ function createOverlay(map: L.Map, makeSpace: Props['makeSpace']) {
           (q.line === 'LT' && q.tier === 1) ||
           q.source_type === 'existing_corridor',
       )
-      const path = L.circleMarker([y, x], {
-        ...style,
+      const full = {
         weight: check || tram ? 2.5 : 2,
         color: check || tram || pale ? '#302b27' : p.hex,
         dashArray: check ? '4 2' : undefined,
         fillOpacity: ring && !check && !tram ? 0.03 : 1,
         fillColor: check ? '#ffbd38' : tram ? '#FCE606' : pale ? p.hex : '#fff',
         className: check ? 'jutpi-check' : ring ? 'jutpi-ring' : 'jutpi-stop',
-      }).addTo(group)
+      }
+      const dot = { weight: 1, color: pale ? '#27374a' : p.hex, fillColor: p.hex,
+        fillOpacity: 1, dashArray: undefined }
+      const path = L.circleMarker([y, x], { ...style, ...full }).addTo(group)
       entry = {
         items,
         path,
         offset,
         update() {
-          const radius = map.getZoom() >= 13 ? 6 : map.getZoom() >= 11 ? 4 : 3
-          path.setRadius(check || ring || tram ? radius + 3 : radius)
+          const radius = map.getZoom() >= 13 ? 6 : 4
+          path.setStyle(detailed ? full : dot)
+          path.setRadius(detailed ? radius + (check || ring || tram ? 3 : 0) : 2.5)
         },
       }
     } else {
@@ -100,11 +104,12 @@ function createOverlay(map: L.Map, makeSpace: Props['makeSpace']) {
         interactive: false,
         weight: weight + 2,
         color: pale ? '#27374a' : '#fff',
-      }).addTo(group)
+      })
+      if (detailed) group.addLayer(casing)
       const path = L.polyline(track, {
         ...options,
         color: p.hex,
-        weight,
+        weight: detailed ? weight : 1.5,
         className: 'jutpi-' + p.line,
       }).addTo(group)
       entry = {
@@ -113,28 +118,38 @@ function createOverlay(map: L.Map, makeSpace: Props['makeSpace']) {
         casing,
         offset,
         update(next) {
-          const shifted = parallel(map, track, next)
-          casing.setLatLngs(shifted)
+          if (detailed !== group.hasLayer(casing)) {
+            path.setStyle({ weight: detailed ? weight : 1.5 })
+            if (detailed) {
+              group.addLayer(casing)
+              path.bringToFront()
+            } else group.removeLayer(casing)
+          }
+          if (!entry.offset && !next) return
+          const shifted = parallel(map, track, detailed ? next : 0)
+          if (detailed) casing.setLatLngs(shifted)
           path.setLatLngs(shifted)
         },
       }
     }
     if (!entry.casing || offset) entry.update(offset)
-    entry.path.on('click', (e) => popup.open(p.key, items, e.latlng, false))
-    const title = document.createElementNS('http://www.w3.org/2000/svg', 'title')
-    title.textContent = items.map((f) => lineTitle(f.properties.line)).join(' / ')
-    entry.path.getElement()?.append(title)
     return entry
   }
 
   function zoom() {
-    for (const entry of markers.values()) entry.update(0)
-    for (const entry of routes.values()) if (entry.offset) entry.update(entry.offset)
+    const changed = detailed !== (map.getZoom() >= 12)
+    detailed = map.getZoom() >= 12
+    for (const entry of routes.values())
+      if (changed || (detailed && entry.offset)) entry.update(entry.offset)
+    for (const entry of markers.values()) {
+      entry.update(0)
+      if (changed && detailed) entry.path.bringToFront()
+    }
   }
   map.on('zoomend', zoom)
 
-  function reconcile(items: Proposal[]) {
-    const offsets = routeOffsets(items)
+  function reconcile(items: Proposal[], groups: ReturnType<typeof routeGroups>) {
+    const offsets = routeOffsets(items, groups)
     const nextRoutes = new Map<string, Proposal[]>()
     const nextMarkers = new Map<string, Proposal[]>()
     byKey.clear()
@@ -174,8 +189,8 @@ function createOverlay(map: L.Map, makeSpace: Props['makeSpace']) {
           index.set(key, entry)
           if (entry.casing) addedRoute = true
         } else if (offset !== entry.offset) {
-          entry.offset = offset
           entry.update(offset)
+          entry.offset = offset
         }
         for (const f of members) byKey.set(f.properties.key, entry)
       }
@@ -193,9 +208,8 @@ function createOverlay(map: L.Map, makeSpace: Props['makeSpace']) {
       map.setView(at, Math.max(14, map.getZoom()), { animate: false })
       popup.open(entry.items[0].properties.key, entry.items, at, true)
     },
-    // Use the nearest projected feature in a 44 px target without adding SVG paths.
     hit(e: L.LeafletMouseEvent) {
-      let best = 22
+      let best = Infinity
       let selected: Entry | undefined
       let at = e.latlng
       for (const index of [markers, routes])
@@ -207,7 +221,7 @@ function createOverlay(map: L.Map, makeSpace: Props['makeSpace']) {
               : path.closestLayerPoint(e.layerPoint)
           if (!point) continue
           const distance = point.distanceTo(e.layerPoint)
-          if (distance < best) {
+          if (distance <= renderer.options.tolerance! && distance < best) {
             selected = entry
             at = map.layerPointToLatLng(point)
             best = distance
@@ -228,14 +242,14 @@ function createOverlay(map: L.Map, makeSpace: Props['makeSpace']) {
 }
 
 export default function JutpiLayer({ map, filters, report, makeSpace, hit }: Props) {
-  const [features, setFeatures] = useState<Proposal[]>()
+  const [features, setFeatures] = useState<{ data: Proposal[]; groups: ReturnType<typeof routeGroups> }>()
   const overlay = useRef<ReturnType<typeof createOverlay> | null>(null)
   useEffect(() => {
     const controller = new AbortController()
     report({ status: 'loading', visibleCount: 0 })
     loadPlanned(controller.signal)
       .then((data) => {
-        if (!controller.signal.aborted) setFeatures(data)
+        if (!controller.signal.aborted) setFeatures({ data, groups: routeGroups(data) })
       })
       .catch(() => {
         if (!controller.signal.aborted) report({ status: 'error', visibleCount: 0 })
@@ -257,8 +271,8 @@ export default function JutpiLayer({ map, filters, report, makeSpace, hit }: Pro
   useEffect(() => {
     const instance = overlay.current
     if (!instance || !features) return
-    const items = features.filter((f) => visibleProposal(f, filters))
-    instance.reconcile(items)
+    const items = features.data.filter((f) => visibleProposal(f, filters))
+    instance.reconcile(items, features.groups)
     report({ status: 'ready', items, visibleCount: items.length, open: instance.open })
   }, [features, filters, report, map, makeSpace, hit])
   return null
