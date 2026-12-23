@@ -1,3 +1,4 @@
+import { tierOne } from './jutpi3-tier1.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 import { pathToFileURL } from 'node:url'
@@ -176,6 +177,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
   }
   const { stations, lines } = validate(read('stations'), read('lines'))
+  const jutpi = read('jutpi3-tier1')
+  assert.deepEqual(jutpi, tierOne())
+  assert.deepEqual(jutpi.warnings, [])
+  console.log('JUTPI 3 Tier 1 valid. ' + jutpi.features.length + ' fitur, 0 peringatan.')
   const planned = validatePlanned(read('planned-stations'), read('planned-lines'))
   console.log('Rencana 2045 valid. ' + planned.stations + ' titik, ' + planned.lines + ' koridor.')
   console.log('GeoJSON valid. ' + stations + ' stasiun, ' + lines + ' lintasan.')

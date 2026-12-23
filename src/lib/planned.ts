@@ -1,29 +1,33 @@
 import type { Feature, LineString, Point } from 'geojson'
 
-type Proposal = Feature<
-  LineString | Point,
-  {
-    name: string
-    source: string
-    status: 'planned'
-    mode?: string
-  }
->
+export type PlanFilters = { tier1: boolean; partial: boolean }
+export type Proposal = Feature<LineString | Point, {
+  key: string
+  line: string
+  hex: string
+  source: string
+  source_type: 'osm_verified' | 'existing_corridor' | 'indicative_pdf'
+  verified: boolean
+  tier: number | null
+  defaultOff: boolean
+  needsCheck: boolean
+  flags: string[]
+  notes: string[]
+  stops: { id: string; nama: string; kode_pdf: string; simpul: string }[]
+}>
 
-export async function loadPlanned(signal: AbortSignal) {
-  async function read(name: string): Promise<Proposal[]> {
-    const response = await fetch('/data/planned-' + name + '.geojson', { signal })
-    if (!response.ok) throw new Error(name)
-    const { features } = await response.json()
-    if (
-      !Array.isArray(features) ||
-      !features.length ||
-      features.some((f) => f.properties.status !== 'planned')
-    )
-      throw new Error(name)
-    return features
-  }
+export function visibleProposal({properties:p,geometry}: Proposal, filters: PlanFilters) {
+  if (p.line === 'BT' && geometry.type !== 'Point') return false
+  if (p.defaultOff && !filters.partial) return false
+  return p.tier === 1 ? filters.tier1 : p.tier === null && p.defaultOff
+}
 
-  const [lines, stations] = await Promise.all([read('lines'), read('stations')])
-  return [...lines, ...stations]
+export async function loadPlanned(signal: AbortSignal): Promise<Proposal[]> {
+  const response = await fetch('/data/jutpi3-tier1.geojson', { signal })
+  if (!response.ok) throw new Error('JUTPI 3')
+  const {features} = await response.json()
+  if (!Array.isArray(features) || !features.length ||
+      features.some(f => !f.properties?.stops?.length || !f.geometry))
+    throw new Error('GeoJSON JUTPI 3 tidak valid')
+  return features
 }

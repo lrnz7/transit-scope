@@ -2,9 +2,11 @@
 
 ## Belum dirilis
 
+* Lapisan JUTPI 3 kini menampilkan 33 titik dan 17 segmen Tier 1. Popup memuat ID, sumber, status verifikasi dan peringatan. Menu Lapisan peta dan panel analisis menandai saat layer aktif.
+
 * Parser JUTPI 3 membedakan titik tersembunyi dan titik yang perlu diperiksa, mewajibkan jenis sumber koordinat dan memperingatkan posisi di luar Jabodetabek.
 
-* Menambahkan audit ID, klasifikasi tier dan parser GeoJSON JUTPI 3. Tampilan peta tetap sama sampai geometri tersedia.
+* Menambahkan audit ID, klasifikasi tier dan parser GeoJSON JUTPI 3.
 
 ## [6.0.0]
 

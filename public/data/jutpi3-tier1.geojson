@@ -1,0 +1,2326 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.871941,
+          -6.215075
+        ]
+      },
+      "properties": {
+        "key": "J-10",
+        "source": "stations.geojson#jatinegara",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "J-10"
+        ],
+        "line": "J",
+        "hex": "#662C91",
+        "stops": [
+          {
+            "id": "J-10",
+            "nama": "Jatinegara",
+            "kode_pdf": "J10",
+            "simpul": "C-16"
+          }
+        ],
+        "id": "J-10"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.862212,
+          -6.208563
+        ]
+      },
+      "properties": {
+        "key": "J-09",
+        "source": "stations.geojson#pondok-jati",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "J-09"
+        ],
+        "line": "J",
+        "hex": "#662C91",
+        "stops": [
+          {
+            "id": "J-09",
+            "nama": "Pondok Jati",
+            "kode_pdf": "J09",
+            "simpul": "C-01"
+          }
+        ],
+        "id": "J-09"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.85549,
+          -6.192261
+        ]
+      },
+      "properties": {
+        "key": "J-08",
+        "source": "stations.geojson#kramat",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "J-08"
+        ],
+        "line": "J",
+        "hex": "#662C91",
+        "stops": [
+          {
+            "id": "J-08",
+            "nama": "Kramat",
+            "kode_pdf": "J08",
+            "simpul": "C-02"
+          }
+        ],
+        "id": "J-08"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.850198,
+          -6.185241
+        ]
+      },
+      "properties": {
+        "key": "J-07",
+        "source": "stations.geojson#gang-sentiong",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "J-07"
+        ],
+        "line": "J",
+        "hex": "#662C91",
+        "stops": [
+          {
+            "id": "J-07",
+            "nama": "Gang Sentiong",
+            "kode_pdf": "J07",
+            "simpul": "C-03"
+          }
+        ],
+        "id": "J-07"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.844095,
+          -6.172757
+        ]
+      },
+      "properties": {
+        "key": "J-06",
+        "source": "stations.geojson#pasar-senen",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "J-06"
+        ],
+        "line": "J",
+        "hex": "#662C91",
+        "stops": [
+          {
+            "id": "J-06",
+            "nama": "Pasar Senen",
+            "kode_pdf": "J06",
+            "simpul": "C-04"
+          }
+        ],
+        "id": "J-06"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.841246,
+          -6.160763
+        ]
+      },
+      "properties": {
+        "key": "J-05",
+        "source": "stations.geojson#kemayoran",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "J-05"
+        ],
+        "line": "J",
+        "hex": "#662C91",
+        "stops": [
+          {
+            "id": "J-05",
+            "nama": "Kemayoran",
+            "kode_pdf": "J05",
+            "simpul": "C-05"
+          }
+        ],
+        "id": "J-05"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.836615,
+          -6.144426
+        ]
+      },
+      "properties": {
+        "key": "J-04",
+        "source": "stations.geojson#rajawali",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "J-04"
+        ],
+        "line": "J",
+        "hex": "#662C91",
+        "stops": [
+          {
+            "id": "J-04",
+            "nama": "Rajawali",
+            "kode_pdf": "J04",
+            "simpul": "C-06"
+          }
+        ],
+        "id": "J-04"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.846456,
+          -6.127855
+        ]
+      },
+      "properties": {
+        "key": "J-03",
+        "source": "stations.geojson#ancol",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "J-03"
+        ],
+        "line": "J",
+        "hex": "#662C91",
+        "stops": [
+          {
+            "id": "J-03",
+            "nama": "Ancol",
+            "kode_pdf": "J03",
+            "simpul": "TP-03"
+          }
+        ],
+        "id": "J-03"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.861363,
+          -6.12283
+        ]
+      },
+      "properties": {
+        "key": "J-02",
+        "source": "stations.geojson#jakarta-international-stadium",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "J-02"
+        ],
+        "line": "J",
+        "hex": "#662C91",
+        "stops": [
+          {
+            "id": "J-02",
+            "nama": "JIS",
+            "kode_pdf": "J02",
+            "simpul": "TP-04"
+          }
+        ],
+        "id": "J-02"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.88145,
+          -6.110601
+        ]
+      },
+      "properties": {
+        "key": "J-01",
+        "source": "stations.geojson#tanjung-priok",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "J-01"
+        ],
+        "line": "J",
+        "hex": "#662C91",
+        "stops": [
+          {
+            "id": "J-01",
+            "nama": "Tanjung Priok",
+            "kode_pdf": "J01",
+            "simpul": "TP-05"
+          }
+        ],
+        "id": "J-01"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.906328,
+          -6.466394
+        ]
+      },
+      "properties": {
+        "key": "LT-15",
+        "source": "stations.geojson#nambo",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "LT-15"
+        ],
+        "line": "LT",
+        "hex": "#A32560",
+        "stops": [
+          {
+            "id": "LT-15",
+            "nama": "Nambo",
+            "kode_pdf": "LT15",
+            "simpul": "LT-15"
+          }
+        ],
+        "id": "LT-15"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.852498,
+          -6.464113
+        ]
+      },
+      "properties": {
+        "key": "LT-17",
+        "source": "stations.geojson#cibinong",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "LT-17"
+        ],
+        "line": "LT",
+        "hex": "#A32560",
+        "stops": [
+          {
+            "id": "LT-17",
+            "nama": "Cibinong",
+            "kode_pdf": "LT17",
+            "simpul": "LT-17"
+          }
+        ],
+        "id": "LT-17"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.824286,
+          -6.460689
+        ]
+      },
+      "properties": {
+        "key": "LT-18",
+        "source": "stations.geojson#pondok-rajeg",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "LT-18"
+        ],
+        "line": "LT",
+        "hex": "#A32560",
+        "stops": [
+          {
+            "id": "LT-18",
+            "nama": "Pondok Rajeg",
+            "kode_pdf": "LT18",
+            "simpul": "LT-18"
+          }
+        ],
+        "id": "LT-18"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.802348,
+          -6.44882
+        ]
+      },
+      "properties": {
+        "key": "LT-19",
+        "source": "stations.geojson#citayam",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "LT-19"
+        ],
+        "line": "LT",
+        "hex": "#A32560",
+        "stops": [
+          {
+            "id": "LT-19",
+            "nama": "Citayam",
+            "kode_pdf": "LT19",
+            "simpul": "B-22"
+          }
+        ],
+        "id": "LT-19"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.823,
+          -6.183
+        ]
+      },
+      "properties": {
+        "key": "M-21",
+        "source": "planned-stations.geojson#plan-thamrin",
+        "source_type": "indicative_pdf",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "M-21"
+        ],
+        "line": "M",
+        "hex": "#CB1F47",
+        "stops": [
+          {
+            "id": "M-21",
+            "nama": "Thamrin",
+            "kode_pdf": "M21",
+            "simpul": "M-21"
+          }
+        ],
+        "id": "M-21"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.822,
+          -6.176
+        ]
+      },
+      "properties": {
+        "key": "M-22",
+        "source": "planned-stations.geojson#plan-monas",
+        "source_type": "indicative_pdf",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "M-22"
+        ],
+        "line": "M",
+        "hex": "#CB1F47",
+        "stops": [
+          {
+            "id": "M-22",
+            "nama": "Monas",
+            "kode_pdf": "M22",
+            "simpul": "M-22"
+          }
+        ],
+        "id": "M-22"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.82,
+          -6.166
+        ]
+      },
+      "properties": {
+        "key": "M-23",
+        "source": "planned-stations.geojson#plan-harmoni",
+        "source_type": "indicative_pdf",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "M-23"
+        ],
+        "line": "M",
+        "hex": "#CB1F47",
+        "stops": [
+          {
+            "id": "M-23",
+            "nama": "Harmoni",
+            "kode_pdf": "M23",
+            "simpul": "M-23"
+          }
+        ],
+        "id": "M-23"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.815,
+          -6.144
+        ]
+      },
+      "properties": {
+        "key": "M-26",
+        "source": "planned-stations.geojson#plan-glodok",
+        "source_type": "indicative_pdf",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "M-26"
+        ],
+        "line": "M",
+        "hex": "#CB1F47",
+        "stops": [
+          {
+            "id": "M-26",
+            "nama": "Glodok",
+            "kode_pdf": "M26",
+            "simpul": "M-26"
+          }
+        ],
+        "id": "M-26"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.816119,
+          -6.137467
+        ]
+      },
+      "properties": {
+        "key": "M-27",
+        "source": "stations.geojson#jakarta-kota",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "M-27"
+        ],
+        "line": "M",
+        "hex": "#CB1F47",
+        "stops": [
+          {
+            "id": "M-27",
+            "nama": "Jakarta Kota",
+            "kode_pdf": "M27",
+            "simpul": "B-01"
+          }
+        ],
+        "id": "M-27"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.82809,
+          -6.13249
+        ]
+      },
+      "properties": {
+        "key": "M-28",
+        "source": "stations.geojson#kampung-bandan",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [
+          "M-28 cek_label"
+        ],
+        "defaultOff": false,
+        "needsCheck": true,
+        "notes": [],
+        "reviewOnly": true,
+        "ids": [
+          "M-28"
+        ],
+        "line": "M",
+        "hex": "#CB1F47",
+        "stops": [
+          {
+            "id": "M-28",
+            "nama": "Kampung Bandan Mangga Dua",
+            "kode_pdf": "M28",
+            "simpul": "C-07"
+          }
+        ],
+        "id": "M-28"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.834,
+          -6.125
+        ]
+      },
+      "properties": {
+        "key": "M-29",
+        "source": "planned-stations.geojson#plan-ancol-park",
+        "source_type": "indicative_pdf",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "M-29"
+        ],
+        "line": "M",
+        "hex": "#CB1F47",
+        "stops": [
+          {
+            "id": "M-29",
+            "nama": "Ancol Park",
+            "kode_pdf": "M29",
+            "simpul": "M-29"
+          }
+        ],
+        "id": "M-29"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.829,
+          -6.12
+        ]
+      },
+      "properties": {
+        "key": "M-30",
+        "source": "planned-stations.geojson#plan-ancol-marina",
+        "source_type": "indicative_pdf",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "M-30"
+        ],
+        "line": "M",
+        "hex": "#CB1F47",
+        "stops": [
+          {
+            "id": "M-30",
+            "nama": "Ancol Marina",
+            "kode_pdf": "M30",
+            "simpul": "M-30"
+          }
+        ],
+        "id": "M-30"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          107.052,
+          -6.267
+        ]
+      },
+      "properties": {
+        "key": "BK-16",
+        "source": "planned-stations.geojson#plan-tambun-selatan",
+        "source_type": "indicative_pdf",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "BK-16"
+        ],
+        "line": "BK",
+        "hex": "#0D6A38",
+        "stops": [
+          {
+            "id": "BK-16",
+            "nama": "Tambun Selatan",
+            "kode_pdf": "BK15",
+            "simpul": "BK-16"
+          }
+        ],
+        "id": "BK-16"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          107.138,
+          -6.298
+        ]
+      },
+      "properties": {
+        "key": "BK-20",
+        "source": "planned-stations.geojson#plan-cikarang-barat",
+        "source_type": "indicative_pdf",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "BK-20"
+        ],
+        "line": "BK",
+        "hex": "#0D6A38",
+        "stops": [
+          {
+            "id": "BK-20",
+            "nama": "Cikarang Barat",
+            "kode_pdf": "BK19",
+            "simpul": "LT-09"
+          }
+        ],
+        "id": "BK-20"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          107.174,
+          -6.319
+        ]
+      },
+      "properties": {
+        "key": "BK-21",
+        "source": "planned-stations.geojson#plan-cibatu",
+        "source_type": "indicative_pdf",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "BK-21"
+        ],
+        "line": "BK",
+        "hex": "#0D6A38",
+        "stops": [
+          {
+            "id": "BK-21",
+            "nama": "Cibatu",
+            "kode_pdf": "BK20",
+            "simpul": "BK-21"
+          }
+        ],
+        "id": "BK-21"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.838,
+          -6.207
+        ]
+      },
+      "properties": {
+        "key": "S-12",
+        "source": "planned-stations.geojson#plan-guntur",
+        "source_type": "indicative_pdf",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "S-12"
+        ],
+        "line": "S",
+        "hex": "#F26324",
+        "stops": [
+          {
+            "id": "S-12",
+            "nama": "Guntur",
+            "kode_pdf": "S12",
+            "simpul": "S-12"
+          }
+        ],
+        "id": "S-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.825525,
+          -6.204851
+        ]
+      },
+      "properties": {
+        "key": "S-14",
+        "source": "stations.geojson#dukuh-atas",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "S-14"
+        ],
+        "line": "S",
+        "hex": "#F26324",
+        "stops": [
+          {
+            "id": "S-14",
+            "nama": "Dukuh Atas",
+            "kode_pdf": "S14",
+            "simpul": "C-13"
+          }
+        ],
+        "id": "S-14"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.81074,
+          -6.18525
+        ]
+      },
+      "properties": {
+        "key": "S-18",
+        "source": "stations.geojson#tanah-abang",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "S-18"
+        ],
+        "line": "S",
+        "hex": "#F26324",
+        "stops": [
+          {
+            "id": "S-18",
+            "nama": "Tanah Abang",
+            "kode_pdf": "S18",
+            "simpul": "C-12"
+          }
+        ],
+        "id": "S-18"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.774,
+          -6.172
+        ]
+      },
+      "properties": {
+        "key": "S-23",
+        "source": "planned-stations.geojson#plan-duri-kepa",
+        "source_type": "indicative_pdf",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "S-23"
+        ],
+        "line": "S",
+        "hex": "#F26324",
+        "stops": [
+          {
+            "id": "S-23",
+            "nama": "Duri Kepa",
+            "kode_pdf": "S23",
+            "simpul": "S-23"
+          }
+        ],
+        "id": "S-23"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.771586,
+          -6.161189
+        ]
+      },
+      "properties": {
+        "key": "S-26",
+        "source": "stations.geojson#pesing",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "S-26"
+        ],
+        "line": "S",
+        "hex": "#F26324",
+        "stops": [
+          {
+            "id": "S-26",
+            "nama": "Pesing",
+            "kode_pdf": "S26",
+            "simpul": "T-03"
+          }
+        ],
+        "id": "S-26"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.777,
+          -6.144
+        ]
+      },
+      "properties": {
+        "key": "S-27",
+        "source": "planned-stations.geojson#plan-tubagus-angke",
+        "source_type": "indicative_pdf",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "S-27"
+        ],
+        "line": "S",
+        "hex": "#F26324",
+        "stops": [
+          {
+            "id": "S-27",
+            "nama": "Tubagus Angke",
+            "kode_pdf": "S27",
+            "simpul": "S-27"
+          }
+        ],
+        "id": "S-27"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.800736,
+          -6.145839
+        ]
+      },
+      "properties": {
+        "key": "S-29",
+        "source": "stations.geojson#angke",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "S-29"
+        ],
+        "line": "S",
+        "hex": "#F26324",
+        "stops": [
+          {
+            "id": "S-29",
+            "nama": "Angke",
+            "kode_pdf": "S29",
+            "simpul": "C-09"
+          }
+        ],
+        "id": "S-29"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.816119,
+          -6.137467
+        ]
+      },
+      "properties": {
+        "key": "S-30",
+        "source": "stations.geojson#jakarta-kota",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "S-30"
+        ],
+        "line": "S",
+        "hex": "#F26324",
+        "stops": [
+          {
+            "id": "S-30",
+            "nama": "Jakarta Kota",
+            "kode_pdf": "S30",
+            "simpul": "B-01"
+          }
+        ],
+        "id": "S-30"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.871941,
+            -6.215075
+          ],
+          [
+            106.869975,
+            -6.214732
+          ],
+          [
+            106.868101,
+            -6.214773
+          ],
+          [
+            106.867521,
+            -6.214655
+          ],
+          [
+            106.866911,
+            -6.214377
+          ],
+          [
+            106.866405,
+            -6.213984
+          ],
+          [
+            106.864659,
+            -6.212407
+          ],
+          [
+            106.863514,
+            -6.21147
+          ],
+          [
+            106.863121,
+            -6.21104
+          ],
+          [
+            106.862893,
+            -6.210681
+          ],
+          [
+            106.862691,
+            -6.210235
+          ],
+          [
+            106.862212,
+            -6.208563
+          ]
+        ]
+      },
+      "properties": {
+        "key": "J-10>J-09",
+        "source": "lines.geojson#cikarang-senen",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "J-10",
+          "J-09"
+        ],
+        "line": "J",
+        "hex": "#662C91",
+        "stops": [
+          {
+            "id": "J-10",
+            "nama": "Jatinegara",
+            "kode_pdf": "J10",
+            "simpul": "C-16"
+          },
+          {
+            "id": "J-09",
+            "nama": "Pondok Jati",
+            "kode_pdf": "J09",
+            "simpul": "C-01"
+          }
+        ],
+        "from": "J-10",
+        "to": "J-09"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.862212,
+            -6.208563
+          ],
+          [
+            106.860074,
+            -6.200732
+          ],
+          [
+            106.859071,
+            -6.197613
+          ],
+          [
+            106.858525,
+            -6.196429
+          ],
+          [
+            106.857999,
+            -6.195604
+          ],
+          [
+            106.85549,
+            -6.192261
+          ]
+        ]
+      },
+      "properties": {
+        "key": "J-09>J-08",
+        "source": "lines.geojson#cikarang-senen",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "J-09",
+          "J-08"
+        ],
+        "line": "J",
+        "hex": "#662C91",
+        "stops": [
+          {
+            "id": "J-09",
+            "nama": "Pondok Jati",
+            "kode_pdf": "J09",
+            "simpul": "C-01"
+          },
+          {
+            "id": "J-08",
+            "nama": "Kramat",
+            "kode_pdf": "J08",
+            "simpul": "C-02"
+          }
+        ],
+        "from": "J-09",
+        "to": "J-08"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.85549,
+            -6.192261
+          ],
+          [
+            106.850198,
+            -6.185241
+          ]
+        ]
+      },
+      "properties": {
+        "key": "J-08>J-07",
+        "source": "lines.geojson#cikarang-senen",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "J-08",
+          "J-07"
+        ],
+        "line": "J",
+        "hex": "#662C91",
+        "stops": [
+          {
+            "id": "J-08",
+            "nama": "Kramat",
+            "kode_pdf": "J08",
+            "simpul": "C-02"
+          },
+          {
+            "id": "J-07",
+            "nama": "Gang Sentiong",
+            "kode_pdf": "J07",
+            "simpul": "C-03"
+          }
+        ],
+        "from": "J-08",
+        "to": "J-07"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.850198,
+            -6.185241
+          ],
+          [
+            106.846962,
+            -6.180887
+          ],
+          [
+            106.846688,
+            -6.180454
+          ],
+          [
+            106.846474,
+            -6.179965
+          ],
+          [
+            106.84576,
+            -6.17733
+          ],
+          [
+            106.845422,
+            -6.176382
+          ],
+          [
+            106.84526,
+            -6.175798
+          ],
+          [
+            106.844095,
+            -6.172757
+          ]
+        ]
+      },
+      "properties": {
+        "key": "J-07>J-06",
+        "source": "lines.geojson#cikarang-senen",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "J-07",
+          "J-06"
+        ],
+        "line": "J",
+        "hex": "#662C91",
+        "stops": [
+          {
+            "id": "J-07",
+            "nama": "Gang Sentiong",
+            "kode_pdf": "J07",
+            "simpul": "C-03"
+          },
+          {
+            "id": "J-06",
+            "nama": "Pasar Senen",
+            "kode_pdf": "J06",
+            "simpul": "C-04"
+          }
+        ],
+        "from": "J-07",
+        "to": "J-06"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.844095,
+            -6.172757
+          ],
+          [
+            106.843433,
+            -6.171295
+          ],
+          [
+            106.843182,
+            -6.170354
+          ],
+          [
+            106.843128,
+            -6.169807
+          ],
+          [
+            106.843123,
+            -6.167738
+          ],
+          [
+            106.843064,
+            -6.167233
+          ],
+          [
+            106.842181,
+            -6.163832
+          ],
+          [
+            106.841246,
+            -6.160763
+          ]
+        ]
+      },
+      "properties": {
+        "key": "J-06>J-05",
+        "source": "lines.geojson#cikarang-senen",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "J-06",
+          "J-05"
+        ],
+        "line": "J",
+        "hex": "#662C91",
+        "stops": [
+          {
+            "id": "J-06",
+            "nama": "Pasar Senen",
+            "kode_pdf": "J06",
+            "simpul": "C-04"
+          },
+          {
+            "id": "J-05",
+            "nama": "Kemayoran",
+            "kode_pdf": "J05",
+            "simpul": "C-05"
+          }
+        ],
+        "from": "J-06",
+        "to": "J-05"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.841246,
+            -6.160763
+          ],
+          [
+            106.840478,
+            -6.158425
+          ],
+          [
+            106.838953,
+            -6.152147
+          ],
+          [
+            106.837124,
+            -6.145991
+          ],
+          [
+            106.836615,
+            -6.144426
+          ]
+        ]
+      },
+      "properties": {
+        "key": "J-05>J-04",
+        "source": "lines.geojson#cikarang-senen",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "J-05",
+          "J-04"
+        ],
+        "line": "J",
+        "hex": "#662C91",
+        "stops": [
+          {
+            "id": "J-05",
+            "nama": "Kemayoran",
+            "kode_pdf": "J05",
+            "simpul": "C-05"
+          },
+          {
+            "id": "J-04",
+            "nama": "Rajawali",
+            "kode_pdf": "J04",
+            "simpul": "C-06"
+          }
+        ],
+        "from": "J-05",
+        "to": "J-04"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.846456,
+            -6.127855
+          ],
+          [
+            106.850798,
+            -6.127077
+          ],
+          [
+            106.851841,
+            -6.126808
+          ],
+          [
+            106.852614,
+            -6.126549
+          ],
+          [
+            106.854032,
+            -6.125955
+          ],
+          [
+            106.857764,
+            -6.124211
+          ],
+          [
+            106.861363,
+            -6.12283
+          ]
+        ]
+      },
+      "properties": {
+        "key": "J-03>J-02",
+        "source": "lines.geojson#tanjung-priok",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "J-03",
+          "J-02"
+        ],
+        "line": "J",
+        "hex": "#662C91",
+        "stops": [
+          {
+            "id": "J-03",
+            "nama": "Ancol",
+            "kode_pdf": "J03",
+            "simpul": "TP-03"
+          },
+          {
+            "id": "J-02",
+            "nama": "JIS",
+            "kode_pdf": "J02",
+            "simpul": "TP-04"
+          }
+        ],
+        "from": "J-03",
+        "to": "J-02"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.861363,
+            -6.12283
+          ],
+          [
+            106.861776,
+            -6.122672
+          ],
+          [
+            106.862357,
+            -6.122491
+          ],
+          [
+            106.863141,
+            -6.122317
+          ],
+          [
+            106.866127,
+            -6.121754
+          ],
+          [
+            106.86696,
+            -6.121489
+          ],
+          [
+            106.867494,
+            -6.121249
+          ],
+          [
+            106.868164,
+            -6.12086
+          ],
+          [
+            106.868959,
+            -6.120303
+          ],
+          [
+            106.875222,
+            -6.115448
+          ],
+          [
+            106.876899,
+            -6.114196
+          ],
+          [
+            106.877866,
+            -6.113355
+          ],
+          [
+            106.88145,
+            -6.110601
+          ]
+        ]
+      },
+      "properties": {
+        "key": "J-02>J-01",
+        "source": "lines.geojson#tanjung-priok",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "J-02",
+          "J-01"
+        ],
+        "line": "J",
+        "hex": "#662C91",
+        "stops": [
+          {
+            "id": "J-02",
+            "nama": "JIS",
+            "kode_pdf": "J02",
+            "simpul": "TP-04"
+          },
+          {
+            "id": "J-01",
+            "nama": "Tanjung Priok",
+            "kode_pdf": "J01",
+            "simpul": "TP-05"
+          }
+        ],
+        "from": "J-02",
+        "to": "J-01"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.852498,
+            -6.464113
+          ],
+          [
+            106.847478,
+            -6.464912
+          ],
+          [
+            106.847088,
+            -6.46495
+          ],
+          [
+            106.846436,
+            -6.46494
+          ],
+          [
+            106.845896,
+            -6.464871
+          ],
+          [
+            106.842606,
+            -6.464143
+          ],
+          [
+            106.827519,
+            -6.460745
+          ],
+          [
+            106.826416,
+            -6.460593
+          ],
+          [
+            106.825644,
+            -6.460569
+          ],
+          [
+            106.824286,
+            -6.460689
+          ]
+        ]
+      },
+      "properties": {
+        "key": "LT-17>LT-18",
+        "source": "lines.geojson#nambo",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "LT-17",
+          "LT-18"
+        ],
+        "line": "LT",
+        "hex": "#A32560",
+        "stops": [
+          {
+            "id": "LT-17",
+            "nama": "Cibinong",
+            "kode_pdf": "LT17",
+            "simpul": "LT-17"
+          },
+          {
+            "id": "LT-18",
+            "nama": "Pondok Rajeg",
+            "kode_pdf": "LT18",
+            "simpul": "LT-18"
+          }
+        ],
+        "from": "LT-17",
+        "to": "LT-18"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.824286,
+            -6.460689
+          ],
+          [
+            106.814685,
+            -6.461748
+          ],
+          [
+            106.80904,
+            -6.462076
+          ],
+          [
+            106.808173,
+            -6.462072
+          ],
+          [
+            106.807284,
+            -6.461932
+          ],
+          [
+            106.806392,
+            -6.461703
+          ],
+          [
+            106.804753,
+            -6.460959
+          ],
+          [
+            106.804051,
+            -6.460472
+          ],
+          [
+            106.803339,
+            -6.459903
+          ],
+          [
+            106.802473,
+            -6.459132
+          ],
+          [
+            106.801999,
+            -6.458628
+          ],
+          [
+            106.801759,
+            -6.45833
+          ],
+          [
+            106.801327,
+            -6.457555
+          ],
+          [
+            106.801167,
+            -6.457137
+          ],
+          [
+            106.801033,
+            -6.45661
+          ],
+          [
+            106.800983,
+            -6.455979
+          ],
+          [
+            106.801213,
+            -6.454038
+          ],
+          [
+            106.802056,
+            -6.450029
+          ],
+          [
+            106.802348,
+            -6.44882
+          ]
+        ]
+      },
+      "properties": {
+        "key": "LT-18>LT-19",
+        "source": "lines.geojson#nambo",
+        "source_type": "existing_corridor",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "LT-18",
+          "LT-19"
+        ],
+        "line": "LT",
+        "hex": "#A32560",
+        "stops": [
+          {
+            "id": "LT-18",
+            "nama": "Pondok Rajeg",
+            "kode_pdf": "LT18",
+            "simpul": "LT-18"
+          },
+          {
+            "id": "LT-19",
+            "nama": "Citayam",
+            "kode_pdf": "LT19",
+            "simpul": "B-22"
+          }
+        ],
+        "from": "LT-18",
+        "to": "LT-19"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.823062,
+            -6.191849
+          ],
+          [
+            106.823,
+            -6.183
+          ]
+        ]
+      },
+      "properties": {
+        "key": "M-20>M-21",
+        "source": "planned-lines.geojson#plan-m-n",
+        "source_type": "indicative_pdf",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "M-20",
+          "M-21"
+        ],
+        "line": "M",
+        "hex": "#CB1F47",
+        "stops": [
+          {
+            "id": "M-20",
+            "nama": "Bundaran HI",
+            "kode_pdf": "M20",
+            "simpul": "M-20"
+          },
+          {
+            "id": "M-21",
+            "nama": "Thamrin",
+            "kode_pdf": "M21",
+            "simpul": "M-21"
+          }
+        ],
+        "from": "M-20",
+        "to": "M-21"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.823,
+            -6.183
+          ],
+          [
+            106.822,
+            -6.176
+          ]
+        ]
+      },
+      "properties": {
+        "key": "M-21>M-22",
+        "source": "planned-lines.geojson#plan-m-n",
+        "source_type": "indicative_pdf",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "M-21",
+          "M-22"
+        ],
+        "line": "M",
+        "hex": "#CB1F47",
+        "stops": [
+          {
+            "id": "M-21",
+            "nama": "Thamrin",
+            "kode_pdf": "M21",
+            "simpul": "M-21"
+          },
+          {
+            "id": "M-22",
+            "nama": "Monas",
+            "kode_pdf": "M22",
+            "simpul": "M-22"
+          }
+        ],
+        "from": "M-21",
+        "to": "M-22"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.822,
+            -6.176
+          ],
+          [
+            106.82,
+            -6.166
+          ]
+        ]
+      },
+      "properties": {
+        "key": "M-22>M-23",
+        "source": "planned-lines.geojson#plan-m-n",
+        "source_type": "indicative_pdf",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "M-22",
+          "M-23"
+        ],
+        "line": "M",
+        "hex": "#CB1F47",
+        "stops": [
+          {
+            "id": "M-22",
+            "nama": "Monas",
+            "kode_pdf": "M22",
+            "simpul": "M-22"
+          },
+          {
+            "id": "M-23",
+            "nama": "Harmoni",
+            "kode_pdf": "M23",
+            "simpul": "M-23"
+          }
+        ],
+        "from": "M-22",
+        "to": "M-23"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.85015,
+            -6.21061
+          ],
+          [
+            106.838,
+            -6.207
+          ]
+        ]
+      },
+      "properties": {
+        "key": "S-11>S-12",
+        "source": "planned-lines.geojson#plan-s",
+        "source_type": "indicative_pdf",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "S-11",
+          "S-12"
+        ],
+        "line": "S",
+        "hex": "#F26324",
+        "stops": [
+          {
+            "id": "S-11",
+            "nama": "Manggarai",
+            "kode_pdf": "S11",
+            "simpul": "B-09"
+          },
+          {
+            "id": "S-12",
+            "nama": "Guntur",
+            "kode_pdf": "S12",
+            "simpul": "S-12"
+          }
+        ],
+        "from": "S-11",
+        "to": "S-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            107.138,
+            -6.298
+          ],
+          [
+            107.174,
+            -6.319
+          ]
+        ]
+      },
+      "properties": {
+        "key": "BK-20>BK-21",
+        "source": "planned-lines.geojson#plan-bk",
+        "source_type": "indicative_pdf",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "BK-20",
+          "BK-21"
+        ],
+        "line": "BK",
+        "hex": "#0D6A38",
+        "stops": [
+          {
+            "id": "BK-20",
+            "nama": "Cikarang Barat",
+            "kode_pdf": "BK19",
+            "simpul": "LT-09"
+          },
+          {
+            "id": "BK-21",
+            "nama": "Cibatu",
+            "kode_pdf": "BK20",
+            "simpul": "BK-21"
+          }
+        ],
+        "from": "BK-20",
+        "to": "BK-21"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.815,
+            -6.144
+          ],
+          [
+            106.816119,
+            -6.137467
+          ]
+        ]
+      },
+      "properties": {
+        "key": "M-26>M-27",
+        "source": "planned-lines.geojson#plan-m-n",
+        "source_type": "indicative_pdf",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "M-26",
+          "M-27"
+        ],
+        "line": "M",
+        "hex": "#CB1F47",
+        "stops": [
+          {
+            "id": "M-26",
+            "nama": "Glodok",
+            "kode_pdf": "M26",
+            "simpul": "M-26"
+          },
+          {
+            "id": "M-27",
+            "nama": "Jakarta Kota",
+            "kode_pdf": "M27",
+            "simpul": "B-01"
+          }
+        ],
+        "from": "M-26",
+        "to": "M-27"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            106.834,
+            -6.125
+          ],
+          [
+            106.829,
+            -6.12
+          ]
+        ]
+      },
+      "properties": {
+        "key": "M-29>M-30",
+        "source": "planned-lines.geojson#plan-m-n",
+        "source_type": "indicative_pdf",
+        "verified": false,
+        "tier": 1,
+        "flags": [],
+        "defaultOff": false,
+        "needsCheck": false,
+        "notes": [],
+        "reviewOnly": false,
+        "ids": [
+          "M-29",
+          "M-30"
+        ],
+        "line": "M",
+        "hex": "#CB1F47",
+        "stops": [
+          {
+            "id": "M-29",
+            "nama": "Ancol Park",
+            "kode_pdf": "M29",
+            "simpul": "M-29"
+          },
+          {
+            "id": "M-30",
+            "nama": "Ancol Marina",
+            "kode_pdf": "M30",
+            "simpul": "M-30"
+          }
+        ],
+        "from": "M-29",
+        "to": "M-30"
+      }
+    }
+  ],
+  "warnings": []
+}

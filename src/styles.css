@@ -1247,3 +1247,58 @@ article p {
     width: min(240px, 100vw - 132px);
   }
 }
+
+.layer-scroll {
+  background:
+    linear-gradient(white, transparent) top / 100% 24px local,
+    linear-gradient(transparent, white) bottom / 100% 24px local,
+    linear-gradient(#163a651a, transparent) top / 100% 8px scroll,
+    linear-gradient(transparent, #163a651a) bottom / 100% 8px scroll;
+  background-repeat: no-repeat;
+}
+.layer-title.jutpi-active {
+  color: var(--blue);
+  background: #edf5ff;
+  box-shadow: inset 0 0 0 2px var(--blue);
+  border-radius: 12px;
+}
+.jutpi-options {
+  border-left: 2px solid #c1d5f0;
+  padding-left: 5px;
+  margin-left: 19px;
+}
+.jutpi-options button:disabled .switch {
+  background: #c4cdd8;
+}
+.jutpi-status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--muted);
+}
+.jutpi-status button {
+  font-weight: 650;
+  color: var(--blue);
+}
+.jutpi-popup {
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.jutpi-popup strong, .jutpi-popup b {
+  display: block;
+}
+.jutpi-popup strong:not(:first-child) {
+  border-top: 1px solid var(--rule);
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.jutpi-popup b {
+  color: #914600;
+}
+@media (width < 760px) {
+  main[data-sheet='half']:has(.jutpi-status) {
+    --sheet: calc(var(--peek) + 44px + env(safe-area-inset-bottom));
+  }
+}

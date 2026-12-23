@@ -99,3 +99,29 @@ test('Batas inklusif dan peringatan untuk setiap koordinat di luar Jabodetabek',
   line.geometry.coordinates[1] = [108.01,-6]
   assert.throws(() => run(line), /WGS84/)
 })
+
+test('GeoJSON Tier 1 cocok dengan sumber, urutan katalog dan batas wilayah', async () => {
+  const {tierOne} = await import('../scripts/jutpi3-tier1.mjs')
+  const data = JSON.parse(readFileSync(new URL('../public/data/jutpi3-tier1.geojson',import.meta.url)))
+  assert.deepEqual(data,tierOne())
+  const checked = parseSnapped(catalog,data)
+  assert.deepEqual(checked.warnings,[])
+  const points = new Map()
+  for (const {geometry,properties:p} of checked.features) {
+    assert.equal(p.tier,1)
+    if (geometry.type === 'Point') points.set(p.key,geometry.coordinates)
+  }
+  for (const {geometry,properties:p} of checked.features) {
+    if (geometry.type !== 'LineString') continue
+    const [from,to] = p.ids
+    if (points.has(from)) assert.deepEqual(geometry.coordinates[0],points.get(from))
+    assert.deepEqual(geometry.coordinates.at(-1),points.get(to))
+  }
+  assert.equal(points.size,33)
+  assert.equal(checked.features.length - points.size,17)
+  assert(!points.has('LT-16'))
+  assert(checked.features.find(f => f.properties.key === 'M-28').properties.needsCheck)
+  const missing = readFileSync(new URL('../docs/jutpi3/missing_coords.md',import.meta.url),'utf8')
+  assert.deepEqual(missing.trim().split('\n').slice(4).map(s => s.split(' | ')[0]),
+    rows.filter(s => s.tier === 1 && !points.has(s.id)).map(s => s.id))
+})

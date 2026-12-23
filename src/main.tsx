@@ -21,6 +21,7 @@ import type { Position } from 'geojson'
 import { MapView, metersText, type MapNavigation } from './MapView'
 import { basemaps, defaultBase, type Base } from './lib/basemap'
 import { searchAddress, type Address } from './lib/geocoding'
+import type { PlanFilters } from './lib/planned'
 import { loadNetwork, type Network, type Station } from './lib/network'
 import { colorFor } from './lib/railColors'
 import {
@@ -243,6 +244,11 @@ const roadLabels = { gates: 'Gerbang Tol', roads: 'Jalan Arteri' }
 type RoadKey = keyof typeof roadLabels
 const noModes: string[] = []
 
+function revealOptions(options: HTMLDivElement | null) {
+  const scroll = options?.closest('.layer-scroll')
+  if (scroll) scroll.scrollTop = scroll.scrollHeight
+}
+
 function Filters({
   visibility,
   unavailable,
@@ -252,7 +258,8 @@ function Filters({
   modes,
   toggle,
   planned,
-  togglePlanned,
+  setPlanned,
+  planError,
   hotspot,
   toggleHotspot,
   bus,
@@ -267,8 +274,9 @@ function Filters({
   network: Network
   modes: string[]
   toggle: (mode: string) => void
-  planned: boolean
-  togglePlanned: () => void
+  planned: PlanFilters | null
+  setPlanned: (value: PlanFilters | null) => void
+  planError: boolean
   hotspot: boolean
   toggleHotspot: () => void
   bus: BusCategory[]
@@ -309,7 +317,7 @@ function Filters({
         ref={button}
         aria-label="Lapisan peta"
         aria-expanded={open}
-        className="layer-title"
+        className={'layer-title' + (planned ? ' jutpi-active' : '')}
         onClick={() => setOpen(!open)}
       >
         <Stack size={21} weight="bold" />
@@ -428,18 +436,35 @@ function Filters({
             <button
               className="planned-toggle"
               role="switch"
-              aria-checked={planned}
-              onClick={togglePlanned}
+              aria-checked={!!planned}
+              onClick={() => setPlanned(planned ? null : { tier1: true, partial: false })}
             >
               <span className="planned-sample" aria-hidden />
-              <span>
-                Rencana jaringan perkeretaapian Jabodetabek 2045
-                <small>Berdasarkan visi JUTPI-3 · tidak memengaruhi skor akses</small>
-              </span>
-              <span className="switch" aria-hidden>
-                <i />
-              </span>
+              Jaringan Rel 2045 (JUTPI 3)
+              <span className="switch" aria-hidden><i /></span>
             </button>
+            {planned && (
+              <div className="jutpi-options" role="group" aria-label="Jaringan Rel 2045"
+                ref={revealOptions}>
+                {planError && <small role="alert">Data gagal dimuat. Matikan dan nyalakan kembali layer.</small>}
+                <button role="switch" aria-checked={planned.tier1} className="planned-toggle"
+                  onClick={() => setPlanned({...planned, tier1: !planned.tier1})}>
+                  Tier 1 · Sambungan &amp; Infill
+                  <span className="switch" aria-hidden><i /></span>
+                </button>
+                {['Tier 2 · Jalur Baru / Tutup Gap','Tier 3 · Overlap / Jangka Panjang'].map(label => (
+                  <button key={label} role="switch" aria-checked={false} disabled className="planned-toggle">
+                    <span>{label}<small>Data belum tersedia</small></span>
+                    <span className="switch" aria-hidden><i /></span>
+                  </button>
+                ))}
+                <button role="switch" aria-checked={planned.partial} className="planned-toggle"
+                  onClick={() => setPlanned({...planned, partial: !planned.partial})}>
+                  Tampilkan data Cek / Parsial
+                  <span className="switch" aria-hidden><i /></span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -698,7 +723,8 @@ function App({ network }: { network: Network }) {
   const [selected, select] = useState<Station | null>(null)
   const [bus, setBus] = useState<BusCategory[]>([])
   const [hotspot, setHotspot] = useState(false)
-  const [planned, setPlanned] = useState(false)
+  const [planned, setPlanned] = useState<PlanFilters | null>(null)
+  const [planError, setPlanError] = useState(false)
   const [modes, setModes] = useState(network.modes)
   const [tab, setTab] = useState<IndexTab>('Transit')
   const [percent, setPercent] = useState(50)
@@ -883,6 +909,11 @@ function App({ network }: { network: Network }) {
         <aside className="sheet" aria-label="Analisis akses">
           <SheetHandle state={sheet} snap={setSheet} />
           <div className="sheet-body" key={selected?.properties.id}>
+            {planned && (
+              <div className="jutpi-status">
+                Layer 2045 aktif (visual saja) · <button onClick={() => setPlanned(null)}>Matikan</button>
+              </div>
+            )}
             {!selected && (
               <div className="mode-picker" role="group" aria-label="Mode analisis">
                 <button aria-pressed={!comparing} onClick={() => changeMode(false)}>
@@ -1057,14 +1088,12 @@ function App({ network }: { network: Network }) {
           setHideRail(true)
           setBus([])
           setHotspot(false)
-          setPlanned(false)
+          setPlanned(null)
           select(null)
         }}
-        planned={!focus && planned}
-        togglePlanned={() => {
-          setPlanned(focus || !planned)
-          setFocus(false)
-        }}
+        planned={planned}
+        setPlanned={setPlanned}
+        planError={planError}
         hotspot={!focus && hotspot}
         toggleHotspot={() => {
           setHotspot(focus || !hotspot)
@@ -1088,7 +1117,8 @@ function App({ network }: { network: Network }) {
         roads={!focus && visibility.roads ? roads : undefined}
         hotspot={!focus && hotspot}
         bus={focus ? [] : bus}
-        planned={!focus && planned}
+        planned={planned}
+        onPlanError={setPlanError}
         navigation={navigation}
         comparing={comparing}
         network={network}

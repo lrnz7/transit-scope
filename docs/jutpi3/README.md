@@ -2,7 +2,21 @@
 
 Unggahan JUTPI3_Jangkau.html mencantumkan pembaruan hingga 23 Desember 2026. Nama berbeda dari JUTPI3_Jangkau_2.html sehingga kesamaan isi kedua versi belum dapat dikonfirmasi. Sidik SHA-256 unggahan tersimpan di catalog.json.
 
-Dari 29 lin dan 566 baris, tidak ada bidang koordinat WGS84, piksel, atau geometri. Jalur hanya memuat ID berurutan atau null. Semua posisi dan trase baru menunggu verifikasi. Overlay lama berisi 77 titik dan 11 koridor indikatif dengan ID plan-* yang belum dipetakan ke sumber ini. Tidak ada perubahan pada Leaflet, menu Layers, SAW atau peringkat.
+Dari 29 lin dan 566 baris, tidak ada bidang koordinat WGS84, piksel, atau geometri. Jalur hanya memuat ID berurutan atau null. Sumber posisi terpisah dari katalog.
+
+## GeoJSON visual Tier 1
+
+Jalankan `node scripts/jutpi3-tier1.mjs` untuk membangun ulang `public/data/jutpi3-tier1.geojson` dan [daftar 29 titik tanpa koordinat](missing_coords.md). Validator membandingkan hasil dengan sumber dan menolak peringatan wilayah. Dataset untuk analisis akses tetap terpisah.
+
+| Sumber | Titik | Segmen |
+|---|---:|---:|
+| existing_corridor | 21 | 10 |
+| indicative_pdf | 12 | 7 |
+| osm_verified | 0 | 0 |
+
+Semua fitur memakai `verified: false`. Overpass dan API OSM mengembalikan HTTP 403 saat pengumpulan. Kode sumber pada tiap fitur merujuk ke berkas dan ID repo. Titik simpul aktif menunjukkan lokasi kompleks transit, bukan posisi peron baru. Untuk S14 digunakan titik Dukuh Atas pada plan-s. M27 dan S30 berbagi simpul B-01. M28 tetap tampil dengan peringatan label. Kategori indicative_pdf menandai koordinat indikatif JUTPI Phase-3 / FDTJ 2025 yang sudah ada dalam planned-stations dan planned-lines.
+
+Segmen memerlukan vertex asal dan tujuan berurutan sesuai katalog pada koridor yang tersedia. J-04 ke J-03 belum memiliki geometri langsung. LT-16 tidak menggunakan koordinat Gunung Putri pada plan-cb. LT-15 ke LT-17 tidak dilompati lewat garis baru. M24 dan M25 tidak menggunakan stasiun KRL bernama sama. Tidak ada titik defaultOff yang tersedia pada rilis ini. Tombol Cek / Parsial tidak mengubah 33 titik Tier 1.
 
 ## Pembagian berdasarkan ID
 
@@ -64,4 +78,4 @@ Setiap fitur memerlukan `source` berupa teks asal data, `source_type` dan boolea
 - `reviewOnly` tetap mengikuti keberadaan flag lama untuk kompatibilitas. Gunakan `defaultOff` untuk visibilitas. `notes` menyimpan anomali tambahan.
 - Parser menolak koordinat di luar 105…108 BT atau −8…−5 lintang. Di luar 106,4…107,3 BT atau −6,8…−5,9 lintang, fitur tetap diterima dalam batas keras. Array `warnings` pada FeatureCollection memuat satu entri per posisi dengan `code` bernilai `outside_jabodetabek`, `key` fitur, `index` mulai dari nol dan `coordinates`. Semua batas inklusif.
 
-Tidak ada ekspor otomatis ke aplikasi.
+Perintah snap sendiri tidak mengubah berkas publik.
