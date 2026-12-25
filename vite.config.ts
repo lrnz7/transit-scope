@@ -61,7 +61,16 @@ export default defineConfig(({ mode }) => ({
             options: { cacheName: 'transitscope-roads', cacheableResponse: { statuses: [200] } },
           },
           {
-            urlPattern: /\/data\/(?:tj-stops|bus-(brt|transjabo|nonbrt)-(routes|stops))\.geojson$/,
+            urlPattern: /\/data\/tj-stops\.geojson$/,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'transitscope-bus',
+              networkTimeoutSeconds: 4,
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
+            urlPattern: /\/data\/bus-(brt|transjabo|nonbrt)-(routes|stops)\.geojson$/,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'transitscope-bus',

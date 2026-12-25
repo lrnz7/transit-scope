@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Position } from 'geojson'
 import { MapPin, X } from '@phosphor-icons/react'
 import { slots } from './lib/saw'
@@ -90,6 +90,7 @@ function TjDetails({ result, index }: { result: TjResult; index: TjIndex }) {
 
 interface Props {
   index: TjIndex | null | undefined
+  results: (TjResult | null)[] | null
   retry: () => void
   pins: (Position | null)[]
   active: number
@@ -98,11 +99,9 @@ interface Props {
   remove: (index: number) => void
 }
 
-export function TjReport({ index, retry, pins, active, labels, choose, remove }: Props) {
-  // GeoJSON stores longitude first. score() takes latitude first.
-  const results = useMemo(() => pins.map(p => p && index?.score(p[1], p[0])), [pins, index])
+export function TjReport({ index, results, retry, pins, active, labels, choose, remove }: Props) {
   if (index === undefined) return <p role="status" className="empty">Memuat halte TransJakarta…</p>
-  if (!index) return (
+  if (!index || !results) return (
     <div className="tj-error" role="alert">
       <span>Halte TJ gagal dimuat. Periksa koneksi.</span>
       <button onClick={retry}>Coba lagi</button>
@@ -150,6 +149,9 @@ export function TjMethod() {
       <p>Poin turun secara linear dari 60 di halte hingga 0 pada 1.200 m. Bobot 1,00 berlaku di halte
         dengan induk BRT Koridor 1–14 yang mengizinkan naik, termasuk peron lain dengan induk yang sama.
         Titik lain berbobot 0,60. Hanya nilai tertinggi yang dihitung.</p>
+      <p>Lingkaran menandai batas 1.200 m. Garis utuh berwarna pin menuju halte dengan poin jarak
+        tertinggi. Garis putus-putus menunjukkan pilihan lain. Garis abu-abu hanya menunjukkan arah
+        ke halte di luar batas. Jika semua halte di luar batas, garis utuh menuju halte terdekat.</p>
       <h3>Keragaman · 25 poin</h3>
       <p>Dalam 1.000 m, satu koridor utama memberi 12 poin, dua atau lebih memberi 15 poin.
         Transjabodetabek menambah 5 poin dalam 1.000 m dan Non-BRT menambah 5 poin dalam 800 m.</p>

@@ -751,6 +751,11 @@ function App({ network }: { network: Network }) {
   const expand = (full: boolean) => setSheet(full ? 'full' : 'half')
   const [collapsed, collapse] = useState(false)
   const points = useMemo(() => (comparing ? pins : pins.slice(0, 1)), [pins, comparing])
+  // Keep the map and panel on the same score snapshot, including empty comparison slots.
+  const tjResults = useMemo(
+    () => tj && tjIndex ? points.map(p => p && tjIndex.score(p[1], p[0])) : null,
+    [tj, tjIndex, points],
+  )
   const reports = useMemo(
     () => points.map((point) => point && analyze(point, network.stations, modes)),
     [network, points, modes],
@@ -803,12 +808,12 @@ function App({ network }: { network: Network }) {
   const loading = gates === undefined || roads === undefined
   const canSave = points.every(Boolean) && !!modes.length && !selected && !adding
   const place = useCallback(
-    (pt: Position, fly = false) => {
-      if (active >= slots.length) return
+    (pt: Position, fly = false, slot = active) => {
+      if (slot >= slots.length) return
       navigate({ point: pt, fly })
       select(null)
       const next = pins.slice()
-      next[active] = pt
+      next[slot] = pt
       setPins(next)
       const missing = next.indexOf(null)
       if (comparing && missing >= 0) setActive(missing)
@@ -1032,7 +1037,7 @@ function App({ network }: { network: Network }) {
             {selected ? (
               <Inspector station={selected} network={network} inspect={inspect} close={close} />
             ) : tj ? (
-              <TjReport index={tjIndex} retry={retryTj} pins={points} active={active} labels={labels}
+              <TjReport index={tjIndex} retry={retryTj} results={tjResults} pins={points} active={active} labels={labels}
                 choose={choose} remove={removePin} />
             ) : !rows.length ? (
               <p className="empty">Klik di mana saja di peta untuk cek skor akses lokasi.</p>
@@ -1174,7 +1179,13 @@ function App({ network }: { network: Network }) {
       />
       <MapView
         tj={tj}
-        tjStops={tj && showStops ? tjIndex : null}
+        tjIndex={tj ? tjIndex : null}
+        tjResults={tjResults}
+        showTjStops={showStops}
+        moveTjPin={(slot, point) => {
+          setActive(slot)
+          if (point) place(point, false, slot)
+        }}
         walking={!tj && showWalk && !focus && !selected ? zones : null}
         walkReport={walkReport}
         nearest={tab !== 'Transit' && !selected ? nearest : []}

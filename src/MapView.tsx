@@ -8,7 +8,8 @@ import { mapBounds } from './lib/geocoding'
 import { BusLayer, type BusCategory } from './BusLayer'
 import { slots, type NearestGates } from './lib/saw'
 import { RoadLayer, type RoadLayers } from './Roads'
-import type { TjIndex } from './tj-scoring.js'
+import { tjConnections, tjRadiusM } from './lib/tj'
+import type { TjIndex, TjResult } from './tj-scoring.js'
 import { LocateButton } from './LocateButton'
 import { Hotspot } from './Hotspot'
 import { edgePan } from './lib/edgePan'
@@ -96,7 +97,10 @@ export type MapNavigation = { point: Position; fly: boolean } | 'reset' | null
 
 interface Props extends RoadLayers {
   tj: boolean
-  tjStops?: TjIndex | null
+  tjIndex?: TjIndex | null
+  tjResults: (TjResult | null)[] | null
+  showTjStops: boolean
+  moveTjPin: (slot: number, point?: Position) => void
   walking?: WalkingIndex | null
   walkReport?: Report | null
   nearest: NearestGates
@@ -128,7 +132,85 @@ export function MapView(props: Props) {
   const resetBus = useRef<(() => void) | null>(null)
   const planHit = useRef<((event: L.LeafletMouseEvent) => boolean) | null>(null)
   const [map, setMap] = useState<L.Map>()
-  const { tjStops } = props
+  const { tjIndex, tjResults } = props
+  const tjStops = props.showTjStops ? tjIndex : null
+  const tjHit = useRef<((event: L.LeafletMouseEvent) => boolean) | null>(null)
+  useLayoutEffect(() => {
+    if (!map || !tjIndex || !tjResults?.some(Boolean)) return
+    const pane = map.getPane('tjAccess') ?? map.createPane('tjAccess')
+    pane.style.zIndex = '460'
+    pane.style.pointerEvents = 'none'
+    const renderer = L.canvas({ pane: 'tjAccess' })
+    const group = L.layerGroup().addTo(map)
+    const style = { pane: 'tjAccess', renderer, interactive: false }
+    const targets: { end: L.LatLng; line: L.Polyline; text: string }[] = []
+    // Draw all occupied slots, even while the user is choosing a new pin.
+    const order = [...tjResults.keys()].filter(i => tjResults[i] && reports[i])
+      .sort((a, b) => Number(a === active) - Number(b === active))
+    for (const slot of order) {
+      const center = ll(reports[slot]!.point)
+      L.circle(center, {
+        ...style, radius: tjRadiusM, color: pinColors[slot], weight: 1.4,
+        opacity: slot === active ? 0.75 : 0.55, fillOpacity: 0.045,
+      }).addTo(group)
+    }
+    for (const slot of order) {
+      const center = ll(reports[slot]!.point)
+      // A shared parent can have several platforms. The selected stop ID fixes the endpoint.
+      for (const { stop, solid, outside } of tjConnections(tjResults[slot]!).reverse()) {
+        const platform = tjIndex.clusters.get(stop.cluster_id)?.stops
+          .find(s => s.properties.stop_id === stop.stop_id)
+        if (!platform) continue
+        const end = L.latLng(platform.lat, platform.lon)
+        const color = outside ? '#788394' : pinColors[slot]
+        const opacity = outside ? 0.62 : slot === active ? 1 : 0.8
+        const line = L.polyline([center, end], {
+          ...style, color, opacity, weight: solid ? 2.6 : 1.8, dashArray: solid ? undefined : '5 6',
+        }).addTo(group)
+        L.circleMarker(end, {
+          ...style, color, opacity, radius: solid ? 5 : 4, weight: 2,
+          fillColor: solid ? color : '#fff', fillOpacity: outside ? 0.7 : 1,
+        }).addTo(group)
+        const text = `Pin ${slots[slot]} · ${stop.stop_name} · ${metersText(Math.round(stop.distanceM))}`
+        targets.push({ end, line, text: text + (outside ? ' · Di luar 1.200 m' : '') })
+      }
+    }
+
+    // One transient label avoids stacking names at adjacent or coincident platforms.
+    const tip = L.tooltip({ className: 'rail-tooltip tj-tooltip', offset: [8, -12] })
+    const label = document.createElement('span')
+    let timeout: number | undefined
+    function hide() {
+      clearTimeout(timeout)
+      tip.remove()
+    }
+    const show = (event: L.LeafletMouseEvent) => {
+      const tap = event.type === 'click'
+      if (!event.layerPoint) return false
+      const hit = targets.findLast(({ end, line }) =>
+        event.layerPoint.distanceTo(map.latLngToLayerPoint(end)) <= (tap ? 10 : 6) ||
+        (!tap && (line.closestLayerPoint(event.layerPoint)?.distanceTo(event.layerPoint) ?? Infinity) <= 4))
+      if (!hit || event.originalEvent?.buttons) {
+        hide()
+        return false
+      }
+      clearTimeout(timeout)
+      label.textContent = hit.text
+      tip.setLatLng(event.latlng).setContent(label).addTo(map)
+      if (tap) timeout = window.setTimeout(hide, 2400)
+      return true
+    }
+    tjHit.current = show
+    const events = { mousemove: show, mouseout: hide, movestart: hide, zoomstart: hide }
+    map.on(events)
+    return () => {
+      map.off(events)
+      tjHit.current = null
+      hide()
+      group.remove()
+      renderer.remove()
+    }
+  }, [map, tjIndex, tjResults, reports, active])
   useEffect(() => {
     if (!map || !tjStops) return
     // A non-interactive Canvas keeps pin placement available even on dense platforms.
@@ -229,7 +311,7 @@ export function MapView(props: Props) {
     if (!map) return
     const drop = (e: L.LeafletMouseEvent) => {
       if (resetBus.current) resetBus.current()
-      else if (!planHit.current?.(e)) place([e.latlng.lng, e.latlng.lat])
+      else if (!tjHit.current?.(e) && !planHit.current?.(e)) place([e.latlng.lng, e.latlng.lat])
     }
     map.on('click', drop)
     return () => {
@@ -474,8 +556,59 @@ export function MapView(props: Props) {
   )
 }
 
+function TjPin({ map, slot, point, active, tilt, move }: {
+  map: L.Map
+  slot: number
+  point: L.Point
+  active: boolean
+  tilt: string
+  move: Props['moveTjPin']
+}) {
+  // Track a screen offset so grabbing the letter keeps the pin tip on its anchor.
+  const origin = useRef<L.Point | null>(null)
+  return (
+    <button
+      className="pin tj-pin"
+      data-slot={slots[slot]}
+      data-active={active}
+      aria-label={'Pilih Pin ' + slots[slot] + ' di peta'}
+      style={{ left: point.x, top: point.y, '--tilt': tilt } as CSSProperties}
+      onMouseDown={e => e.stopPropagation()}
+      onTouchStart={e => e.stopPropagation()}
+      onClick={e => {
+        e.stopPropagation()
+        if (!e.detail) move(slot)
+      }}
+      onPointerDown={e => {
+        if (!e.isPrimary || e.button !== 0) return
+        origin.current = L.point(e.clientX, e.clientY)
+        e.currentTarget.setPointerCapture(e.pointerId)
+      }}
+      onPointerMove={e => {
+        if (!origin.current || !e.currentTarget.hasPointerCapture(e.pointerId)) return
+        const delta = L.point(e.clientX, e.clientY).subtract(origin.current)
+        e.currentTarget.style.translate = `${delta.x}px ${delta.y}px`
+      }}
+      onPointerUp={e => {
+        if (!origin.current || !e.currentTarget.hasPointerCapture(e.pointerId)) return
+        const delta = L.point(e.clientX, e.clientY).subtract(origin.current)
+        const end = map.layerPointToLatLng(point.add(delta))
+        move(slot, delta.distanceTo([0, 0]) > 3 ? [end.lng, end.lat] : undefined)
+      }}
+      onLostPointerCapture={e => {
+        origin.current = null
+        e.currentTarget.style.translate = ''
+      }}
+    >
+      <span>{slots[slot]}</span>
+    </button>
+  )
+}
+
 function Markers({
   map,
+  tj,
+  moveTjPin,
   walking,
   reports,
   active,
@@ -684,26 +817,19 @@ function Markers({
         )
       })}
       {!!modes.length && !walking && rings()}
-      {pins.map(({ slot, pt }, i) => (
-        <div
-          key={slot}
-          className="pin"
-          data-slot={slots[slot]}
-          data-active={active === slot}
-          style={
-            {
-              ...css(pt),
-              '--tilt': split
-                ? pt.x < pins[1 - i].pt.x || (pt.x === pins[1 - i].pt.x && !i)
-                  ? '-51deg'
-                  : '51deg'
-                : '0deg',
-            } as CSSProperties
-          }
-        >
-          <span>{slots[slot]}</span>
-        </div>
-      ))}
+      {pins.map(({ slot, pt }, i) => {
+        const tilt = split
+          ? pt.x < pins[1 - i].pt.x || (pt.x === pins[1 - i].pt.x && !i) ? '-51deg' : '51deg'
+          : '0deg'
+        if (tj) return <TjPin key={slot} map={map} slot={slot} point={pt}
+          active={active === slot} tilt={tilt} move={moveTjPin} />
+        return (
+          <div key={slot} className="pin" data-slot={slots[slot]} data-active={active === slot}
+            style={{ ...css(pt), '--tilt': tilt } as CSSProperties}>
+            <span>{slots[slot]}</span>
+          </div>
+        )
+      })}
     </>
   )
 }

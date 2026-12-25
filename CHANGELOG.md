@@ -2,6 +2,9 @@
 
 ## Belum dirilis
 
+* Setiap pin TJ menampilkan lingkaran 1.200 m dan tiga garis ke halte. Garis utuh menunjukkan pemenang atau halte terdekat jika semuanya di luar jangkauan. Dua garis lain putus-putus. Garis abu-abu menandai halte di luar batas. Pin TJ dapat dipilih dan digeser langsung.
+* Workbox mencoba salinan data skor TJ setelah empat detik jika jaringan lambat. Aturan cache lapisan bus lainnya tetap sama.
+
 * Tab Transit kini menyediakan Rel Saja dan TransJakarta saja untuk pin yang sama. Panel TJ menampilkan estimasi jarak lurus, tiga komponen skor, halte terbaik, bonus dan tiga halte terdekat.
 * Sakelar Titik halte skor TJ menampilkan fasilitas terverifikasi, titik lain dan lokasi yang perlu diperiksa pada Canvas.
 * Data skor TJ dimuat saat mode dipilih dan disimpan di cache runtime untuk pemakaian offline. Tes mencakup pergantian mode, pengulangan permintaan yang gagal dan pemulihan lapisan rel.

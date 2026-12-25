@@ -222,6 +222,14 @@ footer:has(.save) > .save {
   z-index: 3;
   filter: drop-shadow(0 2px 2px #15203044);
 }
+.pin.tj-pin {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  background: transparent;
+  box-shadow: none;
+}
+.pin.tj-pin:active { cursor: grabbing; }
 .station.overview span {
   width: 10px;
   height: 10px;

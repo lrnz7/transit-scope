@@ -8,6 +8,12 @@ Buka tab **Transit** dan pilih lokasi di peta. Aplikasi selalu mulai dengan **Re
 
 Panel menunjukkan poin jarak, keragaman dan transit, halte dengan poin jarak tertinggi, koridor utama, layanan yang memberi bonus dan tiga titik naik terdekat. Dua peron satu halte dapat muncul terpisah. ID di bawah nama membedakan keduanya.
 
+Setiap pin memiliki lingkaran **1.200 m**, batas maksimum komponen jarak lurus. Klik pin untuk memilihnya atau geser ke lokasi baru. Dalam mode Bandingkan, setiap lingkaran mengikuti warna pin masing-masing.
+
+- **Garis utuh berwarna pin** menuju halte dengan poin jarak tertinggi. Bobot fasilitas bisa membuat halte ini berada di luar tiga halte terdekat yang tercantum di panel.
+- **Dua garis putus-putus** menuju dua halte terdekat lainnya dengan ID berbeda. Arahkan kursor ke garis atau ketuk ujung halte untuk melihat nama dan jarak.
+- **Garis abu-abu pudar** menunjukkan halte di luar 1.200 m yang tidak memberi poin. Jika semuanya di luar batas, garis utuh mengarah ke halte terdekat dan dua garis putus-putus ke urutan berikutnya. Ketiganya tetap abu-abu.
+
 Di **Lapisan peta**, aktifkan **Titik halte skor TJ** untuk memeriksa sebaran fasilitas. Biru menandai induk BRT terverifikasi, hijau menandai titik lain dan jingga menandai titik yang perlu diperiksa. Sakelar ini hanya mengubah tampilan. Kembali ke **Rel Saja** untuk memulihkan lapisan rel. Tab Tol dan Gabungan tetap memakai perhitungan yang sudah ada, tanpa kontribusi TJ.
 
 ## Layanan yang dihitung
@@ -128,4 +134,4 @@ Buat indeks sekali untuk beberapa pin. Opsi `nonBrtWeight` menerima 0 sampai 1, 
 
 ## Akses offline
 
-Workbox mengecualikan `tj-stops.geojson` dari precache. Aplikasi meminta data pertama kali saat pengguna memilih **TransJakarta saja**, lalu memakai kembali indeks yang sama selama halaman terbuka. PWA menyimpan respons HTTP 200 di `transitscope-bus` dengan strategi NetworkFirst. Setelah memuat ulang halaman, mode TJ mencoba jaringan ketika dipilih dan dapat memakai salinan tersimpan jika jaringan gagal. Buka mode TJ sekali saat terhubung sebelum memakai fitur ini secara offline. Jika data belum tersedia, pilih **Coba lagi** atau kembali ke **Rel Saja**.
+Workbox mengecualikan `tj-stops.geojson` dari precache. Aplikasi meminta data pertama kali saat pengguna memilih **TransJakarta saja**, lalu memakai kembali indeks yang sama selama halaman terbuka. PWA menyimpan respons HTTP 200 di `transitscope-bus` dengan strategi NetworkFirst. Setelah halaman dimuat ulang, mode TJ mencoba jaringan saat dipilih. Jika jaringan gagal atau belum merespons setelah empat detik, Workbox mencari salinan tersimpan. Tanpa salinan, aplikasi tetap menunggu hasil jaringan. Buka mode TJ sekali saat terhubung sebelum memakai fitur ini secara offline. Jika data gagal dimuat, pilih **Coba lagi** atau kembali ke **Rel Saja**.

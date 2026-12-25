@@ -1,4 +1,19 @@
-import type { TjIndex } from '../tj-scoring.js'
+import type { TjIndex, TjResult } from '../tj-scoring.js'
+
+export const tjRadiusM = 1200
+
+export function tjConnections({ winner, nearestStops }: Pick<TjResult, 'winner' | 'nearestStops'>) {
+  // The weighted winner can be farther away than all three stops in the panel.
+  const seen = new Set<string>()
+  const links = []
+  for (const stop of [winner, ...nearestStops]) {
+    if (!stop || seen.has(stop.stop_id)) continue
+    seen.add(stop.stop_id)
+    links.push({ stop, solid: links.length === 0, outside: !winner || stop.distanceM > tjRadiusM })
+    if (links.length === 3) break
+  }
+  return links
+}
 
 async function fetchIndex() {
   const [response, { indexTjStops }] = await Promise.all([

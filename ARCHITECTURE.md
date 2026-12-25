@@ -81,7 +81,9 @@ Skor 85–100 berarti Sangat baik, 70–84 Baik, 45–69 Cukup dan sisanya Terba
 
 Di tab Transit, `src/main.tsx` membuka Rel Saja setiap kali aplikasi dimuat. Kedua mode membaca koordinat pin yang sama. Mode TJ menyembunyikan penanda, garis, zona jalan kaki dan hotspot rel tanpa mengubah pilihan moda. Tol, Gabungan dan SAW tetap memakai masukan semula. Beralih ke Tol atau Gabungan mengakhiri mode TJ.
 
-`src/lib/tj.ts` memulai permintaan GeoJSON dan impor dinamis `src/tj-scoring.js` saat TJ pertama kali dipilih. Pemanggilan bersamaan berbagi satu promise. Indeks tetap tersedia selama sesi halaman. Kegagalan mengosongkan promise agar pengguna dapat mencoba lagi. `src/TjReport.tsx` mengabaikan hasil yang terlambat setelah pengguna kembali ke rel dan membalik koordinat GeoJSON menjadi lintang, bujur untuk `score()`.
+`src/lib/tj.ts` memulai permintaan GeoJSON dan impor dinamis `src/tj-scoring.js` saat TJ pertama kali dipilih. Pemanggilan bersamaan berbagi satu promise. Indeks tetap tersedia selama sesi halaman. Kegagalan mengosongkan promise agar pengguna dapat mencoba lagi. `src/TjReport.tsx` mengabaikan hasil yang terlambat setelah pengguna kembali ke rel. `src/main.tsx` membalik koordinat GeoJSON menjadi lintang, bujur untuk `score()` dan membagikan hasil per pin ke panel dan peta.
+
+Canvas `tjAccess` berada di atas titik halte dan di bawah pin. Setiap pin terisi memiliki lingkaran 1.200 m dan tiga penghubung. `tjConnections` mendahulukan pemenang lalu memilih ID terdekat yang berbeda. Garis pertama utuh dan dua lainnya putus-putus. Halte di luar batas memakai abu-abu, termasuk halte terdekat jika tidak ada pemenang. Peta mengambil koordinat asli anak dari indeks dan melepas grup, renderer serta tooltip ketika pin atau mode berubah.
 
 Panel memakai data titik dalam indeks untuk menampilkan peringatan peron. Lapisan pemeriksaan opsional di `src/MapView.tsx` memakai Canvas noninteraktif pada area yang terlihat dan dilepas ketika pengguna menonaktifkan lapisan atau keluar dari mode TJ. [Metodologi TJ](docs/tj-methodology.md) merinci bobot fasilitas dan batas estimasi jarak lurus.
 
@@ -175,7 +177,7 @@ Setiap operasi menunggu transaksi selesai sebelum menutup koneksi. Ekspor mengha
 | --- | --- | --- |
 | HTML, JS, CSS, font, PNG, GeoJSON rel aktif dan rencana | Precache saat instalasi | Aplikasi dan analisis rel dapat dibuka setelah instalasi berhasil. |
 | Pasangan rute dan halte bus | NetworkFirst di `transitscope-bus` | Tiap kategori memerlukan kedua berkas yang pernah dimuat. |
-| `data/tj-stops.geojson` | NetworkFirst di `transitscope-bus` saat mode TJ dipilih | Memerlukan salinan dari aktivasi TJ sebelumnya. |
+| `data/tj-stops.geojson` | Aturan NetworkFirst tersendiri di `transitscope-bus`, batas tunggu 4 detik | Memakai salinan sebelumnya jika tersedia. Aturan lapisan bus tetap tanpa batas waktu. |
 | Gerbang dan arteri | NetworkFirst di `transitscope-roads` | Hanya berkas yang sudah dimuat dan masih tersimpan dapat digunakan. |
 | Zona jalan kaki | StaleWhileRevalidate di `transitscope-walking-v2` | Pin pertama setelah pembaruan memuat data dengan metadata luas dan snap. Salinan tersimpan dapat dipakai offline. |
 | Tile CARTO dan OSM | CacheFirst di `transitscope-tiles`, maksimal 600 entri selama 14 hari | Detail jalan dapat kosong di lokasi atau zoom yang belum tersimpan. |
