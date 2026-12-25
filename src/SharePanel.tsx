@@ -18,6 +18,15 @@ interface Props {
   close: () => void
 }
 
+function canSharePng(file: File) {
+  try {
+    return window.matchMedia('(pointer: coarse)').matches &&
+      typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })
+  } catch {
+    return false
+  }
+}
+
 function download(file: File) {
   const link = document.createElement('a')
   link.download = file.name
@@ -71,33 +80,35 @@ export function SharePanel({ source, points, labels, gates, loadTj, close }: Pro
     let current = true
     import('./lib/compare/receipt/renderPng')
       .then(module => module.renderPng(snapshot, gates ?? []))
-      .then(blob => {
-        if (current && blob) setCard({ snapshot, file: new File([blob], 'Jangkau-' + snapshot.mode + '.png', { type: 'image/png' }) })
+      .then(file => {
+        if (current) setCard({ snapshot, file })
       })
       .catch(() => { if (current) setCard({ snapshot, file: null }) })
     return () => { current = false }
   }, [snapshot, gates, attempt, other])
   const file = card?.snapshot === snapshot ? card.file : undefined
 
-  async function sharePng() {
+  function downloadPng() {
     if (!file) {
       setCard(undefined)
       setAttempt(n => n + 1)
       return
     }
     setManual('')
-    setMessage('')
-    try {
-      const data = { files: [file] }
-      if (navigator.share && navigator.canShare?.(data)) {
-        await navigator.share(data)
-        return
-      }
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return
-    }
     download(file)
     setMessage('Unduhan kartu dimulai.')
+  }
+
+  async function sharePng() {
+    if (!file || !canSharePng(file)) return downloadPng()
+    setMessage('')
+    setManual('')
+    try {
+      await navigator.share({ files: [file] })
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return
+      downloadPng()
+    }
   }
 
   async function copy(text: string, name: string) {
@@ -165,9 +176,10 @@ export function SharePanel({ source, points, labels, gates, loadTj, close }: Pro
       <div className="share-actions">
         <button disabled={!url} onClick={() => copy(url, 'Link')}>Salin Link</button>
         <button disabled={!url} onClick={() => copy(formatWhatsapp(snapshot, url), 'Teks WA')}>Salin Teks WA</button>
-        <button disabled={file === undefined} onClick={sharePng}>
-          {file === undefined ? 'Menyiapkan kartu…' : file === null ? 'Gagal membuat kartu. Coba lagi' : 'Unduh / Bagikan Kartu PNG'}
+        <button disabled={file === undefined} onClick={downloadPng}>
+          {file === undefined ? 'Menyiapkan kartu…' : file === null ? 'Gagal membuat kartu. Coba lagi' : 'Unduh PNG'}
         </button>
+        {file && canSharePng(file) && <button onClick={sharePng}>Bagikan PNG</button>}
       </div>
     </dialog>
   )

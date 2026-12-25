@@ -2,6 +2,10 @@
 
 ## [7.4.0] - 2026-12-26
 
+* Unduh PNG selalu menyimpan berkas langsung. Bagikan PNG hanya muncul pada perangkat sentuh yang mendukung berbagi berkas.
+* Kartu Jangkau mempertahankan nama lengkap halte dan stasiun, melewati gerbang tanpa nama, serta membedakan batas zona jalan kaki OSM dari jarak lurus.
+* Git mempertahankan LF pada GeoJSON agar checksum halte TJ tetap konsisten di Windows.
+
 * Pin tunggal dan perbandingan menerima nama hingga 24 karakter. Bagikan menampilkan hingga tiga pilihan dari lima pin, jarak lurus, zona jalan kaki dan titik terdekat dari moda lain jika tersedia.
 * Salin Link membuka kembali lokasi dan mode. Salin Teks WA menyertakan ringkasan dan batas cakupan.
 * Kartu PNG menampilkan diagram lokal untuk satu pin atau tabel untuk dua dan tiga lokasi. Pengguna bisa membagikan berkas melalui ponsel atau mengunduhnya.

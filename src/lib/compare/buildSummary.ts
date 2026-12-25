@@ -92,9 +92,9 @@ export function buildSummary(source: Source, input: (SharedPin & { index: number
     const data = access(source, index, point)
     if (!data) throw new Error('Data akses belum tersedia')
     const { zone, nearest } = data
-    const walk = zone ? 'Zona ' + meters(zone.properties.ringMeters) + ' · OSM'
+    const walk = zone ? 'Masuk zona jalan kaki ≤' + meters(zone.properties.ringMeters) + ' (OSM)'
       : zone === null ? 'Di luar zona OSM' : 'Garis lurus saja'
-    return { ...data, slot: slots[i], point, other, walk, label: cleanLabel(label) || cleanLabel(nearest.name) }
+    return { ...data, slot: slots[i], point, other, walk, label: cleanLabel(label) || nearest.name }
   })
   if (!pins.length) throw new Error('Pilih lokasi')
   function best(values: number[], min = false) {
@@ -127,7 +127,7 @@ export function buildSummary(source: Source, input: (SharedPin & { index: number
     values: pins.map(p => p.other ? p.other.name + '\n' + p.other.distance : 'Tidak tersedia') })
   const caveats = [
     'Jarak lurus belum memperhitungkan penghalang jalan.',
-    ...(source.mode === 'tj' && source.zones ? ['Aktifkan Zona jalan kaki TJ saat membuka tautan untuk memeriksa bonus.'] : []),
+    ...(source.mode === 'tj' && source.zones ? ['Pastikan toggle Zona jalan kaki TJ aktif di tautan.'] : []),
     ...(pins.some(p => p.zone) ? ['Zona jalan kaki mengikuti jalan di peta. Periksa akses di lokasi.'] : []),
     'Skor tidak mencakup Mikrotrans, BisKita, banjir, atau kebisingan.',
   ]

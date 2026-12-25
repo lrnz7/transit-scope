@@ -55,7 +55,10 @@ export function diagram(pin: Candidate, radii: number[], gates: Gate[]): Paint {
     const markers = [
       { point: pin.nearest.point, name: pin.nearest.name, color: c.blue },
       ...(pin.other ? [{ point: pin.other.point, name: pin.other.name, color: c.body }] : []),
-      ...gates.map(g => ({ point: g.geometry.coordinates, name: g.properties.name || 'Gerbang tol', color: c.muted })),
+      ...gates.flatMap(g => {
+        const name = g.properties.name?.trim()
+        return name && !/^gerbang tol$/i.test(name) ? [{ point: g.geometry.coordinates, name, color: c.muted }] : []
+      }),
     ].map(marker => {
       const [x, y] = xy(marker.point)
       return { ...marker, x: Math.round(x), y: Math.round(y) }

@@ -72,7 +72,7 @@ test('Ringkasan TJ memeriksa klaster terdekat, membedakan zona, luar zona dan da
     const snap = buildSummary({ ...source, zones }, [{ ...pins[0], other }])
     const pin = snap.pins[0]
     assert.equal(pin.score, results[0].total)
-    assert.equal(pin.walk, radius ? 'Zona ' + radius.toLocaleString('id-ID') + ' m · OSM'
+    assert.equal(pin.walk, radius ? 'Masuk zona jalan kaki ≤' + radius.toLocaleString('id-ID') + ' m (OSM)'
       : radius === null ? 'Di luar zona OSM' : 'Garis lurus saja')
     const text = formatWhatsapp(snap, base)
     for (const s of ['Rel terdekat', 'garis lurus', 'Mikrotrans', 'BisKita', 'kebisingan', 'banjir', pin.walk])
@@ -96,6 +96,17 @@ test('Mode Rel memakai jarak lurus filtrasi meski pin masuk zona jalan kaki', ()
   assert.equal(snapshot.title, 'MRT')
   assert.equal(snapshot.pins[0].score, report.score)
   assert.equal(snapshot.pins[0].nearest.meters, meters)
-  assert.equal(snapshot.pins[0].walk, 'Zona 800 m · OSM')
+  assert.equal(snapshot.pins[0].walk, 'Masuk zona jalan kaki ≤800 m (OSM)')
   assert.match(snapshot.verdict, /garis lurus/)
+})
+
+test('Nama bawaan tetap utuh, hanya nama manual dibatasi', () => {
+  const report = analyze(pins[0].point, stations, modes)
+  const name = 'Tebet Eco Park Arah Timur'
+  const copy = structuredClone(report)
+  copy.nearest[0].station.properties.name = name
+  const source = { mode: 'rel', reports: [copy] }
+  const label = value => buildSummary(source, [{ ...pins[0], label: value }]).pins[0].label
+  assert.equal(label(''), name)
+  assert.equal(label(name), name.slice(0, 24))
 })

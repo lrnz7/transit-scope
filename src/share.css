@@ -109,9 +109,10 @@
   border-top: 1px solid var(--rule);
   flex-wrap: wrap;
 }
-.share-actions button:last-child { flex-basis: 100%; }
+.share-actions button:nth-child(3):last-child { flex-basis: 100%; }
+.share-actions:has(button:nth-child(4)) button { flex: 1 0 45%; }
 @media (width >= 560px) {
-  .share-actions button:last-child { flex: 1.8; }
+  .share-actions button:nth-child(3):last-child { flex: 1; }
 }
 @media (width < 560px) {
   .share-panel {

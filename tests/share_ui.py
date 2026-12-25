@@ -8,7 +8,8 @@ from playwright.sync_api import expect, sync_playwright
 
 URL = os.getenv('TEST_URL', 'http://127.0.0.1:4173')
 OUT = Path('tmp/verify-v7.4.0')
-PNG = 'Unduh / Bagikan Kartu PNG'
+PNG = 'Unduh PNG'
+SHARE = 'Bagikan PNG'
 STOPS = 'tj-stops.geojson'
 ZONES = 'tj-isochrones.geojson'
 REL = 'stations.geojson'
@@ -98,7 +99,7 @@ def verify(browser):
     page.close()
 
     for raw, name, expected in [
-        ('-6.2035,106.8225,Kost+Galunggung', 'tj-osm', 'Zona 800 m'),
+        ('-6.2035,106.8225,Kost+Galunggung', 'tj-osm', 'Masuk zona jalan kaki ≤800 m (OSM)'),
         ('-6.2567,106.9417,Rumah+Jatibening', 'tj-lurus', 'Garis lurus saja'),
     ]:
         page, requests, errors = start(browser, '?m=tj&p=' + raw)
@@ -120,6 +121,7 @@ def verify(browser):
         page.close()
 
     page, requests, errors = start(browser, FIVE)
+    page.evaluate("() => { navigator.canShare = () => true; navigator.share = async () => { throw new Error('denied') } }")
     expect(page.locator('.pin-header')).to_contain_text('5 lokasi')
     p = panel(page)
     expect(p.locator('thead th')).to_have_count(4)
@@ -134,23 +136,32 @@ def verify(browser):
     pins = parse_qs(urlsplit(page.evaluate('navigator.clipboard.readText()')).query)['p']
     assert [s.split(',')[-1] for s in pins] == ['Rumah Tebet', 'D', 'E']
     assert ZONES not in requests and not errors
-    page.evaluate("() => { navigator.canShare = () => true; navigator.share = async () => { throw new Error('denied') } }")
     with page.expect_download() as fallback:
-        button(page, PNG).click()
+        button(page, SHARE).click()
     assert fallback.value.suggested_filename.endswith('.png')
     assert not errors
     page.close()
 
     for width in [320, 360, 768, 1440]:
         page, requests, errors = start(browser, FIVE.replace('Rumah+Tebet', 'W'*24), width, missing=True)
-        p = panel(page)
-        expect(p).to_contain_text('Data TJ belum tersedia')
         page.evaluate('''() => {
+          window.fileSize = 0;
           navigator.canShare = ({files}) => files[0].type === "image/png";
           navigator.share = async ({files}) => window.fileSize = files[0].size;
         }''')
-        button(page, PNG).click()
-        assert page.evaluate('window.fileSize') > 1000
+        coarse = page.evaluate("matchMedia('(pointer: coarse)').matches")
+        assert coarse == (width < 760)
+        p = panel(page)
+        expect(p).to_contain_text('Data TJ belum tersedia')
+        with page.expect_download() as direct:
+            button(page, PNG).click()
+        assert direct.value.suggested_filename.endswith('.png')
+        assert page.evaluate('window.fileSize') == 0
+        if coarse:
+            button(page, SHARE).click()
+            assert page.evaluate('window.fileSize') > 1000
+        else:
+            expect(button(page, SHARE)).to_have_count(0)
         assert not errors and ZONES not in requests
         page.close()
         print(width, 'long label, missing partner, native share stub OK')

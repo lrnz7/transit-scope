@@ -23,7 +23,7 @@ function single(doc: Layout, snapshot: ComparisonSnapshot, gates: Gate[], y: num
   })
   y += diagramHeight + 14
   y = text('Radius dari A · ' + radii.map(r => r.toLocaleString('id-ID')).join(' / ') + ' m', margin, y, content, 20, 500, c.body)
-  y = text((pin.zone ? 'Jalan kaki ke ' : 'Akses ke ') + (tj ? 'halte' : 'stasiun') + ' terdekat · ' + pin.walk,
+  y = text(pin.zone ? pin.walk : 'Akses ke ' + (tj ? 'halte' : 'stasiun') + ' terdekat · ' + pin.walk,
     margin, y + 14, content, 26, 700, pin.zone ? c.green : c.amber)
   y += 28
   rule(y)
@@ -93,6 +93,6 @@ export function buildReceipt(ctx: CanvasRenderingContext2D, snapshot: Comparison
   if (count > 1) y = text('Detail peta interaktif tersedia di tautan.', margin, y, content, 20, 650) + 8
   y = text(snapshot.caveats.join(' '), margin, y, content, 16, 500, c.body)
   const stamp = date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
-  y = text('transit-scope · ' + stamp + '     © OpenStreetMap contributors · ODbL 1.0', margin, y + 18, content, 16, 550, c.muted)
+  y = text('Jangkau · ' + stamp + '     © OpenStreetMap contributors · ODbL 1.0', margin, y + 18, content, 16, 550, c.muted)
   return { steps: doc.steps, height: Math.max(1350, y + 48) }
 }

@@ -15,8 +15,8 @@ export async function renderPng(snapshot: ComparisonSnapshot, gates: Gate[] = []
   ctx.fillStyle = colors.paper
   ctx.fillRect(0, 0, width, height)
   for (const draw of steps) draw(ctx)
-  return new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => {
-    if (blob?.size) resolve(blob)
+  return new Promise<File>((resolve, reject) => canvas.toBlob(blob => {
+    if (blob?.size) resolve(new File([blob], 'Jangkau-' + snapshot.mode + '.png', { type: 'image/png' }))
     else reject(new Error('PNG gagal dibuat'))
   }, 'image/png'))
 }
