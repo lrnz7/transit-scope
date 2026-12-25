@@ -84,3 +84,18 @@ test('Ringkasan TJ memeriksa klaster terdekat, membedakan zona, luar zona dan da
   assert.equal(snap.pins[0].label, 'Jatibening 2')
   assert.doesNotMatch(formatWhatsapp(snap, base), /Rel terdekat|OSM/)
 })
+
+test('Mode Rel memakai jarak lurus filtrasi meski pin masuk zona jalan kaki', () => {
+  const report = analyze(pins[0].point, stations, ['MRT'])
+  const { station, meters } = report.nearest[0]
+  const zones = {
+    lookup(id) { assert.equal(id, station.properties.id); return 800 },
+    rings: () => [{ properties: { ringMeters: 800 } }],
+  }
+  const snapshot = buildSummary({ mode: 'rel', filters: ['MRT'], reports: [report], zones }, [pins[0]])
+  assert.equal(snapshot.title, 'MRT')
+  assert.equal(snapshot.pins[0].score, report.score)
+  assert.equal(snapshot.pins[0].nearest.meters, meters)
+  assert.equal(snapshot.pins[0].walk, 'Zona 800 m · OSM')
+  assert.match(snapshot.verdict, /garis lurus/)
+})

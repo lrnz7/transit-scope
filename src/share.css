@@ -68,6 +68,8 @@
   font-weight: 500;
 }
 .share-panel thead { background: #f1f5f9; }
+.share-panel tr > * + * { border-left: 1px solid var(--rule); }
+.share-panel thead th { vertical-align: top; }
 .share-panel thead b { display: block; font-size: 16px; }
 .share-panel tbody tr:first-child td { font-size: 18px; font-weight: 700; }
 .share-panel .leading { color: var(--blue); font-weight: 800; }
@@ -93,10 +95,23 @@
 .share-body :is([role], .share-notes):not(:empty) { margin-top: 12px; }
 .share-privacy { margin-top: 8px; }
 .share-panel textarea { width: 100%; height: 96px; border: 1px solid var(--muted); }
+.share-manual { display: block; margin-top: 8px; font-weight: 600; }
+.share-feedback:not(:empty) {
+  padding: 8px var(--space);
+  color: var(--blue);
+  background: #f1f5f9;
+  font-weight: 600;
+}
+.share-picks button:disabled { opacity: 1; background: #f8fafc; color: var(--muted); }
+.share-picks button[aria-pressed=true]:disabled { background: var(--blue); color: white; }
 .share-actions {
   padding: 12px var(--space) max(12px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--rule);
   flex-wrap: wrap;
+}
+.share-actions button:last-child { flex-basis: 100%; }
+@media (width >= 560px) {
+  .share-actions button:last-child { flex: 1.8; }
 }
 @media (width < 560px) {
   .share-panel {
@@ -106,7 +121,9 @@
     max-height: 94dvh;
     border-radius: 18px 18px 0 0;
   }
-  .share-panel :is(th, td) { padding: 9px 3px; font-size: 13px; }
+  .share-panel :is(th, td) { padding: 7px 5px; font-size: 13px; }
+  .share-panel fieldset { margin-bottom: 10px; }
+  .share-verdict { margin-bottom: 12px; }
 }
 @media (width < 375px) {
   .share-panel { --space: 10px; }

@@ -18,11 +18,23 @@ interface Props {
   close: () => void
 }
 
-export function SharePanel({ source, points, labels, loadTj, close }: Props) {
+function download(file: File) {
+  const link = document.createElement('a')
+  link.download = file.name
+  link.href = URL.createObjectURL(file)
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+}
+
+export function SharePanel({ source, points, labels, gates, loadTj, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [other, setOther] = useState<ReturnType<typeof partnerFacts> | null>()
   const [message, setMessage] = useState('')
   const [manual, setManual] = useState('')
+  const [card, setCard] = useState<{ snapshot: ReturnType<typeof buildSummary>; file: File | null }>()
+  const [attempt, setAttempt] = useState(0)
   const locations = useMemo(() => points.flatMap((point, index) => point ? [{ point, index }] : []), [points])
   const [picked, setPicked] = useState(() => locations.slice(0, 3).map(l => l.index))
 
@@ -44,14 +56,49 @@ export function SharePanel({ source, points, labels, loadTj, close }: Props) {
     return () => { current = false; clearTimeout(timer) }
   }, [source.mode, locations, loadTj])
 
-  const selected = locations.map(({ point, index }, i) => ({
+  const selected = useMemo(() => locations.map(({ point, index }, i) => ({
     point, index, label: labels[index] ?? '', other: other?.[i],
-  })).filter(l => picked.includes(l.index))
-  const snapshot = buildSummary(source, selected)
+  })).filter(l => picked.includes(l.index)), [locations, labels, other, picked])
+  const snapshot = useMemo(() => buildSummary(source, selected), [source, selected])
   const { title, verdict, rows, winners, pins, caveats } = snapshot
   const url = pins.every(pin => inArea(pin.point)) ? encodeShareUrl(location.href, {
     mode: source.mode, pins: selected, filters: source.mode === 'rel' ? source.filters : undefined,
   }) : ''
+
+  // Web Share needs a fresh user gesture. Finish the asynchronous work before the tap.
+  useEffect(() => {
+    if (other === undefined) return
+    let current = true
+    import('./lib/compare/receipt/renderPng')
+      .then(module => module.renderPng(snapshot, gates ?? []))
+      .then(blob => {
+        if (current && blob) setCard({ snapshot, file: new File([blob], 'Jangkau-' + snapshot.mode + '.png', { type: 'image/png' }) })
+      })
+      .catch(() => { if (current) setCard({ snapshot, file: null }) })
+    return () => { current = false }
+  }, [snapshot, gates, attempt, other])
+  const file = card?.snapshot === snapshot ? card.file : undefined
+
+  async function sharePng() {
+    if (!file) {
+      setCard(undefined)
+      setAttempt(n => n + 1)
+      return
+    }
+    setManual('')
+    setMessage('')
+    try {
+      const data = { files: [file] }
+      if (navigator.share && navigator.canShare?.(data)) {
+        await navigator.share(data)
+        return
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return
+    }
+    download(file)
+    setMessage('Unduhan kartu dimulai.')
+  }
 
   async function copy(text: string, name: string) {
     setManual('')
@@ -72,7 +119,7 @@ export function SharePanel({ source, points, labels, loadTj, close }: Props) {
       </div>
       <div className="share-body">
         {locations.length > 3 && <fieldset>
-          <legend>Pilih hingga 3 dari {locations.length} pin. Hanya pilihan ini yang dibagikan, sesuai urutan peta.</legend>
+          <legend>Pilih 1–3 dari {locations.length} pin untuk dibagikan.</legend>
           <div className="share-picks">
             {locations.map(({ index }) => {
               const on = picked.includes(index)
@@ -85,7 +132,7 @@ export function SharePanel({ source, points, labels, loadTj, close }: Props) {
                 }}>{slots[index]}</button>
             })}
           </div>
-          <p>Lepas satu pilihan untuk menggantinya. Kartu dan tautan memakai urutan baru mulai A.</p>
+          <p>Lepas satu untuk mengganti. Urutan baru mulai A.</p>
         </fieldset>}
         <h3>{pins.length === 1 ? pins[0].label : 'Komparasi ' + pins.length + ' lokasi'}</h3>
         <p className="share-verdict">{verdict}</p>
@@ -110,12 +157,17 @@ export function SharePanel({ source, points, labels, loadTj, close }: Props) {
         <p className="share-notes">{caveats.join(' ')}</p>
         {!url && <p role="alert">Pilih lokasi di Jabodetabek untuk menyalin tautan atau teks WA.</p>}
         <p className="share-privacy">Tautan memuat koordinat dan nama pin.</p>
-        <p role="status">{message}</p>
-        {manual && <textarea aria-label="Salin manual" readOnly value={manual} onFocus={event => event.target.select()} />}
+        {manual && <label className="share-manual">Salin manual
+          <textarea autoFocus readOnly value={manual} onFocus={event => event.target.select()} />
+        </label>}
       </div>
+      <p role="status" className="share-feedback">{message}</p>
       <div className="share-actions">
         <button disabled={!url} onClick={() => copy(url, 'Link')}>Salin Link</button>
         <button disabled={!url} onClick={() => copy(formatWhatsapp(snapshot, url), 'Teks WA')}>Salin Teks WA</button>
+        <button disabled={file === undefined} onClick={sharePng}>
+          {file === undefined ? 'Menyiapkan kartu…' : file === null ? 'Gagal membuat kartu. Coba lagi' : 'Unduh / Bagikan Kartu PNG'}
+        </button>
       </div>
     </dialog>
   )

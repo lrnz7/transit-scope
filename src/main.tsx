@@ -753,7 +753,7 @@ function App({ initial }: { initial: Network }) {
   const [focus, setFocus] = useState(false)
   const [hideRail, setHideRail] = useState(false)
   const [visibility, setVisibility] = useState({ gates: false, roads: false })
-  const gates = useRoadData('toll-gates', visibility.gates || sharing || (!tj && pins.some(Boolean)))
+  const gates = useRoadData('toll-gates', visibility.gates || (sharing && !comparing) || (!tj && pins.some(Boolean)))
   const roads = useRoadData('arterial-roads', visibility.roads || (!tj && pins.some(Boolean)))
   // Hide rail overlays without mutating the user's rail filters or SAW inputs.
   const visibleModes = tj || hideRail || focus ? noModes : modes

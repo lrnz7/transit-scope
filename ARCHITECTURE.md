@@ -10,6 +10,12 @@ Jangkau adalah aplikasi satu halaman yang menghitung akses rel, akses tol dan sk
 
 Saat masuk dari tautan TJ, aplikasi menunda jaringan rel sampai dibutuhkan. Dialog hanya meminta titik stasiun lewat `loadStations` atau memakai ulang indeks halte dari `createTjLoader`. Setelah 4,5 detik tanpa data pasangan, pengguna tetap dapat membagikan mode aktif. Cache memori menyimpan hasil yang berhasil. Workbox tetap menyimpan jaringan rel saat instalasi PWA.
 
+### Kartu PNG
+
+Dialog memuat `src/lib/compare/receipt/renderPng.ts` secara dinamis. Setelah font siap, `builder.ts` dan `layout.ts` mengukur teks, menyusun baris dan menentukan tinggi sebelum menggambar Canvas 1080 px. `themes.ts` menyimpan warna dan font. `diagram.ts` hanya dipakai untuk satu pin. Diagram memakai proyeksi lokal dengan faktor kosinus lintang, radius lurus, zona yang memuat pin, serta titik gerbang tol lokal jika tersedia. Tidak ada tile atau permintaan data arteri dari pembuat kartu.
+
+Browser menyiapkan File PNG selama dialog terbuka agar ketukan pengguna dapat langsung memanggil Web Share. Pembatalan menutup dialog berbagi sistem. Jika browser tidak mendukung berkas atau menolak berbagi, aplikasi mengunduh PNG. Jalankan `python tests/share_ui.py` pada Vite preview port 4173 untuk memeriksa alur, jaringan dan sampel di `tmp/verify-v7.4.0/`.
+
 ## Zona jalan kaki dari stasiun aktif
 
 Saat ada pin, `main.tsx` memuat `src/lib/isochrones.ts` secara dinamis. Modul ini memeriksa tipe geometri, batas koordinat Jabodetabek, penutupan cincin, ID stasiun dan tiga radius unik sebelum membuat indeks. Data hilang, gagal dibaca atau tidak lengkap menghasilkan “Belum tersedia”. Menutup semua pin lalu menaruh pin lagi mencoba ulang pemuatan yang gagal.

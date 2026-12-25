@@ -116,3 +116,19 @@ test('Zona terkecil yang mencakup pin mengikuti urutan radius, bukan urutan fitu
   data.features.reverse()
   assert.equal(indexTjZones(data, expected, digest).lookup('test', [106.805, -6.195]).properties.ringMeters, 1000)
 })
+
+test('Galunggung memakai poligon, Jatibening 2 tetap tanpa zona meski dekat halte lain', () => {
+  const data = JSON.parse(readFileSync(new URL('../public/data/tj-isochrones.geojson', import.meta.url)))
+  const index = indexTjStops(JSON.parse(raw))
+  const zones = indexTjZones(data, productionClusters(index), digest)
+  for (const [lon, lat, id, radius] of [
+    [106.8225, -6.2035, 'H00283P', 800],
+    [106.8235, -6.2035, 'H00283P', 1000],
+    [106.82365, -6.20485, 'H00283P', null],
+    [106.9417, -6.2567, 'B01729P', undefined],
+  ]) {
+    assert.equal(index.score(lat, lon).nearestStops[0].cluster_id, id)
+    const zone = zones.lookup(id, [lon, lat])
+    assert.equal(zone && zone.properties.ringMeters, radius)
+  }
+})

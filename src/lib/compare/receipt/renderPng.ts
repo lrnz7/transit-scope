@@ -1,0 +1,22 @@
+import type { Gate } from '../../saw.ts'
+import type { ComparisonSnapshot } from '../buildSummary.ts'
+import { buildReceipt } from './builder.ts'
+import { width } from './layout.ts'
+import { colors } from './themes.ts'
+
+export async function renderPng(snapshot: ComparisonSnapshot, gates: Gate[] = []) {
+  await document.fonts.ready
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas tidak tersedia')
+  const { height, steps } = buildReceipt(ctx, snapshot, gates, new Date())
+  canvas.width = width
+  canvas.height = height
+  ctx.fillStyle = colors.paper
+  ctx.fillRect(0, 0, width, height)
+  for (const draw of steps) draw(ctx)
+  return new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => {
+    if (blob?.size) resolve(blob)
+    else reject(new Error('PNG gagal dibuat'))
+  }, 'image/png'))
+}

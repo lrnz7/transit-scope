@@ -4,6 +4,8 @@
 
 * Pin tunggal dan perbandingan menerima nama hingga 24 karakter. Bagikan menampilkan hingga tiga pilihan dari lima pin, jarak lurus, zona jalan kaki dan titik terdekat dari moda lain jika tersedia.
 * Salin Link membuka kembali lokasi dan mode. Salin Teks WA menyertakan ringkasan dan batas cakupan.
+* Kartu PNG menampilkan diagram lokal untuk satu pin atau tabel untuk dua dan tiga lokasi. Pengguna bisa membagikan berkas melalui ponsel atau mengunduhnya.
+* Tes memeriksa klaster TJ tanpa zona, termasuk Jatibening 2, serta titik di luar zona Galunggung.
 
 ## [7.3.0]
 

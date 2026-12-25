@@ -80,8 +80,8 @@ function access(source: Source, i: number, point: Position) {
   const { station, meters } = first
   const { id, name } = station.properties
   const bucket = source.zones?.lookup(id, point)
-  const zone = source.zones && (source.zones.rings(id).find(z => z.properties.ringMeters === bucket) ?? null)
-  return { nearest: place(name, station.geometry.coordinates, meters), zone: source.zones ? zone : undefined,
+  const zone = source.zones ? source.zones.rings(id).find(z => z.properties.ringMeters === bucket) ?? null : undefined
+  return { nearest: place(name, station.geometry.coordinates, meters), zone,
     score: report.score, options: report.reachableModes.length }
 }
 
@@ -120,13 +120,14 @@ export function buildSummary(source: Source, input: (SharedPin & { index: number
     { key: 'score', name: 'Skor / 100', values: pins.map(p => String(p.score)) },
     { key: 'nearest', name: tj ? 'Halte terdekat' : 'Stasiun terdekat', values: pins.map(p => p.nearest.name) },
     { key: 'distance', name: 'Jarak lurus', values: pins.map(p => p.nearest.distance) },
-    { key: 'walk', name: 'Jalan kaki', values: pins.map(p => p.walk) },
+    { key: 'walk', name: 'Akses jalan kaki', values: pins.map(p => p.walk) },
     { key: 'options', name: tj ? 'Koridor BRT' : 'Moda rel', values: pins.map(p => String(p.options)) },
   ]
   if (pins.some(p => p.other)) rows.push({ key: 'other', name: (tj ? 'Rel' : 'TJ') + ' terdekat (lurus)',
     values: pins.map(p => p.other ? p.other.name + '\n' + p.other.distance : 'Tidak tersedia') })
   const caveats = [
     'Jarak lurus belum memperhitungkan penghalang jalan.',
+    ...(source.mode === 'tj' && source.zones ? ['Aktifkan Zona jalan kaki TJ saat membuka tautan untuk memeriksa bonus.'] : []),
     ...(pins.some(p => p.zone) ? ['Zona jalan kaki mengikuti jalan di peta. Periksa akses di lokasi.'] : []),
     'Skor tidak mencakup Mikrotrans, BisKita, banjir, atau kebisingan.',
   ]

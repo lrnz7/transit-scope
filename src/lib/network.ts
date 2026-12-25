@@ -26,7 +26,7 @@ export type Line = Feature<
 >
 
 async function read<T>(name: string): Promise<T[]> {
-  const response = await fetch('/data/' + name + '.geojson', { signal: AbortSignal.timeout(10000) })
+  const response = await fetch('/data/' + name + '.geojson', { signal: AbortSignal.timeout?.(10000) })
   if (!response.ok) throw new Error(name)
   const { features } = await response.json()
   if (!Array.isArray(features) || !features.length) throw new Error(name)
