@@ -1,0 +1,163 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { Position } from 'geojson'
+import { MapPin, X } from '@phosphor-icons/react'
+import { slots } from './lib/saw'
+import { createTjLoader } from './lib/tj'
+import type { TjIndex, TjResult } from './tj-scoring.js'
+import { ScoreGauge } from './ScoreGauge'
+
+export function useTjData(enabled: boolean) {
+  const [load] = useState(createTjLoader)
+  const [index, setIndex] = useState<TjIndex | null>()
+  useEffect(() => {
+    if (!enabled || index !== undefined) return
+    let current = true
+    load().then(
+      value => { if (current) setIndex(value) },
+      () => { if (current) setIndex(null) },
+    )
+    return () => { current = false }
+  }, [enabled, index, load])
+  return { index, retry: () => setIndex(undefined) }
+}
+
+const meters = (distance: number) => Math.round(distance).toLocaleString('id-ID') + ' m'
+const points = (value: number) => value.toLocaleString('id-ID', { maximumFractionDigits: 2 })
+const tiers = { brt: 'BRT', non_brt: 'Non-BRT', transjabodetabek: 'Transjabodetabek' }
+
+function TjDetails({ result, index }: { result: TjResult; index: TjIndex }) {
+  const { winner, diversity, transit } = result
+  // The review flag belongs to the winning platform, not every child of its parent.
+  const stop = winner && index.clusters.get(winner.cluster_id)?.stops
+    .find(s => s.properties.stop_id === winner.stop_id)?.properties
+  const connection = transit && index.clusters.get(transit.cluster_id)?.stops[0].properties.stop_name
+  const bonuses = [
+    diversity.brt && 'BRT koridor ' + result.brt_main_corridors.join(', '),
+    diversity.non_brt && tiers.non_brt,
+    diversity.transjabodetabek && tiers.transjabodetabek,
+  ].filter(Boolean)
+
+  return (
+    <>
+      <section className="score tj-score" aria-live="polite" aria-atomic="true">
+        <ScoreGauge score={result.total} />
+        <div>
+          <h2>TransJakarta saja</h2>
+          <span className="tj-estimate">Estimasi jarak lurus</span>
+        </div>
+      </section>
+      <div className="tj-details">
+        <dl className="breakdown">
+          <div><dt>Jarak</dt><dd><b>{points(result.distanceScore)}</b> / 60</dd></div>
+          <div><dt>Keragaman</dt><dd><b>{result.diversityScore}</b> / 25</dd></div>
+          <div><dt>Transit</dt><dd><b>{result.transitScore}</b> / 15</dd></div>
+        </dl>
+        <section>
+          <h2>Halte dengan poin jarak tertinggi</h2>
+          {winner ? (
+            <>
+              <div className="tj-line"><b>{winner.stop_name}</b><b>{meters(winner.distanceM)}</b></div>
+              <p>{winner.facility_verified_brt ? 'BRT terverifikasi' : 'BRT belum terverifikasi'}
+                {' · Bobot '}{winner.weight.toFixed(2).replace('.', ',')}</p>
+              {stop?.needs_review && <p className="tj-review">Peron ini belum memiliki induk di data TJ. Status fasilitas perlu diperiksa.</p>}
+            </>
+          ) : <p>Tidak ada halte untuk naik dalam 1.200 m.</p>}
+        </section>
+        <section>
+          <h2>Layanan yang memberi bonus</h2>
+          <p>{bonuses.join(' · ') || 'Belum ada layanan dalam batas keragaman.'}</p>
+          {transit ? (
+            <p>Transit di <b>{connection}</b> · Koridor {transit.brt_main_corridors.join(', ')}
+              {transit.points === 8 && ' dan ' + transit.boardable_tiers.filter(t => t !== 'brt').map(t => tiers[t]).join(', ')}
+            </p>
+          ) : <p>Tidak ada bonus transit dalam 800 m.</p>}
+        </section>
+        <section>
+          <h2>Tiga halte terdekat</h2>
+          <ol>
+            {result.nearestStops.map(item => (
+              <li className="tj-line" key={item.stop_id}>
+                <div>{item.stop_name}<small>{item.stop_id} · {item.boardable_tiers.map(t => tiers[t]).join(' · ')}</small></div>
+                <b>{meters(item.distanceM)}</b>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+    </>
+  )
+}
+
+interface Props {
+  index: TjIndex | null | undefined
+  retry: () => void
+  pins: (Position | null)[]
+  active: number
+  labels: string[]
+  choose: (index: number) => void
+  remove: (index: number) => void
+}
+
+export function TjReport({ index, retry, pins, active, labels, choose, remove }: Props) {
+  // GeoJSON stores longitude first. score() takes latitude first.
+  const results = useMemo(() => pins.map(p => p && index?.score(p[1], p[0])), [pins, index])
+  if (index === undefined) return <p role="status" className="empty">Memuat halte TransJakarta…</p>
+  if (!index) return (
+    <div className="tj-error" role="alert">
+      <span>Halte TJ gagal dimuat. Periksa koneksi.</span>
+      <button onClick={retry}>Coba lagi</button>
+    </div>
+  )
+  const slot = pins[active] ? active : pins.findIndex(Boolean)
+  const pin = pins[slot]
+  const result = results[slot]
+  return (
+    <>
+      {pins.length > 1 && pins.some(Boolean) && (
+        <div className="tj-pins" role="group" aria-label="Pin aktif">
+          {pins.map((_, i) => (
+            <button key={i} aria-pressed={i === active} onClick={() => choose(i)}
+              aria-label={'Pin ' + slots[i]} title={labels[i] || 'Pin ' + slots[i]}>
+              {slots[i]} <b>{results[i]?.total ?? '–'}</b>
+            </button>
+          ))}
+        </div>
+      )}
+      {result && pin ? (
+        <>
+          <div className="row pin-info">
+            <MapPin size={21} weight="fill" aria-hidden />
+            <b>Pin {slots[slot]}</b>
+            <span>{pin[1].toFixed(5)}, {pin[0].toFixed(5)}</span>
+            <button aria-label={'Hapus Pin ' + slots[slot]} onClick={() => remove(slot)}><X /></button>
+          </div>
+          <TjDetails index={index} result={result} />
+        </>
+      ) : <p className="empty">Pilih lokasi di peta untuk melihat skor TransJakarta.</p>}
+      <p className="tj-note">Jarak lurus belum memperhitungkan penghalang jalan. Skor tidak mencakup rel,
+        Mikrotrans (kode rute <code>JAK</code>), atau angkutan lokal Bodetabek seperti BisKita.</p>
+    </>
+  )
+}
+
+export function TjMethod() {
+  return (
+    <>
+      <h3>TransJakarta saja</h3>
+      <p>Skor memakai 105 rute dan seluruh hari operasi. Beberapa halte hanya dilayani pada akhir pekan.
+        Titik yang hanya melayani penumpang turun tidak memberi poin.</p>
+      <h3>Jarak · 60 poin</h3>
+      <p>Poin turun secara linear dari 60 di halte hingga 0 pada 1.200 m. Bobot 1,00 berlaku di halte
+        dengan induk BRT Koridor 1–14 yang mengizinkan naik, termasuk peron lain dengan induk yang sama.
+        Titik lain berbobot 0,60. Hanya nilai tertinggi yang dihitung.</p>
+      <h3>Keragaman · 25 poin</h3>
+      <p>Dalam 1.000 m, satu koridor utama memberi 12 poin, dua atau lebih memberi 15 poin.
+        Transjabodetabek menambah 5 poin dalam 1.000 m dan Non-BRT menambah 5 poin dalam 800 m.</p>
+      <h3>Transit · 15 poin</h3>
+      <p>Dalam 800 m, dua koridor utama pada satu induk BRT memberi 15 poin. Satu koridor utama
+        bersama Non-BRT atau Transjabodetabek memberi 8 poin. Hanya satu lokasi terbaik yang dihitung.</p>
+      <p>Jarak lurus tidak mengukur rute jalan kaki. Bobot fasilitas tidak menunjukkan frekuensi bus.
+        Lapisan peta tidak mengubah skor TJ.</p>
+    </>
+  )
+}

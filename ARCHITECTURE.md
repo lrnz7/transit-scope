@@ -77,6 +77,16 @@ Alamat produksi Jangkau adalah [jangkau-jabodetabek.vercel.app](https://jangkau-
 
 Skor 85–100 berarti Sangat baik, 70–84 Baik, 45–69 Cukup dan sisanya Terbatas. `compare` mengembalikan selisih absolut dan pin pemenang, atau pemenang kosong jika seri. Perbandingan memerlukan dua laporan dengan stasiun terdekat. Tanpa moda aktif, panel meminta pengguna mengaktifkan moda rel dan skor gabungan tidak dihitung.
 
+### Mode TransJakarta saja
+
+Di tab Transit, `src/main.tsx` membuka Rel Saja setiap kali aplikasi dimuat. Kedua mode membaca koordinat pin yang sama. Mode TJ menyembunyikan penanda, garis, zona jalan kaki dan hotspot rel tanpa mengubah pilihan moda. Tol, Gabungan dan SAW tetap memakai masukan semula. Beralih ke Tol atau Gabungan mengakhiri mode TJ.
+
+`src/lib/tj.ts` memulai permintaan GeoJSON dan impor dinamis `src/tj-scoring.js` saat TJ pertama kali dipilih. Pemanggilan bersamaan berbagi satu promise. Indeks tetap tersedia selama sesi halaman. Kegagalan mengosongkan promise agar pengguna dapat mencoba lagi. `src/TjReport.tsx` mengabaikan hasil yang terlambat setelah pengguna kembali ke rel dan membalik koordinat GeoJSON menjadi lintang, bujur untuk `score()`.
+
+Panel memakai data titik dalam indeks untuk menampilkan peringatan peron. Lapisan pemeriksaan opsional di `src/MapView.tsx` memakai Canvas noninteraktif pada area yang terlihat dan dilepas ketika pengguna menonaktifkan lapisan atau keluar dari mode TJ. [Metodologi TJ](docs/tj-methodology.md) merinci bobot fasilitas dan batas estimasi jarak lurus.
+
+Jalankan `node scripts/validate-tj-data.mjs` untuk memeriksa data. Setelah build, jalankan `python tests/tj_ui.py` dengan Playwright dan Chromium terhadap server preview di port 4173. Tes memeriksa penggunaan ulang indeks, pemulihan rel, kegagalan permintaan, cache dan pemuatan ulang offline.
+
 ## Hotspot akses rel pada canvas radial
 
 Hotspot Akses awalnya mati. `Hotspot.tsx` menggambar gradasi radial di sekitar stasiun yang jangkauannya memotong layar. Canvas memakai seperempat resolusi tiap sumbu dan cadangan 96 px untuk pergeseran kecil. `src/lib/hotspot.ts` melewati skor nol dan membatasi radius pada jarak terakhir dengan `distanceScore` positif.
@@ -165,11 +175,12 @@ Setiap operasi menunggu transaksi selesai sebelum menutup koneksi. Ekspor mengha
 | --- | --- | --- |
 | HTML, JS, CSS, font, PNG, GeoJSON rel aktif dan rencana | Precache saat instalasi | Aplikasi dan analisis rel dapat dibuka setelah instalasi berhasil. |
 | Pasangan rute dan halte bus | NetworkFirst di `transitscope-bus` | Tiap kategori memerlukan kedua berkas yang pernah dimuat. |
+| `data/tj-stops.geojson` | NetworkFirst di `transitscope-bus` saat mode TJ dipilih | Memerlukan salinan dari aktivasi TJ sebelumnya. |
 | Gerbang dan arteri | NetworkFirst di `transitscope-roads` | Hanya berkas yang sudah dimuat dan masih tersimpan dapat digunakan. |
 | Zona jalan kaki | StaleWhileRevalidate di `transitscope-walking-v2` | Pin pertama setelah pembaruan memuat data dengan metadata luas dan snap. Salinan tersimpan dapat dipakai offline. |
 | Tile CARTO dan OSM | CacheFirst di `transitscope-tiles`, maksimal 600 entri selama 14 hari | Detail jalan dapat kosong di lokasi atau zoom yang belum tersimpan. |
 
-Cache runtime menyimpan respons HTTP 200. Bus, tol, arteri dan zona jalan kaki dikecualikan dari precache. Pencarian alamat eksternal membutuhkan jaringan untuk kueri baru. Vite menghasilkan `dist/` untuk root `/`. `vercel.json` menangani rute SPA dan mencegah penggunaan salinan HTTP lama untuk `sw.js`.
+Cache runtime menyimpan respons HTTP 200. Data skor TJ, lapisan bus, tol, arteri dan zona jalan kaki dikecualikan dari precache. Pencarian alamat eksternal membutuhkan jaringan untuk kueri baru. Vite menghasilkan `dist/` untuk root `/`. `vercel.json` menangani rute SPA dan mencegah penggunaan salinan HTTP lama untuk `sw.js`.
 
 ## Verifikasi
 

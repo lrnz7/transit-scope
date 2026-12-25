@@ -48,7 +48,7 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,geojson}'],
         globIgnores: ['**/bus-*.geojson', '**/toll-gates.geojson', '**/arterial-roads.geojson',
-          '**/walk-isochrones.geojson'],
+          '**/walk-isochrones.geojson', '**/tj-stops.geojson'],
         runtimeCaching: [
           {
             urlPattern: /\/data\/walk-isochrones\.geojson$/,
@@ -61,7 +61,7 @@ export default defineConfig(({ mode }) => ({
             options: { cacheName: 'transitscope-roads', cacheableResponse: { statuses: [200] } },
           },
           {
-            urlPattern: /\/data\/bus-(brt|transjabo|nonbrt)-(routes|stops)\.geojson$/,
+            urlPattern: /\/data\/(?:tj-stops|bus-(brt|transjabo|nonbrt)-(routes|stops))\.geojson$/,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'transitscope-bus',

@@ -1,5 +1,11 @@
 # Riwayat Jangkau
 
+## Belum dirilis
+
+* Tab Transit kini menyediakan Rel Saja dan TransJakarta saja untuk pin yang sama. Panel TJ menampilkan estimasi jarak lurus, tiga komponen skor, halte terbaik, bonus dan tiga halte terdekat.
+* Sakelar Titik halte skor TJ menampilkan fasilitas terverifikasi, titik lain dan lokasi yang perlu diperiksa pada Canvas.
+* Data skor TJ dimuat saat mode dipilih dan disimpan di cache runtime untuk pemakaian offline. Tes mencakup pergantian mode, pengulangan permintaan yang gagal dan pemulihan lapisan rel.
+
 ## [7.1.0] - 2026-12-24
 
 * Dua belas stasiun kini memakai ruas pada komponen jalan yang lebih besar. Laporan menunjukkan jarak ke ruas pengganti dan memberi peringatan bila zona 1.200 m mencakup kurang dari 250 simpul atau luasnya di bawah 400.000 m².

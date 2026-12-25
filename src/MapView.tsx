@@ -8,6 +8,7 @@ import { mapBounds } from './lib/geocoding'
 import { BusLayer, type BusCategory } from './BusLayer'
 import { slots, type NearestGates } from './lib/saw'
 import { RoadLayer, type RoadLayers } from './Roads'
+import type { TjIndex } from './tj-scoring.js'
 import { LocateButton } from './LocateButton'
 import { Hotspot } from './Hotspot'
 import { edgePan } from './lib/edgePan'
@@ -94,6 +95,8 @@ function focusPins(map: L.Map, reports: (Report | null)[]) {
 export type MapNavigation = { point: Position; fly: boolean } | 'reset' | null
 
 interface Props extends RoadLayers {
+  tj: boolean
+  tjStops?: TjIndex | null
   walking?: WalkingIndex | null
   walkReport?: Report | null
   nearest: NearestGates
@@ -125,6 +128,39 @@ export function MapView(props: Props) {
   const resetBus = useRef<(() => void) | null>(null)
   const planHit = useRef<((event: L.LeafletMouseEvent) => boolean) | null>(null)
   const [map, setMap] = useState<L.Map>()
+  const { tjStops } = props
+  useEffect(() => {
+    if (!map || !tjStops) return
+    // A non-interactive Canvas keeps pin placement available even on dense platforms.
+    const pane = map.getPane('tjStops') ?? map.createPane('tjStops')
+    pane.style.pointerEvents = 'none'
+    pane.style.zIndex = '450'
+    const renderer = L.canvas({ pane: 'tjStops' })
+    const group = L.layerGroup().addTo(map)
+    const colors = getComputedStyle(map.getContainer())
+    const markers = [...tjStops.clusters.values()].flatMap(cluster => cluster.stops)
+      .sort((a, b) => Number(a.properties.needs_review) - Number(b.properties.needs_review))
+    const draw = () => {
+      group.clearLayers()
+      const bounds = map.getBounds().pad(0.1)
+      const size = map.getZoom() < 13 ? 2 : 4
+      for (const { lat, lon, properties: p } of markers) {
+        if (!bounds.contains([lat, lon])) continue
+        const color = p.needs_review ? '--tj-review' : p.facility_verified_brt ? '--blue' : '--tj-other'
+        L.circleMarker([lat, lon], {
+          renderer, interactive: false, radius: size + (p.needs_review ? 2 : 0),
+          color: '#fff', weight: 1, fillOpacity: 1, fillColor: colors.getPropertyValue(color).trim(),
+        }).addTo(group)
+      }
+    }
+    draw()
+    map.on('moveend', draw)
+    return () => {
+      map.off('moveend', draw)
+      group.remove()
+      renderer.remove()
+    }
+  }, [map, tjStops])
   const { walking, walkReport } = props
   useEffect(() => {
     if (!map || !walking || !walkReport?.nearest.length) return
@@ -365,7 +401,8 @@ export function MapView(props: Props) {
         className="map"
         data-hotspot={props.hotspot}
         aria-label={
-          'Peta jaringan rel. Gunakan panah, lalu Enter untuk menaruh Pin ' +
+          (props.tj ? 'Peta TransJakarta. ' : 'Peta jaringan rel. ') +
+          'Gunakan panah, lalu Enter untuk menaruh Pin ' +
           slots[active] +
           ' di tengah peta.'
         }

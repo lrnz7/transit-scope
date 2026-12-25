@@ -2,6 +2,14 @@
 
 Skor 0–100 merangkum akses dari satu pin ke layanan TransJakarta (TJ). Tiga komponen mengukur jarak ke fasilitas naik terbaik, keragaman layanan di sekitar pin dan pilihan berpindah di satu halte. Skor ini berdiri sendiri. Skor **Rel Saja v7.1.0** tetap memakai data dan rumus sebelumnya. KRL, MRT dan LRT tidak menyumbang poin TJ.
 
+## Membandingkan skor pada pin yang sama
+
+Buka tab **Transit** dan pilih lokasi di peta. Aplikasi selalu mulai dengan **Rel Saja**. Pilih **TransJakarta saja** untuk menghitung ulang pada koordinat yang sama. Pindahkan pin untuk memperbarui hasil. Di ponsel, buka lembar laporan untuk membaca rincian. Dalam mode Bandingkan, pilih huruf pin untuk melihat rincian lokasinya.
+
+Panel menunjukkan poin jarak, keragaman dan transit, halte dengan poin jarak tertinggi, koridor utama, layanan yang memberi bonus dan tiga titik naik terdekat. Dua peron satu halte dapat muncul terpisah. ID di bawah nama membedakan keduanya.
+
+Di **Lapisan peta**, aktifkan **Titik halte skor TJ** untuk memeriksa sebaran fasilitas. Biru menandai induk BRT terverifikasi, hijau menandai titik lain dan jingga menandai titik yang perlu diperiksa. Sakelar ini hanya mengubah tampilan. Kembali ke **Rel Saja** untuk memulihkan lapisan rel. Tab Tol dan Gabungan tetap memakai perhitungan yang sudah ada, tanpa kontribusi TJ.
+
 ## Layanan yang dihitung
 
 Dari 241 rute dalam GTFS TransJakarta bertanggal arsip 20 November 2026, 105 rute masuk perhitungan. Pemilihan memakai deskripsi resmi, daftar kode yang telah diperiksa dan pola perjalanan. Awalan kode saja bisa memasukkan Bus Wisata atau Royaltrans ke Transjabodetabek.
@@ -118,4 +126,6 @@ console.log(result)
 
 Buat indeks sekali untuk beberapa pin. Opsi `nonBrtWeight` menerima 0 sampai 1, sedangkan `maxDistanceM` harus positif dan hanya mengubah komponen jarak. Hasil memuat `total`, rincian komponen sebelum pembulatan, `winner`, tiga titik naik terdekat menurut meter (`nearestStops`), rincian `diversity`, koridor utama dan klaster `transit` pemenang. Daftar terdekat juga dapat menampilkan titik di luar radius dengan nol poin jarak.
 
-Belum ada kontrol peta untuk skor ini. Konfigurasi Workbox yang sudah ada memasukkan `tj-stops.geojson` ke cache awal PWA saat build produksi.
+## Akses offline
+
+Workbox mengecualikan `tj-stops.geojson` dari precache. Aplikasi meminta data pertama kali saat pengguna memilih **TransJakarta saja**, lalu memakai kembali indeks yang sama selama halaman terbuka. PWA menyimpan respons HTTP 200 di `transitscope-bus` dengan strategi NetworkFirst. Setelah memuat ulang halaman, mode TJ mencoba jaringan ketika dipilih dan dapat memakai salinan tersimpan jika jaringan gagal. Buka mode TJ sekali saat terhubung sebelum memakai fitur ini secara offline. Jika data belum tersedia, pilih **Coba lagi** atau kembali ke **Rel Saja**.
