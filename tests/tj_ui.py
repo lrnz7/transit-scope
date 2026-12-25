@@ -30,7 +30,9 @@ def button(page, name):
 
 def verify(browser, width, height):
     page = start(browser, width, height)
-    errors, requests = [], []
+    errors, requests, zones = [], [], []
+    page.route("**/data/tj-isochrones.geojson", lambda route:
+               zones.append(route) or route.fulfill(content_type="text/html", body="<html/>"))
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.route(DATA, lambda r: requests.append(r) or r.continue_())
     page.locator(".map").press("Enter")
@@ -54,6 +56,16 @@ def verify(browser, width, height):
             page.locator(".layer-title").click()
         page.get_by_role("switch", name="Titik halte skor TJ").click()
         expect(page.locator(CANVAS)).to_have_count(1)
+    switch = page.get_by_role("switch", name="Zona jalan kaki TJ")
+    expect(switch).to_have_attribute("aria-checked", "false")
+    assert not zones
+    baseline = page.locator(".tj-score").inner_text()
+    switch.click()
+    expect(page.locator(".tj-zones")).to_contain_text("Zona belum tersedia")
+    assert len(zones) == 1 and page.locator(".tj-score").inner_text() == baseline
+    assert page.locator(".sheet-body").evaluate("e=>e.scrollWidth<=e.clientWidth")
+    switch.click()
+    expect(switch).to_have_attribute("aria-checked", "false")
     button(page, "Rel Saja").click()
     expect(page.locator(CANVAS)).to_have_count(0)
     expect(page.locator(ACCESS)).to_have_count(0)
@@ -153,6 +165,23 @@ def geometry(browser):
     assert all(line["color"] == "#2568ed" for line in lines)
     assert next(line["end"] for line in lines if not line["dashed"]) == coords["G00719"]
 
+    if Path("public/data/tj-isochrones.geojson").exists():
+        toggle = page.get_by_role("switch", name="Zona jalan kaki TJ")
+        zone_canvas = page.locator(".leaflet-tjZones-pane canvas")
+        distance = page.locator(".tj-details .breakdown dd").first.inner_text()
+        toggle.click()
+        expect(zone_canvas).to_have_count(1, timeout=20000)
+        expect(page.locator(".tj-estimate")).to_contain_text("Bonus dengan zona")
+        assert page.locator(".tj-details .breakdown dd").first.inner_text() == distance
+        assert page.evaluate("""() => [3,6,9].includes(Object.values(tjMap._layers)
+            .filter(l => l instanceof L.Polygon && l.options.pane === 'tjZones').length)""")
+        toggle.click()
+        expect(zone_canvas).to_have_count(0)
+        expect(page.locator(".tj-score strong")).to_have_text("100")
+        print("TJ network polygons and Euclidean rollback OK")
+    else:
+        print("SKIP: no full TJ GeoJSON for Canvas test")
+
     # At this pin, the weighted winner is outside the nearest three physical stops.
     drop(-6.185254, 106.90716)
     lines = check(1)
@@ -206,6 +235,7 @@ def offline(browser):
     page = start(browser, offline=True)
     page.wait_for_function("!!navigator.serviceWorker.controller")
     assert not page.evaluate("caches.match('/data/tj-stops.geojson').then(Boolean)")
+    assert not page.evaluate("caches.match('/data/tj-isochrones.geojson').then(Boolean)")
     button(page, "TransJakarta saja").click()
     page.wait_for_function("caches.match('/data/tj-stops.geojson').then(Boolean)")
     page.context.set_offline(True)

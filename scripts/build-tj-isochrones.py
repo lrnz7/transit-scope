@@ -6,8 +6,8 @@ import sqlite3
 from time import perf_counter
 
 from isochrone import local_ways
-from tj_isochrones import (ATTRIBUTION, HUBS, PILOT, audit, covered, dissolve,
-                           load_stops, platform_zones, validate)
+from tj_isochrones import (ATTRIBUTION, FULL, HUBS, PILOT, audit, covered, dissolve,
+                           load_stops, platform_zones, select_hubs, validate)
 from walk_barriers import barrier_indexes
 from walk_network import GRAPH, bounds
 
@@ -26,7 +26,10 @@ def build(db, groups, digest, hubs):
             if not covered(*xy):
                 raise ValueError(f"Incomplete OSM window: {key}")
             sid = stop["properties"]["stop_id"]
-            platforms[sid] = platform_zones(xy, local_ways(db, *xy), barriers, rivers)
+            try:
+                platforms[sid] = platform_zones(xy, local_ways(db, *xy), barriers, rivers)
+            except ValueError as error:
+                raise ValueError(f"{key}/{sid}: {error}") from error
         features.extend(dissolve(key, platforms))
         print(key, len(platforms), "platforms", round(perf_counter() - start, 3), "s")
     return {"type": "FeatureCollection", "snapshot": snapshot, "stops_sha256": digest,
@@ -36,31 +39,35 @@ def build(db, groups, digest, hubs):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["audit", "build", "validate"])
+    parser.add_argument("--mode", choices=["pilot", "full"], default="pilot")
     parser.add_argument("--hub", choices=HUBS, action="append")
     args = parser.parse_args()
+    if args.hub and (args.mode != "pilot" or args.action != "build"):
+        parser.error("--hub requires build --mode pilot")
+    output = FULL if args.mode == "full" else PILOT
     groups, digest = load_stops()
     if args.action == "audit":
         print(audit(groups))
         return
     if args.action == "validate":
-        index = validate(json.loads(PILOT.read_bytes()), groups, digest)
-        print("Valid TJ pilot:", *index)
+        index = validate(json.loads(output.read_bytes()), groups, digest, args.mode)
+        print("Valid TJ", args.mode, len(index), "clusters")
         return
     if not GRAPH.is_file():
         raise SystemExit("Missing walking.sqlite. Run scripts/fetch-osm-walk.py first.")
     start = perf_counter()
     with closing(sqlite3.connect(GRAPH.as_uri() + "?mode=ro", uri=True)) as db:
-        data = build(db, groups, digest, dict.fromkeys(args.hub or HUBS))
+        data = build(db, groups, digest, dict.fromkeys(args.hub or select_hubs(groups, args.mode)))
     raw = json.dumps(data, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode()
-    validate(json.loads(raw), groups, digest)
-    temp = PILOT.with_suffix(".geojson.tmp")
+    validate(json.loads(raw), groups, digest, args.mode)
+    temp = output.with_suffix(".geojson.tmp")
     temp.write_bytes(raw)
-    temp.replace(PILOT)
-    print(PILOT, len(raw), "bytes", len(gzip.compress(raw)), "gzip", round(perf_counter() - start, 3), "s")
+    temp.replace(output)
+    print(output, len(raw), "bytes", len(gzip.compress(raw)), "gzip", round(perf_counter() - start, 3), "s")
 
 
 if __name__ == "__main__":
     try:
         main()
     except (KeyError, TypeError, ValueError, FileNotFoundError) as error:
-        raise SystemExit(f"TJ pilot failed: {error}") from error
+        raise SystemExit(f"TJ isochrones failed: {error}") from error

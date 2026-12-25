@@ -18,7 +18,7 @@ interface Candidate extends Stop {
 }
 
 export interface TjResult {
-  estimate_mode: 'euclidean'
+  estimate_mode: 'euclidean' | 'hybrid'
   total: number
   distanceScore: number
   diversityScore: number
@@ -36,13 +36,16 @@ export interface TjResult {
   } | null
 }
 
+export type BonusZone = (id: string, radius: 800 | 1000, point: [number, number]) => boolean | undefined
+
 export interface TjIndex {
+  stopsSha256?: Promise<string | undefined>
   clusters: Map<string, {
     id: string
     verified: boolean
     stops: { lat: number; lon: number; properties: Stop & { needs_review: boolean } }[]
   }>
-  score(lat: number, lon: number, options?: { nonBrtWeight?: number; maxDistanceM?: number }): TjResult
+  score(lat: number, lon: number, options?: { nonBrtWeight?: number; maxDistanceM?: number; bonusZone?: BonusZone }): TjResult
 }
 
 export function indexTjStops(data: FeatureCollection<Point>): TjIndex

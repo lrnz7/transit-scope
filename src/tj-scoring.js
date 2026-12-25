@@ -54,7 +54,7 @@ export function indexTjStops(data) {
   }
 }
 
-function scoreTj(clusters, lat, lon, { nonBrtWeight = 0.6, maxDistanceM = 1200 } = {}) {
+function scoreTj(clusters, lat, lon, { nonBrtWeight = 0.6, maxDistanceM = 1200, bonusZone } = {}) {
   if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lon) || Math.abs(lon) > 180) {
     throw new RangeError('Koordinat pin tidak valid')
   }
@@ -69,6 +69,14 @@ function scoreTj(clusters, lat, lon, { nonBrtWeight = 0.6, maxDistanceM = 1200 }
   let hasNonBrt = false
   let hasTransjabo = false
 
+  const point = [lon, lat]
+  let checkedZone = false
+  function eligibleBonus(id, meters, radius) {
+    if (!within(meters, radius)) return false
+    const covered = bonusZone?.(id, radius, point)
+    if (covered !== undefined) checkedZone = true
+    return covered !== false
+  }
   for (const cluster of clusters.values()) {
     let closest = Infinity
     const weight = cluster.verified ? 1 : nonBrtWeight
@@ -76,8 +84,8 @@ function scoreTj(clusters, lat, lon, { nonBrtWeight = 0.6, maxDistanceM = 1200 }
       const p = stop.properties
       const distanceM = haversine(lat, lon, stop)
       closest = Math.min(closest, distanceM)
-      if (within(distanceM, 800) && p.boardable_tiers.includes('non_brt')) hasNonBrt = true
-      if (within(distanceM, 1000) && p.boardable_tiers.includes('transjabodetabek')) hasTransjabo = true
+      if (!hasNonBrt && p.boardable_tiers.includes('non_brt') && eligibleBonus(cluster.id, distanceM, 800)) hasNonBrt = true
+      if (!hasTransjabo && p.boardable_tiers.includes('transjabodetabek') && eligibleBonus(cluster.id, distanceM, 1000)) hasTransjabo = true
 
       const eligible = within(distanceM, maxDistanceM)
       const points = eligible ? 60 * Math.max(0, 1 - distanceM / maxDistanceM) * weight : 0
@@ -98,9 +106,9 @@ function scoreTj(clusters, lat, lon, { nonBrtWeight = 0.6, maxDistanceM = 1200 }
       }
     }
 
-    if (!cluster.verified || !within(closest, 1000)) continue
+    if (!cluster.verified || !eligibleBonus(cluster.id, closest, 1000)) continue
     for (const code of cluster.corridors) corridors.add(code)
-    if (!within(closest, 800)) continue
+    if (!eligibleBonus(cluster.id, closest, 800)) continue
     const count = cluster.corridors.size
     const connects = cluster.tiers.has('non_brt') || cluster.tiers.has('transjabodetabek')
     const points = count >= 2 ? 15 : count === 1 && connects ? 8 : 0
@@ -122,7 +130,7 @@ function scoreTj(clusters, lat, lon, { nonBrtWeight = 0.6, maxDistanceM = 1200 }
   const diversityScore = diversity.brt + diversity.transjabodetabek + diversity.non_brt
   const transitScore = transit?.points ?? 0
   return {
-    estimate_mode: 'euclidean',
+    estimate_mode: checkedZone ? 'hybrid' : 'euclidean',
     total: Math.min(100, Math.max(0, Math.round(distanceScore + diversityScore + transitScore))),
     distanceScore, diversityScore, transitScore,
     winner, nearestStops, diversity, brt_main_corridors: sortedCodes(corridors), transit,

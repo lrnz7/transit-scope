@@ -9,6 +9,7 @@ import { BusLayer, type BusCategory } from './BusLayer'
 import { slots, type NearestGates } from './lib/saw'
 import { RoadLayer, type RoadLayers } from './Roads'
 import { tjConnections, tjRadiusM } from './lib/tj'
+import type { NearbyZones } from './lib/tjIsochrones'
 import type { TjIndex, TjResult } from './tj-scoring.js'
 import { LocateButton } from './LocateButton'
 import { Hotspot } from './Hotspot'
@@ -112,6 +113,7 @@ interface Props extends RoadLayers {
   tj: boolean
   tjIndex?: TjIndex | null
   tjResults: (TjResult | null)[] | null
+  nearbyTj?: NearbyZones
   showTjStops: boolean
   moveTjPin: (slot: number, point?: Position) => void
   walking?: WalkingIndex | null
@@ -250,6 +252,27 @@ export function MapView(props: Props) {
       renderer.remove()
     }
   }, [map, tjStops])
+  const { nearbyTj } = props
+  useEffect(() => {
+    if (!map || !nearbyTj?.length) return
+    const pane = map.getPane('tjZones') ?? map.createPane('tjZones')
+    pane.style.zIndex = '390'
+    pane.style.pointerEvents = 'none'
+    const renderer = L.canvas({ pane: 'tjZones' })
+    const group = L.layerGroup().addTo(map)
+    for (const { rings } of nearbyTj) {
+      for (const radius of [1200, 1000, 800] as const) {
+        L.geoJSON(rings.get(radius), {
+          pane: 'tjZones', interactive: false,
+          style: { renderer, color: '#087461', weight: 1, opacity: 0.55, fillOpacity: 0.08 },
+        }).addTo(group)
+      }
+    }
+    return () => {
+      group.remove()
+      renderer.remove()
+    }
+  }, [map, nearbyTj])
   const { walking, walkReport } = props
   useEffect(() => {
     if (!map || !walking || !walkReport?.nearest.length) return

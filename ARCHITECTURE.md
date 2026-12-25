@@ -77,9 +77,11 @@ Alamat produksi Jangkau adalah [jangkau-jabodetabek.vercel.app](https://jangkau-
 
 Skor 85–100 berarti Sangat baik, 70–84 Baik, 45–69 Cukup dan sisanya Terbatas. `compare` mengembalikan selisih absolut dan pin pemenang, atau pemenang kosong jika seri. Perbandingan memerlukan dua laporan dengan stasiun terdekat. Tanpa moda aktif, panel meminta pengguna mengaktifkan moda rel dan skor gabungan tidak dihitung.
 
-### Pilot isokron TJ
+### Zona jalan kaki TJ
 
-`scripts/build-tj-isochrones.py` mengaudit klaster, membangun maksimal tiga hub di `tmp/osm/` dan memvalidasi hasilnya. `scripts/tj_isochrones.py` memakai graf rel untuk ambang TJ 800/1.000/1.200 m dan melebur zona anak per induk. [Rencana Tahap 2](docs/tj-isochrone-plan.md) merinci batas pilot, fallback dan syarat sebelum publikasi. Aplikasi belum memuat zona TJ.
+`scripts/build-tj-isochrones.py` mendukung pilot lokal dan produksi 316 klaster. Setelah union per klaster dan radius, `scripts/tj_isochrones.py` menghapus lubang di bawah 2.500 m² dalam UTM 48S. Validator memeriksa hasil serialisasi sebelum mengganti berkas. Lihat [panduan build dan rollback](docs/tj-isochrone-plan.md).
+
+Sakelar **Zona jalan kaki TJ** di laporan memuat `src/lib/tjIsochrones.ts` secara dinamis. Indeks memeriksa SHA-256 data halte dan anggota 316 klaster. Canvas `tjZones` menggambar maksimal sembilan poligon untuk pin aktif. Mematikan sakelar atau keluar dari mode TJ membatalkan permintaan dan melepas Canvas. Data yang sudah valid dapat dipakai kembali selama sesi. Poin jarak tetap Euclidean. Hanya keragaman dan transit yang mendapat pemeriksaan tambahan di klaster dengan zona valid.
 
 ### Mode TransJakarta saja
 
@@ -183,6 +185,7 @@ Setiap operasi menunggu transaksi selesai sebelum menutup koneksi. Ekspor mengha
 | --- | --- | --- |
 | HTML, JS, CSS, font, PNG, GeoJSON rel aktif dan rencana | Precache saat instalasi | Aplikasi dan analisis rel dapat dibuka setelah instalasi berhasil. |
 | Pasangan rute dan halte bus | NetworkFirst di `transitscope-bus` | Tiap kategori memerlukan kedua berkas yang pernah dimuat. |
+| `data/tj-isochrones.geojson` | NetworkFirst 4 detik, `transitscope-tj-isochrones-v1`, satu berkas hingga 30 hari | Skor memakai jarak lurus jika salinan valid tidak tersedia. |
 | `data/tj-stops.geojson` | Aturan NetworkFirst tersendiri di `transitscope-bus`, batas tunggu 4 detik | Memakai salinan sebelumnya jika tersedia. Aturan lapisan bus tetap tanpa batas waktu. |
 | Gerbang dan arteri | NetworkFirst di `transitscope-roads` | Hanya berkas yang sudah dimuat dan masih tersimpan dapat digunakan. |
 | Zona jalan kaki | StaleWhileRevalidate di `transitscope-walking-v2` | Pin pertama setelah pembaruan memuat data dengan metadata luas dan snap. Salinan tersimpan dapat dipakai offline. |

@@ -21,8 +21,12 @@ async function fetchIndex() {
     import('../tj-scoring.js'),
   ])
   if (!response.ok) throw new Error(`TJ HTTP ${response.status}`)
-  const index = indexTjStops(await response.json())
+  const bytes = await response.arrayBuffer()
+  const index = indexTjStops(JSON.parse(new TextDecoder().decode(bytes)))
   if (!index.clusters.size) throw new Error('Data halte TJ kosong')
+  index.stopsSha256 = globalThis.crypto?.subtle?.digest('SHA-256', bytes)
+    .then(hash => Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join(''))
+    .catch(() => undefined)
   return index
 }
 

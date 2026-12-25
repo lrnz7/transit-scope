@@ -10,8 +10,8 @@ import unittest
 import shapely as sh
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from tj_isochrones import (ATTRIBUTION, HUBS, RADII, accessible, audit, dissolve,
-                           load_stops, platform_zones, polygon, validate, validate_rings)
+from tj_isochrones import (ATTRIBUTION, HUBS, RADII, accessible, audit, clean_holes, dissolve,
+                           load_stops, platform_zones, polygon, select_hubs, validate, validate_rings)
 from walk_network import METRIC, WGS
 
 
@@ -112,6 +112,48 @@ class TestTj(unittest.TestCase):
         validate_rings("synthetic", rings)
         self.assertLess(rings[800].area, rings[1000].area)
         self.assertLess(rings[1000].area, rings[1200].area)
+
+    def test_hole_area_in_utm_and_disconnected_parts(self):
+        x, y = METRIC.transform(106.8, -6.2)
+
+        def box(offset, size):
+            return sh.transform(sh.box(x + offset, y, x + offset + size, y + size),
+                                WGS.transform, interleaved=False)
+
+        holes = [box(10, 49), box(80, 50), box(150, 51)]
+        outer = sh.box(x - 10, y - 10, x + 220, y + 100)
+        shell = sh.transform(outer, WGS.transform, interleaved=False)
+        separate = box(400, 2)
+        parts = sh.MultiPolygon([sh.Polygon(shell.exterior, [h.exterior for h in holes]), separate])
+        result = clean_holes(parts)
+        self.assertEqual(len(result.geoms), 2)
+        self.assertTrue(result.covers(holes[0]))
+        self.assertTrue(result.covers(separate))
+        for h in holes[1:]:
+            self.assertFalse(result.covers(h.centroid))
+
+    def test_nested_after_filter_and_serialization(self):
+        hole = sh.box(106.802, -6.198, 106.8022, -6.1978)
+        rings = {r: area.difference(hole) for r, area in self.rings.items()}
+        self.data["features"] = dissolve(self.key, {"a": rings, "b": rings})
+        self.assertTrue(all(area.covers(hole) for area in self.check().values()))
+
+    def test_full_selection(self):
+        groups, digest = load_stops()
+        keys = select_hubs(groups, "full")
+        self.assertEqual(len(set(keys)), 316)
+        self.assertEqual(sum(groups[k][0]["properties"]["facility_verified_brt"] for k in keys), 248)
+        self.assertIn("B06942P", keys)
+        self.assertNotIn("B06781P", keys)
+        self.assertEqual(select_hubs(groups, "pilot"), HUBS)
+        self.data["stops_sha256"] = digest
+        for f in self.data["features"]:
+            f["properties"]["stop_ids"] = sorted(s["properties"]["stop_id"] for s in groups[self.key])
+        with self.assertRaisesRegex(ValueError, "Incomplete full"):
+            validate(self.data, groups, digest, "full")
+        del groups["B06942P"]
+        with self.assertRaisesRegex(ValueError, "Expected 248"):
+            select_hubs(groups, "full")
 
     def test_scope(self):
         groups, _ = load_stops()

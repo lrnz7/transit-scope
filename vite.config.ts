@@ -1,8 +1,29 @@
-import { existsSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+
+const zoneFile = 'public/data/tj-isochrones.geojson'
+const integrity = existsSync(zoneFile)
+  ? 'sha256-' + createHash('sha256').update(readFileSync(zoneFile)).digest('base64')
+  : ''
+
+export const precacheExclusions = [
+  '**/bus-*.geojson', '**/toll-gates.geojson', '**/arterial-roads.geojson',
+  '**/walk-isochrones.geojson', '**/tj-stops.geojson', '**/tj-isochrones.geojson',
+]
+export const tjZoneRule = {
+  urlPattern: /\/data\/tj-isochrones\.geojson$/,
+  handler: 'NetworkFirst' as const,
+  options: {
+    cacheName: 'transitscope-tj-isochrones-v1',
+    networkTimeoutSeconds: 4,
+    cacheableResponse: { statuses: [200] },
+    expiration: { maxEntries: 1, maxAgeSeconds: 30 * 24 * 60 * 60 },
+  },
+}
 
 export default defineConfig(({ mode }) => ({
   base: '/',
@@ -14,6 +35,7 @@ export default defineConfig(({ mode }) => ({
     },
   },
   define: {
+    'import.meta.env.TJ_ZONES_INTEGRITY': JSON.stringify(integrity),
     'import.meta.env.ROAD_FILES': JSON.stringify(
       ['toll-gates', 'arterial-roads'].filter((name) => existsSync(`public/data/${name}.geojson`)),
     ),
@@ -47,9 +69,9 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,geojson}'],
-        globIgnores: ['**/bus-*.geojson', '**/toll-gates.geojson', '**/arterial-roads.geojson',
-          '**/walk-isochrones.geojson', '**/tj-stops.geojson'],
+        globIgnores: precacheExclusions,
         runtimeCaching: [
+          tjZoneRule,
           {
             urlPattern: /\/data\/walk-isochrones\.geojson$/,
             handler: 'StaleWhileRevalidate',

@@ -4,6 +4,7 @@ import { MapPin, X } from '@phosphor-icons/react'
 import { slots } from './lib/saw'
 import { createTjLoader } from './lib/tj'
 import type { TjIndex, TjResult } from './tj-scoring.js'
+import type { NearbyZones, TjZoneIndex } from './lib/tjIsochrones'
 import { ScoreGauge } from './ScoreGauge'
 
 export function useTjData(enabled: boolean) {
@@ -19,6 +20,30 @@ export function useTjData(enabled: boolean) {
     return () => { current = false }
   }, [enabled, index, load])
   return { index, retry: () => setIndex(undefined) }
+}
+
+export function useTjZones(tj: boolean, index?: TjIndex | null) {
+  const [enabled, setEnabled] = useState(false)
+  const [zones, setZones] = useState<TjZoneIndex | null>()
+  const active = tj && enabled
+  useEffect(() => {
+    if (!active || !index || zones !== undefined) return
+    const controller = new AbortController()
+    const { signal } = controller
+    import('./lib/tjIsochrones')
+      .then(module => module.loadTjZones(index, signal, import.meta.env.TJ_ZONES_INTEGRITY))
+      .then(value => { if (!signal.aborted) setZones(value) })
+      .catch(() => { if (!signal.aborted) setZones(null) })
+    return () => controller.abort()
+  }, [active, index, zones])
+  return {
+    enabled: active,
+    zones: active ? zones : undefined,
+    toggle: () => {
+      if (!enabled && zones === null) setZones(undefined)
+      setEnabled(!enabled)
+    },
+  }
 }
 
 const meters = (distance: number) => Math.round(distance).toLocaleString('id-ID') + ' m'
@@ -47,7 +72,8 @@ function TjDetails({ result, index }: { result: TjResult; index: TjIndex }) {
         <ScoreGauge score={result.total} />
         <div>
           <h2>TransJakarta saja</h2>
-          <span className="tj-estimate">Estimasi jarak lurus</span>
+          <span className="tj-estimate">{result.estimate_mode === 'hybrid'
+            ? 'Jarak lurus · Bonus dengan zona jalan kaki' : 'Estimasi jarak lurus'}</span>
         </div>
       </section>
       <div className="tj-details">
@@ -99,6 +125,8 @@ function TjDetails({ result, index }: { result: TjResult; index: TjIndex }) {
 }
 
 interface Props {
+  layer: ReturnType<typeof useTjZones>
+  nearby?: NearbyZones
   index: TjIndex | null | undefined
   results: (TjResult | null)[] | null
   retry: () => void
@@ -109,7 +137,7 @@ interface Props {
   remove: (index: number) => void
 }
 
-export function TjReport({ index, results, retry, pins, active, labels, choose, remove }: Props) {
+export function TjReport({ layer, nearby, index, results, retry, pins, active, labels, choose, remove }: Props) {
   if (index === undefined) return <p role="status" className="empty">Memuat halte TransJakarta…</p>
   if (!index || !results) return (
     <div className="tj-error" role="alert">
@@ -143,6 +171,21 @@ export function TjReport({ index, results, retry, pins, active, labels, choose, 
           <TjDetails index={index} result={result} />
         </>
       ) : <p className="empty">Pilih lokasi di peta untuk melihat skor TransJakarta.</p>}
+      <section className="tj-zones">
+        <button role="switch" aria-checked={layer.enabled} onClick={layer.toggle}>
+          Zona jalan kaki TJ
+          <span className="switch" aria-hidden><i /></span>
+        </button>
+        <p role="status">
+          {!layer.enabled ? 'Aktifkan untuk memeriksa bonus keragaman dan transit lewat jaringan jalan.'
+            : layer.zones === null ? 'Zona belum tersedia. Skor memakai jarak lurus. Matikan lalu aktifkan untuk mencoba lagi.'
+            : !layer.zones ? 'Memuat zona jalan kaki. Skor sementara memakai jarak lurus.'
+            : !pin ? 'Pilih lokasi untuk melihat zona di sekitar pin.'
+            : !nearby?.length ? 'Tidak ada zona TJ di sekitar pin. Skor memakai jarak lurus.'
+            : <>Zona hijau 800, 1.000 dan 1.200 m dari {nearby.map(h => h.name).join(', ')}.
+              Halte tanpa zona tetap memakai jarak lurus.</>}
+        </p>
+      </section>
       <p className="tj-note">Jarak lurus belum memperhitungkan penghalang jalan. Skor tidak mencakup rel,
         Mikrotrans (kode rute <code>JAK</code>), atau angkutan lokal Bodetabek seperti BisKita.</p>
     </>
@@ -169,7 +212,12 @@ export function TjMethod() {
       <p>Dalam 800 m, dua koridor utama pada satu induk BRT memberi 15 poin. Satu koridor utama
         bersama Non-BRT atau Transjabodetabek memberi 8 poin. Hanya satu lokasi terbaik yang dihitung.</p>
       <p>Jarak lurus tidak mengukur rute jalan kaki. Bobot fasilitas tidak menunjukkan frekuensi bus.
-        Lapisan peta tidak mengubah skor TJ.</p>
+        Poin jarak dan urutan halte selalu memakai jarak lurus.</p>
+      <h3>Zona jalan kaki TJ</h3>
+      <p>Jika zona aktif dan tersedia, pin juga harus masuk zona 800 atau 1.000 m untuk memperoleh
+        bonus yang sesuai. Halte lain tetap memakai jarak lurus. Peta menampilkan hingga tiga
+        klaster terdekat dalam radius 1.200 m dari pin aktif. Semua klaster yang memiliki zona
+        ikut dalam pemeriksaan bonus. Data jalan © OpenStreetMap contributors, ODbL 1.0.</p>
     </>
   )
 }

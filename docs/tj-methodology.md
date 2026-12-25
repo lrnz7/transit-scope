@@ -14,6 +14,8 @@ Setiap pin memiliki lingkaran **1.200 m**, batas maksimum komponen jarak lurus. 
 - **Dua garis putus-putus** menuju dua halte terdekat lainnya dengan ID berbeda. Arahkan kursor ke garis atau ketuk ujung halte untuk melihat nama dan jarak.
 - **Garis abu-abu pudar** menunjukkan halte di luar 1.200 m yang tidak memberi poin. Jika semuanya di luar batas, garis utuh mengarah ke halte terdekat dan dua garis putus-putus ke urutan berikutnya. Ketiganya tetap abu-abu.
 
+Di laporan TJ, **Zona jalan kaki TJ** menampilkan zona hijau hingga tiga klaster terdekat dalam 1.200 m dari pin aktif. Jika diaktifkan dan datanya sesuai, aplikasi memeriksa bonus pada semua 316 klaster yang dipetakan. Selain memenuhi syarat jarak lurus dan izin naik, pin harus berada dalam zona 1.000 m untuk keragaman BRT dan Transjabodetabek, atau 800 m untuk Non-BRT dan transit. Batas zona termasuk. Zona 1.200 m membantu membaca peta. Poin jarak, halte penentu dan urutan terdekat tetap memakai jarak lurus. Jika sakelar mati, zona belum tersedia atau halte berada di luar cakupan, aturan jarak lurus berlaku.
+
 Di **Lapisan peta**, aktifkan **Titik halte skor TJ** untuk memeriksa sebaran fasilitas. Biru menandai induk BRT terverifikasi, hijau menandai titik lain dan jingga menandai titik yang perlu diperiksa. Sakelar ini hanya mengubah tampilan. Kembali ke **Rel Saja** untuk memulihkan lapisan rel. Tab Tol dan Gabungan tetap memakai perhitungan yang sudah ada, tanpa kontribusi TJ.
 
 ## Layanan yang dihitung

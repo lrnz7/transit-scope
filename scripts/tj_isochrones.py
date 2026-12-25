@@ -12,6 +12,8 @@ from walk_network import CACHE, DATA, MAX_SNAP, METRIC, bounds
 
 STOPS = DATA / "tj-stops.geojson"
 PILOT = CACHE / "tj-isochrones-pilot.geojson"
+FULL = DATA / "tj-isochrones.geojson"
+MIN_HOLE_AREA = 2500
 HUBS = ("H00030P", "H00047P", "B00232P")
 RADII = (800, 1000, 1200)
 ATTRIBUTION = "© OpenStreetMap contributors, ODbL 1.0, via Geofabrik"
@@ -47,11 +49,36 @@ def covered(x, y):
     return west <= x - .0255 and x + .0255 <= east and south <= y - .0255 and y + .0255 <= north
 
 
+def classify(props):
+    verified = {p["facility_verified_brt"] and p["facility_weight"] == 1 for p in props}
+    if len(verified) != 1:
+        raise ValueError("Inconsistent BRT status")
+    board = TRANSJABO.intersection(r for p in props for r in p["boardable_routes"])
+    return verified.pop(), board
+
+
+def select_hubs(groups, mode):
+    if mode == "pilot":
+        return HUBS
+    if mode != "full":
+        raise ValueError(f"Unknown mode: {mode}")
+    brt, outside = [], []
+    for key, stops in groups.items():
+        verified, board = classify([f["properties"] for f in stops])
+        if verified:
+            brt.append(key)
+        elif len(board) >= 2:
+            outside.append(key)
+    if (len(brt), len(outside)) != (248, 68):
+        raise ValueError(f"Expected 248 BRT + 68 hubs, got {len(brt)} + {len(outside)}")
+    return sorted(brt + outside)
+
+
 def audit(groups):
     counts = Counter()
     for key, stops in groups.items():
         props = [f["properties"] for f in stops]
-        verified = props[0]["facility_verified_brt"] and props[0]["facility_weight"] == 1
+        verified, board = classify(props)
         counts["stops"] += len(stops)
         if verified:
             counts["brt"] += 1
@@ -61,7 +88,6 @@ def audit(groups):
             counts["multi_corridor"] += len(corridors) >= 2
             continue
         served = TRANSJABO.intersection(r for p in props for r in p["served_routes"])
-        board = TRANSJABO.intersection(r for p in props for r in p["boardable_routes"])
         if served:
             counts["outside_stops"] += sum(bool(TRANSJABO.intersection(p["served_routes"])) for p in props)
             counts["outside"] += 1
@@ -92,12 +118,27 @@ def platform_zones(xy, ways, barriers, rivers):
     return rings
 
 
+def hole_area(ring):
+    area = sh.transform(sh.Polygon(ring), METRIC.transform, interleaved=False).area
+    return round(area, 6)
+
+
+def clean_holes(geometry):
+    parts = []
+    for part in sh.get_parts(geometry):
+        holes = [ring for ring in part.interiors if hole_area(ring) >= MIN_HOLE_AREA]
+        parts.append(sh.Polygon(part.exterior, holes))
+    if geometry.geom_type == "Polygon":
+        return parts[0]
+    return sh.MultiPolygon(parts)
+
+
 def dissolve(key, platforms):
     ids = sorted(platforms)
     features = []
     for radius in RADII:
         polygon = sh.union_all([platforms[i][radius] for i in ids], grid_size=.00001)
-        geometry = json.loads(sh.to_geojson(sh.orient_polygons(polygon)),
+        geometry = json.loads(sh.to_geojson(sh.orient_polygons(clean_holes(polygon))),
                               parse_float=lambda x: round(float(x), 5))
         features.append({"type": "Feature", "geometry": geometry, "properties": {
             "cluster_id": key, "stop_ids": ids, "ringMeters": radius, "estimate_mode": "network"
@@ -132,6 +173,8 @@ def polygon(geometry):
     poly = shape(geometry)
     if not poly.is_valid or poly.is_empty or poly.area <= 0:
         raise ValueError("Invalid polygon")
+    if any(hole_area(r) < MIN_HOLE_AREA for part in sh.get_parts(poly) for r in part.interiors):
+        raise ValueError("Unfiltered TJ hole")
     return poly
 
 
@@ -141,7 +184,8 @@ def validate_rings(key, rings):
         raise ValueError(f"Incomplete or non-nested zones: {key}")
 
 
-def validate(data, groups, digest):
+def validate(data, groups, digest, mode="pilot"):
+    allowed = set(select_hubs(groups, mode))
     if (data["type"] != "FeatureCollection" or data["stops_sha256"] != digest
             or data["attribution"] != ATTRIBUTION or not isinstance(data["snapshot"], str)
             or not data["snapshot"].strip() or not isinstance(data["features"], list)
@@ -151,12 +195,14 @@ def validate(data, groups, digest):
     for feature in data["features"]:
         p = feature["properties"]
         key, radius = p["cluster_id"], p["ringMeters"]
-        if (feature["type"] != "Feature" or key not in HUBS or key not in groups
+        if (feature["type"] != "Feature" or key not in allowed or key not in groups
                 or p["estimate_mode"] != "network" or type(radius) is not int
                 or radius not in RADII or radius in index[key]
                 or p["stop_ids"] != sorted(f["properties"]["stop_id"] for f in groups[key])):
             raise ValueError(f"Invalid TJ feature: {key} {radius}")
         index[key][radius] = polygon(feature["geometry"])
+    if mode == "full" and index.keys() != allowed:
+        raise ValueError("Incomplete full TJ collection")
     for key, rings in index.items():
         validate_rings(key, rings)
     return dict(index)

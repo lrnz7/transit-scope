@@ -2,7 +2,9 @@
 
 ## Belum dirilis
 
-* Menambahkan [audit dan pilot lokal isokron TJ](docs/tj-isochrone-plan.md), validator zona per klaster dan tes sintetis. Skor dan data aplikasi tetap pada v7.2.0.
+* Builder TJ mendukung 316 klaster dan menyaring lubang di bawah 2.500 m². Sakelar Zona jalan kaki TJ menampilkan zona di Canvas dan memeriksa bonus keragaman serta transit. Poin jarak tetap memakai jarak lurus. Tanpa data zona yang valid, semua komponen kembali memakai jarak lurus.
+
+* Menambahkan [audit dan pilot lokal isokron TJ](docs/tj-isochrone-plan.md), validator zona per klaster dan tes sintetis.
 
 ## [7.2.0] - 2026-12-25
 

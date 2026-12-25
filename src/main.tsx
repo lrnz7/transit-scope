@@ -24,7 +24,7 @@ import { changePlan, type PlanFilters, type PlanState } from './lib/planned'
 import JutpiOptions from './JutpiOptions'
 import { WalkingReport } from './WalkingReport'
 import { ScoreGauge } from './ScoreGauge'
-import { TjMethod, TjReport, useTjData } from './TjReport'
+import { TjMethod, TjReport, useTjData, useTjZones } from './TjReport'
 import type { WalkingIndex } from './lib/isochrones'
 import { loadNetwork, type Network, type Station } from './lib/network'
 import { colorFor } from './lib/railColors'
@@ -731,6 +731,7 @@ function App({ network }: { network: Network }) {
   const [tj, setTj] = useState(false)
   const [showStops, setShowStops] = useState(false)
   const { index: tjIndex, retry: retryTj } = useTjData(tj)
+  const tjLayer = useTjZones(tj, tjIndex)
   const [percent, setPercent] = useState(50)
   const [focus, setFocus] = useState(false)
   const [hideRail, setHideRail] = useState(false)
@@ -751,10 +752,14 @@ function App({ network }: { network: Network }) {
   const expand = (full: boolean) => setSheet(full ? 'full' : 'half')
   const [collapsed, collapse] = useState(false)
   const points = useMemo(() => (comparing ? pins : pins.slice(0, 1)), [pins, comparing])
+  const tjZones = tjLayer.zones
+  const tjPoint = points[active] ?? points.find(Boolean)
+  const nearbyTj = useMemo(() => tjIndex && tjPoint ? tjZones?.nearby(tjIndex, tjPoint) : undefined,
+    [tjIndex, tjPoint, tjZones])
   // Keep the map and panel on the same score snapshot, including empty comparison slots.
   const tjResults = useMemo(
-    () => tj && tjIndex ? points.map(p => p && tjIndex.score(p[1], p[0])) : null,
-    [tj, tjIndex, points],
+    () => tj && tjIndex ? points.map(p => p && tjIndex.score(p[1], p[0], { bonusZone: tjZones?.bonusZone })) : null,
+    [tj, tjIndex, points, tjZones],
   )
   const reports = useMemo(
     () => points.map((point) => point && analyze(point, network.stations, modes)),
@@ -1037,7 +1042,7 @@ function App({ network }: { network: Network }) {
             {selected ? (
               <Inspector station={selected} network={network} inspect={inspect} close={close} />
             ) : tj ? (
-              <TjReport index={tjIndex} retry={retryTj} results={tjResults} pins={points} active={active} labels={labels}
+              <TjReport layer={tjLayer} nearby={nearbyTj} index={tjIndex} retry={retryTj} results={tjResults} pins={points} active={active} labels={labels}
                 choose={choose} remove={removePin} />
             ) : !rows.length ? (
               <p className="empty">Klik di mana saja di peta untuk cek skor akses lokasi.</p>
@@ -1180,6 +1185,7 @@ function App({ network }: { network: Network }) {
       <MapView
         tj={tj}
         tjIndex={tj ? tjIndex : null}
+        nearbyTj={nearbyTj}
         tjResults={tjResults}
         showTjStops={showStops}
         moveTjPin={(slot, point) => {
