@@ -77,6 +77,10 @@ Alamat produksi Jangkau adalah [jangkau-jabodetabek.vercel.app](https://jangkau-
 
 Skor 85–100 berarti Sangat baik, 70–84 Baik, 45–69 Cukup dan sisanya Terbatas. `compare` mengembalikan selisih absolut dan pin pemenang, atau pemenang kosong jika seri. Perbandingan memerlukan dua laporan dengan stasiun terdekat. Tanpa moda aktif, panel meminta pengguna mengaktifkan moda rel dan skor gabungan tidak dihitung.
 
+### Pilot isokron TJ
+
+`scripts/build-tj-isochrones.py` mengaudit klaster, membangun maksimal tiga hub di `tmp/osm/` dan memvalidasi hasilnya. `scripts/tj_isochrones.py` memakai graf rel untuk ambang TJ 800/1.000/1.200 m dan melebur zona anak per induk. [Rencana Tahap 2](docs/tj-isochrone-plan.md) merinci batas pilot, fallback dan syarat sebelum publikasi. Aplikasi belum memuat zona TJ.
+
 ### Mode TransJakarta saja
 
 Di tab Transit, `src/main.tsx` membuka Rel Saja setiap kali aplikasi dimuat. Kedua mode membaca koordinat pin yang sama. Mode TJ menyembunyikan penanda, garis, zona jalan kaki dan hotspot rel tanpa mengubah pilihan moda. Tol, Gabungan dan SAW tetap memakai masukan semula. Beralih ke Tol atau Gabungan mengakhiri mode TJ.

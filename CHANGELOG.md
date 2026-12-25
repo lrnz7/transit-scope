@@ -1,5 +1,9 @@
 # Riwayat Jangkau
 
+## Belum dirilis
+
+* Menambahkan [audit dan pilot lokal isokron TJ](docs/tj-isochrone-plan.md), validator zona per klaster dan tes sintetis. Skor dan data aplikasi tetap pada v7.2.0.
+
 ## [7.2.0] - 2026-12-25
 
 * Pada Tahap 1B, sakelar di tab Transit memungkinkan pengguna memilih Rel Saja atau TransJakarta saja untuk pin yang sama. Skor TJ memakai jarak lurus (Euclidean).
