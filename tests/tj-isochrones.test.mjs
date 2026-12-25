@@ -90,3 +90,45 @@ test('Workbox memisahkan zona TJ dari precache dan cache halte', () => {
   assert.equal(tjZoneRule.options.cacheName, 'transitscope-tj-isochrones-v1')
   assert.deepEqual(tjZoneRule.options.cacheableResponse.statuses, [200])
 })
+
+test('skipped_euclidean menerima alasan hanya untuk klaster tanpa poligon', () => {
+  const keys = new Map([...expected, ['gap', ['b']]])
+  const data = { ...fixture(), skipped_euclidean: { gap: 'Unsafe snap' } }
+  const zones = indexTjZones(data, keys, digest)
+  const point = [106.805, -6.195]
+  assert.equal(zones.bonusZone('gap', 800, point), undefined)
+  assert.equal(zones.lookup('gap', point), undefined)
+  assert.equal(zones.lookup('test', point).properties.ringMeters, 800)
+  assert.equal(zones.lookup('test', [106.83, -6.2]), null)
+  for (const skipped_euclidean of [{ foreign: 'x' }, { test: 'x' }, { gap: '' },
+    { gap: '   ' }, { gap: 1 }, { gap: null }, { gap: {} }, []]) {
+    assert.throws(() => indexTjZones({ ...data, skipped_euclidean }, keys, digest))
+  }
+  for (const features of [data.features.slice(1), [...data.features, data.features[0]]]) {
+    assert.throws(() => indexTjZones({ ...data, features }, keys, digest))
+  }
+})
+
+test('Zona terkecil yang mencakup pin mengikuti urutan radius, bukan urutan fitur', () => {
+  const data = fixture()
+  data.features[0].geometry.coordinates[0][1][0] = 106.802
+  data.features[0].geometry.coordinates[0][2][0] = 106.802
+  data.features.reverse()
+  assert.equal(indexTjZones(data, expected, digest).lookup('test', [106.805, -6.195]).properties.ringMeters, 1000)
+})
+
+test('Galunggung memakai poligon, Jatibening 2 tetap tanpa zona meski dekat halte lain', () => {
+  const data = JSON.parse(readFileSync(new URL('../public/data/tj-isochrones.geojson', import.meta.url)))
+  const index = indexTjStops(JSON.parse(raw))
+  const zones = indexTjZones(data, productionClusters(index), digest)
+  for (const [lon, lat, id, radius] of [
+    [106.8225, -6.2035, 'H00283P', 800],
+    [106.8235, -6.2035, 'H00283P', 1000],
+    [106.82365, -6.20485, 'H00283P', null],
+    [106.9417, -6.2567, 'B01729P', undefined],
+  ]) {
+    assert.equal(index.score(lat, lon).nearestStops[0].cluster_id, id)
+    const zone = zones.lookup(id, [lon, lat])
+    assert.equal(zone && zone.properties.ringMeters, radius)
+  }
+})

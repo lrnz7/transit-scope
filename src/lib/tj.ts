@@ -17,7 +17,7 @@ export function tjConnections({ winner, nearestStops }: Pick<TjResult, 'winner' 
 
 async function fetchIndex() {
   const [response, { indexTjStops }] = await Promise.all([
-    fetch('/data/tj-stops.geojson'),
+    fetch('/data/tj-stops.geojson', { signal: AbortSignal.timeout?.(10000) }),
     import('../tj-scoring.js'),
   ])
   if (!response.ok) throw new Error(`TJ HTTP ${response.status}`)

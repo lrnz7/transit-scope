@@ -1,4 +1,5 @@
 import type { Position } from 'geojson'
+import { cleanLabel, labelLimit } from './compare/shareUrl.ts'
 
 export type Locations = {
   a: Position
@@ -92,7 +93,7 @@ function checkRecord(input: unknown): Favorite {
     (labels !== undefined &&
       (!Array.isArray(labels) ||
         labels.length !== (b ? 2 : 1) + (extra?.length ?? 0) ||
-        !labels.every((label) => typeof label === 'string' && label.length <= 18))) ||
+        !labels.every((label) => typeof label === 'string' && [...label].length <= labelLimit))) ||
     typeof updatedAt !== 'string' ||
     !Number.isFinite(Date.parse(updatedAt)) ||
     !Array.isArray(modes) ||
@@ -109,7 +110,7 @@ function checkRecord(input: unknown): Favorite {
     b,
     modes,
     ...(extra && { extra }),
-    ...(labels && { labels }),
+    ...(labels && { labels: labels.map(label => cleanLabel(label)) }),
     updatedAt: new Date(updatedAt).toISOString(),
   }
 }

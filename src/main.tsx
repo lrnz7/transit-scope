@@ -43,6 +43,8 @@ import { nearestGates, saw, slots, type Alternative } from './lib/saw'
 import { Ranking, Calculation } from './Ranking'
 import { useRoadData } from './Roads'
 import { Comparison } from './Comparison'
+import { SharePanel } from './SharePanel'
+import { cleanLabel, decodeShareUrl, labelLimit } from './lib/compare/shareUrl'
 import { SheetHandle, type SheetState } from './SheetHandle'
 import type { Favorite } from './lib/storage'
 import '@fontsource-variable/dm-sans'
@@ -708,12 +710,24 @@ function Method({ save, tj }: { save?: () => void; tj: boolean }) {
   )
 }
 
-function App({ network }: { network: Network }) {
+const shared = decodeShareUrl(location.search)
+const emptyNetwork: Network = {
+  modes: [], stations: [], lines: [], stationById: new Map(), lineById: new Map(),
+}
+
+function App({ initial }: { initial: Network }) {
+  const [network, setNetwork] = useState(initial)
+  const [railStatus, setRailStatus] = useState('')
+  const pendingRail = useRef<Promise<Network> | null>(null)
+  const [sharing, setSharing] = useState(false)
   const [base, setBase] = useState<Base>(defaultBase)
   const [navigation, navigate] = useState<MapNavigation>(null)
-  const [pins, setPins] = useState<(Position | null)[]>([null, null])
-  const [labels, setLabels] = useState<string[]>([])
-  const [comparing, setComparing] = useState(false)
+  const [pins, setPins] = useState<(Position | null)[]>(() => {
+    const values = shared?.pins.map(pin => pin.point) ?? []
+    return values.length >= 2 ? values : [values[0] ?? null, null]
+  })
+  const [labels, setLabels] = useState(() => shared?.pins.map(pin => pin.label) ?? [])
+  const [comparing, setComparing] = useState(pins.length > 2 || !!pins[1])
   const [active, setActive] = useState(0)
   const [favorites, setFavorites] = useState<'list' | 'save' | null>(null)
   const [selected, select] = useState<Station | null>(null)
@@ -726,17 +740,20 @@ function App({ network }: { network: Network }) {
     setPlanState(loadingPlan)
     setPlanAttempt(n => n + 1)
   }
-  const [modes, setModes] = useState(network.modes)
+  const [modes, setModes] = useState(() => {
+    const filters = network.modes.filter(mode => shared?.filters?.includes(mode))
+    return filters.length ? filters : network.modes
+  })
   const [tab, setTab] = useState<IndexTab>('Transit')
-  const [tj, setTj] = useState(false)
+  const [tj, setTj] = useState(shared?.mode === 'tj')
   const [showStops, setShowStops] = useState(false)
-  const { index: tjIndex, retry: retryTj } = useTjData(tj)
+  const { index: tjIndex, retry: retryTj, load: loadTj } = useTjData(tj)
   const tjLayer = useTjZones(tj, tjIndex)
   const [percent, setPercent] = useState(50)
   const [focus, setFocus] = useState(false)
   const [hideRail, setHideRail] = useState(false)
   const [visibility, setVisibility] = useState({ gates: false, roads: false })
-  const gates = useRoadData('toll-gates', visibility.gates || (!tj && pins.some(Boolean)))
+  const gates = useRoadData('toll-gates', visibility.gates || (sharing && !comparing) || (!tj && pins.some(Boolean)))
   const roads = useRoadData('arterial-roads', visibility.roads || (!tj && pins.some(Boolean)))
   // Hide rail overlays without mutating the user's rail filters or SAW inputs.
   const visibleModes = tj || hideRail || focus ? noModes : modes
@@ -812,6 +829,27 @@ function App({ network }: { network: Network }) {
   const adding = active === pins.length
   const loading = gates === undefined || roads === undefined
   const canSave = points.every(Boolean) && !!modes.length && !selected && !adding
+  const shareSource = tj
+    ? tjIndex && tjResults && { mode: 'tj' as const, index: tjIndex, results: tjResults, zones: tjZones }
+    : modes.length ? { mode: 'rel' as const, reports, zones,
+        filters: modes.length < network.modes.length ? modes : undefined } : null
+
+  async function withRail(action?: () => void) {
+    if (!network.stations.length) {
+      setRailStatus('Memuat jaringan rel…')
+      try {
+        const data = await (pendingRail.current ??= loadNetwork())
+        setNetwork(data)
+        setModes(data.modes)
+        setRailStatus('')
+      } catch {
+        pendingRail.current = null
+        setRailStatus('Jaringan rel belum tersedia. Periksa koneksi dan coba lagi.')
+        return
+      }
+    }
+    action?.()
+  }
   const place = useCallback(
     (pt: Position, fly = false, slot = active) => {
       if (slot >= slots.length) return
@@ -848,6 +886,7 @@ function App({ network }: { network: Network }) {
       setActive(Math.max(0, Math.min(active > index ? active - 1 : active, pins.length - 2)))
     } else {
       setPins(pins.map((point, i) => (i === index ? null : point)))
+      setLabels(labels.map((label, i) => i === index ? '' : label))
       setActive(index)
       expand(false)
     }
@@ -921,7 +960,7 @@ function App({ network }: { network: Network }) {
       }}
     >
       <div className="panel surface">
-        <header>
+        <header onFocus={event => { if (event.target.id === 'search') void withRail() }}>
           <div className="row">
             <div className="brand">
               <Train aria-hidden weight="fill" size={26} />
@@ -931,7 +970,7 @@ function App({ network }: { network: Network }) {
               className="bookmarks"
               aria-label="Favorit"
               title={favoriteNote}
-              onClick={() => setFavorites('list')}
+              onClick={() => withRail(() => setFavorites('list'))}
             >
               <BookmarksSimple aria-hidden size={19} />
               <span>Favorit</span>
@@ -977,8 +1016,8 @@ function App({ network }: { network: Network }) {
                     key={name}
                     aria-pressed={tab === name}
                     onClick={() => {
-                      setTab(name)
-                      if (name !== 'Transit') setTj(false)
+                      if (name !== 'Transit') void withRail(() => { setTab(name); setTj(false) })
+                      else setTab(name)
                       setFocus(false)
                       expand(true)
                     }}
@@ -990,14 +1029,17 @@ function App({ network }: { network: Network }) {
             )}
             {!selected && tab === 'Transit' && (
               <div className="score-mode" role="group" aria-label="Mode skor">
-                <button aria-pressed={!tj} onClick={() => setTj(false)}>Rel Saja</button>
+                <button aria-pressed={!tj} onClick={() => withRail(() => setTj(false))}>Rel Saja</button>
                 <button aria-pressed={tj} onClick={() => setTj(true)}>TransJakarta saja</button>
               </div>
             )}
-            {!selected && comparing && rows.length >= 2 && (
+            {railStatus && <p role="status">{railStatus}</p>}
+            {!selected && comparing && rows.length > 0 && (
               <div className="pin-header">
                 <b>{rows.length} lokasi</b>
-                <button onClick={clearPins}>Hapus semua</button>
+                {tab === 'Transit' && shareSource &&
+                  <button className="share-open" onClick={() => setSharing(true)}>Bagikan</button>}
+                {rows.length >= 2 && <button onClick={clearPins}>Hapus semua</button>}
               </div>
             )}
             {!selected && adding && (
@@ -1016,23 +1058,26 @@ function App({ network }: { network: Network }) {
                 showGates={tab !== 'Transit'}
               />
             )}
-            {!selected && comparing && rows.length > 0 && !adding && (
+            {!selected && (comparing || tab === 'Transit') && rows.length > 0 && !adding && (
               <div className="pin-tools">
                 <label>
                   {slots[active]}
                   <input
                     aria-label={'Label Pin ' + slots[active]}
-                    maxLength={18}
-                    placeholder={'Pin ' + slots[active]}
+                    maxLength={labelLimit * 2}
+                    placeholder={'Nama Pin ' + slots[active]}
                     value={labels[active] ?? ''}
                     onChange={(event) => {
                       const next = labels.slice()
-                      next[active] = event.target.value
+                      next[active] = cleanLabel(event.target.value, true)
                       setLabels(next)
                     }}
+                    onBlur={() => setLabels(current => current.map(label => cleanLabel(label)))}
                   />
                 </label>
-                {pins.length < slots.length && (
+                {!comparing && shareSource &&
+                  <button className="share-open" onClick={() => setSharing(true)}>Bagikan</button>}
+                {comparing && pins.length < slots.length && (
                   <button disabled={!pins.every(Boolean)} onClick={() => choose(pins.length)}>
                     + Tambah pin
                   </button>
@@ -1115,6 +1160,10 @@ function App({ network }: { network: Network }) {
           </button>
         )}
       </div>
+      {sharing && shareSource && (
+        <SharePanel source={shareSource} points={points} labels={labels} gates={gates}
+          loadTj={loadTj} close={() => setSharing(false)} />
+      )}
       {favorites && (
         <Favorites
           close={() => setFavorites(null)}
@@ -1227,11 +1276,13 @@ function Startup() {
   const [data, setData] = useState<Network>()
   const [error, setError] = useState(false)
   useEffect(() => {
+    if (shared?.mode === 'tj') return
     loadNetwork()
       .then(setData)
       .catch(() => setError(true))
   }, [])
-  if (data) return <App network={data} />
+  if (shared?.mode === 'tj') return <App initial={emptyNetwork} />
+  if (data) return <App initial={data} />
   return (
     <main className="grid place-content-center gap-3 text-center">
       <h1>Jangkau</h1>
@@ -1252,6 +1303,6 @@ function Startup() {
 createRoot(document.getElementById('root')!).render(
   <>
     <Startup />
-    <Analytics />
+    <Analytics beforeSend={event => ({ ...event, url: event.url.split('?')[0] })} />
   </>,
 )

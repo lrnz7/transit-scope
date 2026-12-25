@@ -25,15 +25,28 @@ export type Line = Feature<
   }
 >
 
+async function read<T>(name: string): Promise<T[]> {
+  const response = await fetch('/data/' + name + '.geojson', { signal: AbortSignal.timeout?.(10000) })
+  if (!response.ok) throw new Error(name)
+  const { features } = await response.json()
+  if (!Array.isArray(features) || !features.length) throw new Error(name)
+  return features
+}
+
+let pending: Promise<Station[]> | undefined
+export function loadStations() {
+  return pending ??= read<Station>('stations').then(stations => {
+    if (!stations.every(s => s?.geometry?.type === 'Point' && s.geometry.coordinates.length === 2 &&
+      s.geometry.coordinates.every(Number.isFinite) && typeof s.properties.name === 'string')) throw new Error('stations')
+    return stations
+  }).catch(error => {
+    pending = undefined
+    throw error
+  })
+}
+
 export async function loadNetwork() {
-  async function read<T>(name: string): Promise<T[]> {
-    const response = await fetch('/data/' + name + '.geojson')
-    if (!response.ok) throw new Error(name)
-    const { features } = await response.json()
-    if (!Array.isArray(features) || !features.length) throw new Error(name)
-    return features
-  }
-  const [stations, lines] = await Promise.all([read<Station>('stations'), read<Line>('lines')])
+  const [stations, lines] = await Promise.all([loadStations(), read<Line>('lines')])
   return {
     stations,
     lines,
