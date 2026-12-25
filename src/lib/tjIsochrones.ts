@@ -17,6 +17,7 @@ type Collection = FeatureCollection<Area, Properties> & {
   snapshot: string
   stops_sha256: string
   attribution: string
+  skipped_euclidean?: Record<string, string>
 }
 
 const regional = new Set('B11 B21 B25 B41 B51 D11 D21 D41 P11 S11 S21 S22 S61 T11 T12 T31'.split(' '))
@@ -55,8 +56,12 @@ function validPart(part: Position[][]) {
 
 export function indexTjZones(data: Collection, expected: Map<string, string[]>, digest: string) {
   const invalid = new Error('Zona TJ tidak cocok dengan data halte')
+  const skipped = data?.skipped_euclidean ?? {}
+  if (typeof skipped !== 'object' || skipped === null || Array.isArray(skipped)) throw invalid
+  const skippedKeys = Object.keys(skipped)
   if (data?.type !== 'FeatureCollection' || !Array.isArray(data.features) ||
-      data.features.length !== expected.size * radii.length || !expected.size ||
+      !expected.size || skippedKeys.some(k => !expected.has(k) || typeof skipped[k] !== 'string' || !skipped[k].trim()) ||
+      data.features.length !== (expected.size - skippedKeys.length) * radii.length ||
       !/^[a-f0-9]{64}$/.test(digest) || data.stops_sha256 !== digest ||
       typeof data.snapshot !== 'string' || !data.snapshot.trim() ||
       typeof data.attribution !== 'string' || !data.attribution.includes('OpenStreetMap')) throw invalid
@@ -74,6 +79,7 @@ export function indexTjZones(data: Collection, expected: Map<string, string[]>, 
     rings.set(p.ringMeters, zone)
     groups.set(p.cluster_id, rings)
   }
+  if (skippedKeys.some(k => groups.has(k)) || groups.size + skippedKeys.length !== expected.size) throw invalid
   const bonusZone: BonusZone = (key, radius, point) => {
     const zone = groups.get(key)?.get(radius)
     return zone && contains(zone, point)

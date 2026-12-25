@@ -136,10 +136,15 @@ def clean_holes(geometry):
 def dissolve(key, platforms):
     ids = sorted(platforms)
     features = []
-    for radius in RADII:
-        polygon = sh.union_all([platforms[i][radius] for i in ids], grid_size=.00001)
-        geometry = json.loads(sh.to_geojson(sh.orient_polygons(clean_holes(polygon))),
+    previous = None
+    for radius in sorted(RADII):
+        parts = [platforms[i][radius] for i in ids]
+        if previous is not None:
+            parts.append(previous)
+        merged = sh.union_all(parts, grid_size=.00001)
+        geometry = json.loads(sh.to_geojson(sh.orient_polygons(clean_holes(merged))),
                               parse_float=lambda x: round(float(x), 5))
+        previous = shape(geometry)
         features.append({"type": "Feature", "geometry": geometry, "properties": {
             "cluster_id": key, "stop_ids": ids, "ringMeters": radius, "estimate_mode": "network"
         }})
@@ -180,7 +185,8 @@ def polygon(geometry):
 
 def validate_rings(key, rings):
     if rings.keys() != set(RADII) or not all(
-            rings[b].covers(rings[a]) for a, b in zip(RADII, RADII[1:])):
+            rings[b].covers(rings[a]) or rings[a].difference(rings[b]).area <= 1e-9
+            for a, b in zip(RADII, RADII[1:])):
         raise ValueError(f"Incomplete or non-nested zones: {key}")
 
 
@@ -201,7 +207,12 @@ def validate(data, groups, digest, mode="pilot"):
                 or p["stop_ids"] != sorted(f["properties"]["stop_id"] for f in groups[key])):
             raise ValueError(f"Invalid TJ feature: {key} {radius}")
         index[key][radius] = polygon(feature["geometry"])
-    if mode == "full" and index.keys() != allowed:
+    skipped = data.get("skipped_euclidean", {})
+    if not isinstance(skipped, dict) or any(
+            k not in allowed or k in index or not isinstance(v, str) or not v.strip()
+            for k, v in skipped.items()):
+        raise ValueError("Invalid skipped_euclidean metadata")
+    if mode == "full" and (index.keys() | skipped.keys()) != allowed:
         raise ValueError("Incomplete full TJ collection")
     for key, rings in index.items():
         validate_rings(key, rings)

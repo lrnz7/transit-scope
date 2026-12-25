@@ -18,9 +18,11 @@ def build(db, groups, digest, hubs):
         raise ValueError("Invalid OSM snapshot or bounds")
     barriers, rivers = barrier_indexes(snapshot)
     features = []
+    skipped = {}
     for key in hubs:
         start = perf_counter()
         platforms = {}
+        skip_reason = None
         for stop in groups[key]:
             xy = stop["geometry"]["coordinates"]
             if not covered(*xy):
@@ -29,11 +31,18 @@ def build(db, groups, digest, hubs):
             try:
                 platforms[sid] = platform_zones(xy, local_ways(db, *xy), barriers, rivers)
             except ValueError as error:
+                if str(error) == "Unsafe snap":
+                    skip_reason = f"{sid}: {error}"
+                    break
                 raise ValueError(f"{key}/{sid}: {error}") from error
+        if skip_reason:
+            skipped[key] = skip_reason
+            print(key, "SKIPPED (Euclidean fallback):", skip_reason)
+            continue
         features.extend(dissolve(key, platforms))
         print(key, len(platforms), "platforms", round(perf_counter() - start, 3), "s")
     return {"type": "FeatureCollection", "snapshot": snapshot, "stops_sha256": digest,
-            "attribution": ATTRIBUTION, "features": features}
+            "attribution": ATTRIBUTION, "skipped_euclidean": skipped, "features": features}
 
 
 def main():
