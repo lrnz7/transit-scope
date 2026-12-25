@@ -25,6 +25,12 @@ export function diagram(pin: Candidate, radii: number[], gates: Gate[]): Paint {
     ctx.clip()
     ctx.fillStyle = c.soft
     ctx.fillRect(0, 0, content, diagramHeight)
+    ctx.fillStyle = c.blue + '0A'
+    for (const radius of radii) {
+      ctx.beginPath()
+      ctx.arc(cx, cy, radius * scale, 0, 2 * Math.PI)
+      ctx.fill()
+    }
     if (pin.zone) {
       ctx.fillStyle = c.green + '21'
       ctx.strokeStyle = c.green + '99'
@@ -51,6 +57,17 @@ export function diagram(pin: Candidate, radii: number[], gates: Gate[]): Paint {
       ctx.arc(cx, cy, r * scale, 0, 2 * Math.PI)
       ctx.stroke()
     }
+    ctx.lineWidth = 1.5
+    ctx.setLineDash([5, 5])
+    for (const place of [pin.nearest, pin.other]) {
+      if (!place) continue
+      const [x, y] = xy(place.point)
+      ctx.strokeStyle = place === pin.nearest ? c.blue : c.body
+      ctx.beginPath()
+      ctx.moveTo(cx, cy)
+      ctx.lineTo(x, y)
+      ctx.stroke()
+    }
     ctx.setLineDash([])
     const markers = [
       { point: pin.nearest.point, name: pin.nearest.name, color: c.blue },
@@ -72,6 +89,23 @@ export function diagram(pin: Candidate, radii: number[], gates: Gate[]): Paint {
     const occupied = [...reserved, ...markers.map(m => ({ x: m.x - 14, y: m.y - 14, w: 28, h: 28 }))]
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
+    ctx.font = font(18, 600)
+    for (const radius of radii) {
+      const label = radius === 1500 ? '1,5 km' : radius.toLocaleString('id-ID') + ' m'
+      const half = Math.ceil(ctx.measureText(label).width / 2) + 6
+      for (const angle of [0, -0.6, 0.6, Math.PI, -1.2, 1.2, 2.4, -2.4]) {
+        const x = Math.round(cx + Math.sin(angle) * radius * scale)
+        const y = Math.round(cy - Math.cos(angle) * radius * scale)
+        const box = { x: x - half, y: y - 13, w: half * 2, h: 26 }
+        if (occupied.some(other => intersects(box, other))) continue
+        occupied.push(box)
+        ctx.fillStyle = c.soft
+        ctx.fillRect(box.x, box.y, box.w, box.h)
+        ctx.fillStyle = c.body
+        ctx.fillText(label, x, y)
+        break
+      }
+    }
     ctx.font = font(21, 700)
     let labels = 0
     for (const { x, y, name, color } of markers) {
