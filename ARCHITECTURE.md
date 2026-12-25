@@ -85,6 +85,8 @@ Di tab Transit, `src/main.tsx` membuka Rel Saja setiap kali aplikasi dimuat. Ked
 
 Canvas `tjAccess` berada di atas titik halte dan di bawah pin. Setiap pin terisi memiliki lingkaran 1.200 m dan tiga penghubung. `tjConnections` mendahulukan pemenang lalu memilih ID terdekat yang berbeda. Garis pertama utuh dan dua lainnya putus-putus. Halte di luar batas memakai abu-abu, termasuk halte terdekat jika tidak ada pemenang. Peta mengambil koordinat asli anak dari indeks dan melepas grup, renderer serta tooltip ketika pin atau mode berubah.
 
+Untuk pin aktif, `tjLabels` di `src/MapView.tsx` menempatkan pil jarak di tengah setiap penghubung sepanjang minimal 55 piksel jika ruang tersedia. Pil halte penentu skor mendapat prioritas. Label radius 1.200 m dapat muncul mulai zoom 13,5.
+
 Panel memakai data titik dalam indeks untuk menampilkan peringatan peron. Lapisan pemeriksaan opsional di `src/MapView.tsx` memakai Canvas noninteraktif pada area yang terlihat dan dilepas ketika pengguna menonaktifkan lapisan atau keluar dari mode TJ. [Metodologi TJ](docs/tj-methodology.md) merinci bobot fasilitas dan batas estimasi jarak lurus.
 
 Jalankan `node scripts/validate-tj-data.mjs` untuk memeriksa data. Setelah build, jalankan `python tests/tj_ui.py` dengan Playwright dan Chromium terhadap server preview di port 4173. Tes memeriksa penggunaan ulang indeks, pemulihan rel, kegagalan permintaan, cache dan pemuatan ulang offline.

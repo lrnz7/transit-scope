@@ -1,13 +1,13 @@
 # Riwayat Jangkau
 
-## Belum dirilis
+## [7.2.0] - 2026-12-25
 
-* Setiap pin TJ menampilkan lingkaran 1.200 m dan tiga garis ke halte. Garis utuh menunjukkan pemenang atau halte terdekat jika semuanya di luar jangkauan. Dua garis lain putus-putus. Garis abu-abu menandai halte di luar batas. Pin TJ dapat dipilih dan digeser langsung.
-* Workbox mencoba salinan data skor TJ setelah empat detik jika jaringan lambat. Aturan cache lapisan bus lainnya tetap sama.
-
-* Tab Transit kini menyediakan Rel Saja dan TransJakarta saja untuk pin yang sama. Panel TJ menampilkan estimasi jarak lurus, tiga komponen skor, halte terbaik, bonus dan tiga halte terdekat.
+* Pada Tahap 1B, sakelar di tab Transit memungkinkan pengguna memilih Rel Saja atau TransJakarta saja untuk pin yang sama. Skor TJ memakai jarak lurus (Euclidean).
+* Setiap pin TJ menampilkan lingkaran beradius 1.200 m dan garis ke tiga halte. Garis utuh menuju halte penentu skor atau halte terdekat jika semuanya di luar jangkauan. Dua garis lain putus-putus. Pil jarak muncul pada garis penghubung pin aktif jika ruang cukup.
+* Panel laporan TJ memperjelas arti jarak lurus, alasan halte BRT yang lebih jauh bisa menentukan skor dan kondisi saat semua halte berada di luar radius.
 * Sakelar Titik halte skor TJ menampilkan fasilitas terverifikasi, titik lain dan lokasi yang perlu diperiksa pada Canvas.
-* Data skor TJ dimuat saat mode dipilih dan disimpan di cache runtime untuk pemakaian offline. Tes mencakup pergantian mode, pengulangan permintaan yang gagal dan pemulihan lapisan rel.
+* Data skor TJ dimuat saat mode dipilih. Jika jaringan lambat, strategi NetworkFirst di Workbox memakai salinan cache yang tersedia setelah empat detik.
+* GitHub Actions menjalankan `tests/tj_ui.py` pada push dan pull request untuk memeriksa pergantian mode, pemulihan lapisan rel dan pemuatan ulang offline.
 
 ## [7.1.0] - 2026-12-24
 
