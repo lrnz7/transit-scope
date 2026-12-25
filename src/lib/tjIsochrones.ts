@@ -93,7 +93,12 @@ export function indexTjZones(data: Collection, expected: Map<string, string[]>, 
     }
     return ranked.sort((a, b) => a.meters - b.meters).slice(0, 3)
   }
-  return { nearby, bonusZone }
+  function lookup(id: string, point: Position) {
+    const rings = groups.get(id)
+    if (!rings) return undefined
+    return radii.map(r => rings.get(r)!).find(zone => contains(zone, point)) ?? null
+  }
+  return { nearby, bonusZone, lookup }
 }
 
 export type TjZoneIndex = ReturnType<typeof indexTjZones>

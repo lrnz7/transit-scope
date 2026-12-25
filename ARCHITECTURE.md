@@ -2,6 +2,14 @@
 
 Jangkau adalah aplikasi satu halaman yang menghitung akses rel, akses tol dan skor gabungan di browser. Vite membangun React dan TypeScript, Tailwind CSS dan CSS aplikasi mengatur antarmuka. Leaflet menampilkan peta. Turf.js menangani geometri analisis.
 
+## Komparasi dan berbagi
+
+`src/lib/compare/shareUrl.ts` membaca parameter `m=rel|tj`, filter rel opsional `f` dan hingga lima parameter `p=lat,lon,nama` sebelum inisialisasi peta. Nama maksimal 24 karakter dan koordinat memakai batas yang sama dengan zona jalan kaki. Tautan tidak menyimpan skor atau poligon. Pengguna mengaktifkan sendiri sakelar zona TJ untuk memeriksa bonus. Parameter lokasi dikeluarkan dari Analytics.
+
+`SharePanel` memilih hingga tiga pin terisi dari peta dan memberi huruf A–C sesuai urutan pilihan di peta. Hanya pilihan ini masuk tautan. `buildSummary` memakai laporan skor yang sama dengan peta. Untuk halte atau stasiun terdekat, poligon terkecil yang memuat pin menentukan zona. Di luar zona berbeda dari klaster tanpa data. Jarak dan pemenang terdekat selalu berdasarkan meter lurus, termasuk saat halte penentu skor TJ berbeda. Tabel dan `formatWhatsapp` membaca satu `ComparisonSnapshot`.
+
+Saat masuk dari tautan TJ, aplikasi menunda jaringan rel sampai dibutuhkan. Dialog hanya meminta titik stasiun lewat `loadStations` atau memakai ulang indeks halte dari `createTjLoader`. Setelah 4,5 detik tanpa data pasangan, pengguna tetap dapat membagikan mode aktif. Cache memori menyimpan hasil yang berhasil. Workbox tetap menyimpan jaringan rel saat instalasi PWA.
+
 ## Zona jalan kaki dari stasiun aktif
 
 Saat ada pin, `main.tsx` memuat `src/lib/isochrones.ts` secara dinamis. Modul ini memeriksa tipe geometri, batas koordinat Jabodetabek, penutupan cincin, ID stasiun dan tiga radius unik sebelum membuat indeks. Data hilang, gagal dibaca atau tidak lengkap menghasilkan “Belum tersedia”. Menutup semua pin lalu menaruh pin lagi mencoba ulang pemuatan yang gagal.
@@ -85,7 +93,7 @@ Sakelar **Zona jalan kaki TJ** di laporan memuat `src/lib/tjIsochrones.ts` secar
 
 ### Mode TransJakarta saja
 
-Di tab Transit, `src/main.tsx` membuka Rel Saja setiap kali aplikasi dimuat. Kedua mode membaca koordinat pin yang sama. Mode TJ menyembunyikan penanda, garis, zona jalan kaki dan hotspot rel tanpa mengubah pilihan moda. Tol, Gabungan dan SAW tetap memakai masukan semula. Beralih ke Tol atau Gabungan mengakhiri mode TJ.
+Di tab Transit, `src/main.tsx` membuka Rel Saja kecuali saat menerima tautan TJ yang valid. Kedua mode membaca koordinat pin yang sama. Mode TJ menyembunyikan penanda, garis, zona jalan kaki dan hotspot rel tanpa mengubah pilihan moda. Tol, Gabungan dan SAW tetap memakai masukan semula. Beralih ke Tol atau Gabungan mengakhiri mode TJ.
 
 `src/lib/tj.ts` memulai permintaan GeoJSON dan impor dinamis `src/tj-scoring.js` saat TJ pertama kali dipilih. Pemanggilan bersamaan berbagi satu promise. Indeks tetap tersedia selama sesi halaman. Kegagalan mengosongkan promise agar pengguna dapat mencoba lagi. `src/TjReport.tsx` mengabaikan hasil yang terlambat setelah pengguna kembali ke rel. `src/main.tsx` membalik koordinat GeoJSON menjadi lintang, bujur untuk `score()` dan membagikan hasil per pin ke panel dan peta.
 

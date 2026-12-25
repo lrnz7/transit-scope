@@ -19,7 +19,7 @@ export function useTjData(enabled: boolean) {
     )
     return () => { current = false }
   }, [enabled, index, load])
-  return { index, retry: () => setIndex(undefined) }
+  return { index, load, retry: () => setIndex(undefined) }
 }
 
 export function useTjZones(tj: boolean, index?: TjIndex | null) {

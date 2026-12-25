@@ -1,0 +1,86 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { cleanLabel, decodeShareUrl, encodeShareUrl } from '../src/lib/compare/shareUrl.ts'
+import { buildSummary, partnerFacts } from '../src/lib/compare/buildSummary.ts'
+import { formatWhatsapp } from '../src/lib/compare/formatWhatsapp.ts'
+import { analyze } from '../src/lib/scoring.ts'
+import { indexTjStops } from '../src/tj-scoring.js'
+
+const data = name => JSON.parse(readFileSync(new URL('../public/data/' + name + '.geojson', import.meta.url)))
+const stations = data('stations').features
+const index = indexTjStops(data('tj-stops'))
+const modes = ['KRL', 'MRT', 'LRT Jakarta', 'LRT Jabodebek']
+const pins = [[106.823351, -6.204347], [106.94168, -6.257093], [106.82, -6.4], [106.9, -6.32]]
+  .map((point, index) => ({ point, index, label: index === 0 ? 'Kost A' : '' }))
+const base = 'https://example.org/?old=1#test'
+
+test('Tautan memuat mode, filter aktif dan label singkat tanpa skor atau kueri lama', () => {
+  const view = { mode: 'rel', filters: ['KRL'], pins: [
+    { point: pins[0].point, label: 'Rumah, Ibu & Ayah + #1' }, { point: pins[1].point, label: '' },
+  ] }
+  const url = new URL(encodeShareUrl(base, view))
+  assert.deepEqual([...url.searchParams.keys()], ['m','f','p','p'])
+  assert.equal(url.hash, '')
+  assert.deepEqual(decodeShareUrl(url.search), view)
+  assert.equal(cleanLabel('  A\n\t  B\u0000\u202e C '), 'A B C')
+  assert.equal(cleanLabel('x'.repeat(23) + '𠮷!'), 'x'.repeat(23) + '𠮷')
+  assert.throws(() => encodeShareUrl(base, { mode: 'tj', pins: [{ point: [0, 0], label: '' }] }))
+})
+
+test('Tautan cacat diabaikan, pin sah maksimal lima, teks dipotong sebelum dipakai', () => {
+  for (const value of ['1,1', '-6.2,Infinity', '-6,', '106,-6', '-6.2,107.351', 'NaN,106.8',
+    '-6.2,106.8,%FF', '-6.2,106.8,%zz', '-6.2,0x6b', '-6.2,1.07e2']) {
+    assert.equal(decodeShareUrl('?m=tj&p=' + value), undefined)
+  }
+  const p = '&p=-6.2,106.8,' + 'z'.repeat(30)
+  for (const m of ['', 'rel&m=tj', 'bus']) assert.equal(decodeShareUrl('?m=' + m + p), undefined)
+  const valid = decodeShareUrl('?m=tj&p=bad' + p.repeat(6))
+  assert.equal(valid.mode, 'tj')
+  assert.equal(valid.pins.length, 4)
+  assert.equal(valid.pins[0].label.length, 24)
+  assert.equal(decodeShareUrl('?m=tj' + p.repeat(6)).pins.length, 5)
+})
+
+test('Ringkasan rel mengikuti filter, membatasi kolom dan memisahkan fakta TJ', () => {
+  const reports = pins.map(p => analyze(p.point, stations, modes))
+  const source = { mode: 'rel', reports }
+  const other = partnerFacts(pins.map(p => p.point), index)
+  const snapshot = buildSummary(source, pins.map((p, i) => ({ ...p, other: other[i] })))
+  assert.equal(snapshot.pins.length, 3)
+  assert.equal(snapshot.pins[0].score, reports[0].score)
+  assert.equal(snapshot.pins[0].other.name, 'Galunggung')
+  assert.equal(snapshot.pins[1].walk, 'Garis lurus saja')
+  assert.deepEqual(snapshot.winners.distance, [0])
+  assert.match(snapshot.verdict, /A paling dekat/)
+  const tied = buildSummary(source, [pins[0], pins[0]])
+  assert.deepEqual(tied.winners.score, [0, 1])
+  assert.match(tied.verdict, /sama dekat/)
+  assert.ok(!tied.rows.some(r => r.key === 'other'))
+  assert.throws(() => buildSummary(source, []))
+})
+
+test('Ringkasan TJ memeriksa klaster terdekat, membedakan zona, luar zona dan data kosong', () => {
+  const results = pins.map(({ point: [x, y] }) => index.score(y, x))
+  const source = { mode: 'tj', index, results }
+  const other = partnerFacts([pins[0].point], stations)[0]
+  for (const radius of [800, 1000, 1200, null, undefined]) {
+    const zones = { lookup(id) {
+      assert.equal(id, 'H00283P')
+      return radius ? { properties: { ringMeters: radius } } : radius
+    } }
+    const snap = buildSummary({ ...source, zones }, [{ ...pins[0], other }])
+    const pin = snap.pins[0]
+    assert.equal(pin.score, results[0].total)
+    assert.equal(pin.walk, radius ? 'Zona ' + radius.toLocaleString('id-ID') + ' m · OSM'
+      : radius === null ? 'Di luar zona OSM' : 'Garis lurus saja')
+    const text = formatWhatsapp(snap, base)
+    for (const s of ['Rel terdekat', 'garis lurus', 'Mikrotrans', 'BisKita', 'kebisingan', 'banjir', pin.walk])
+      assert.ok(text.includes(s))
+    assert.ok(text.endsWith(base))
+    assert.doesNotMatch(text, /Bobot|gabungan/)
+  }
+  const snap = buildSummary(source, [pins[1]])
+  assert.equal(snap.pins[0].label, 'Jatibening 2')
+  assert.doesNotMatch(formatWhatsapp(snap, base), /Rel terdekat|OSM/)
+})

@@ -140,7 +140,6 @@ interface Props extends RoadLayers {
 export function MapView(props: Props) {
   const { base, navigation, comparing, network, reports, active, selected, modes, place } = props
   const lastNavigation = useRef<Props['navigation']>(null)
-  const initialized = useRef(false)
   const element = useRef<HTMLDivElement>(null)
   const scale = useRef<HTMLSpanElement>(null)
   const railPaths = useRef(new Map<L.Polyline, string>())
@@ -358,8 +357,7 @@ export function MapView(props: Props) {
       if (navigation === 'reset') resetView(map)
       else if (navigation.fly) focusPoint(map, navigation.point, 15)
       else map.panTo(ll(navigation.point), { animate: motion(), duration: 0.45 })
-    } else if (initialized.current && reports.some(Boolean)) focusPins(map, reports)
-    initialized.current = true
+    } else if (reports.some(Boolean)) focusPins(map, reports)
     lastNavigation.current = navigation
   }, [map, reports, selected, navigation, comparing])
   useEffect(() => {

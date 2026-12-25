@@ -1,6 +1,11 @@
 # Riwayat Jangkau
 
-## Belum dirilis
+## [7.4.0] - 2026-12-26
+
+* Pin tunggal dan perbandingan menerima nama hingga 24 karakter. Bagikan menampilkan hingga tiga pilihan dari lima pin, jarak lurus, zona jalan kaki dan titik terdekat dari moda lain jika tersedia.
+* Salin Link membuka kembali lokasi dan mode. Salin Teks WA menyertakan ringkasan dan batas cakupan.
+
+## [7.3.0]
 
 * Builder TJ mendukung 316 klaster dan menyaring lubang di bawah 2.500 m². Sakelar Zona jalan kaki TJ menampilkan zona di Canvas dan memeriksa bonus keragaman serta transit. Poin jarak tetap memakai jarak lurus. Tanpa data zona yang valid, semua komponen kembali memakai jarak lurus.
 
