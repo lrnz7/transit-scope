@@ -240,6 +240,21 @@ footer:has(.save) > .save {
   width: 13px;
   height: 13px;
 }
+.tj-distance {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 1px 5px;
+  border: 1px solid;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 94%);
+  color: #223047;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
 .ring-label[data-slot='B'] {
   color: var(--rust);
   border-color: #f6a070;

@@ -38,6 +38,19 @@ function resetView(map: L.Map) {
 const ll = ([x, y]: Position) => L.latLng(y, x)
 export const metersText = (n: number) => n.toLocaleString('id-ID') + ' m'
 const pinColors = ['#2568ed', '#ed6710', '#087461', '#8046a0', '#805525']
+
+// Lines and labels must use the same platform, even when several share a parent.
+function tjLinks(index: TjIndex, result: TjResult, slot: number) {
+  return tjConnections(result).flatMap(link => {
+    const platform = index.clusters.get(link.stop.cluster_id)?.stops
+      .find(s => s.properties.stop_id === link.stop.stop_id)
+    if (!platform) return []
+    const end = L.latLng(platform.lat, platform.lon)
+    const color = link.outside ? '#788394' : pinColors[slot]
+    return [{ ...link, end, color }]
+  })
+}
+
 const mobile = () => window.innerWidth < 760
 const homeZoom = () => (mobile() ? 14 : window.innerHeight < 700 ? 14 : 14.5)
 
@@ -156,13 +169,7 @@ export function MapView(props: Props) {
     }
     for (const slot of order) {
       const center = ll(reports[slot]!.point)
-      // A shared parent can have several platforms. The selected stop ID fixes the endpoint.
-      for (const { stop, solid, outside } of tjConnections(tjResults[slot]!).reverse()) {
-        const platform = tjIndex.clusters.get(stop.cluster_id)?.stops
-          .find(s => s.properties.stop_id === stop.stop_id)
-        if (!platform) continue
-        const end = L.latLng(platform.lat, platform.lon)
-        const color = outside ? '#788394' : pinColors[slot]
+      for (const { stop, solid, outside, end, color } of tjLinks(tjIndex, tjResults[slot]!, slot).reverse()) {
         const opacity = outside ? 0.62 : slot === active ? 1 : 0.8
         const line = L.polyline([center, end], {
           ...style, color, opacity, weight: solid ? 2.6 : 1.8, dashArray: solid ? undefined : '5 6',
@@ -608,6 +615,8 @@ function TjPin({ map, slot, point, active, tilt, move }: {
 function Markers({
   map,
   tj,
+  tjIndex,
+  tjResults,
   moveTjPin,
   walking,
   reports,
@@ -701,27 +710,51 @@ function Markers({
     !boxes.some((b) => b.intersects(box))
   for (const { pt } of pins)
     boxes.push(L.bounds(pt.subtract([split ? 48 : 21, 49]), pt.add([split ? 48 : 21, 5])))
+  const ringLabel = (origin: L.Point, r: number, meters: number) => {
+    const p = [2.24, 2.8, 3.6, 1.45, 0.7, 0, 5]
+      .map((angle) => origin.add([r * Math.cos(angle), r * Math.sin(angle)]))
+      .find((candidate) => {
+        const box = L.bounds(candidate.subtract([24, 10]), candidate.add([24, 10]))
+        if (!clear(box)) return false
+        boxes.push(box)
+        return true
+      })
+    if (!p) return null
+    return (
+      <span className="ring-label" data-slot={slots[active]} key={meters} style={{ ...css(p), pointerEvents: 'none' }}>
+        {metersText(meters)}
+      </span>
+    )
+  }
   const rings = () =>
-    report &&
-    center &&
-    zoom >= 13.5 &&
-    report.buffers.map((circle, i) => {
-      const r = center.distanceTo(pos(circle.geometry.coordinates[0][0]))
-      const p = [2.24, 2.8, 3.6, 1.45, 0.7, 0, 5]
-        .map((angle) => center.add([r * Math.cos(angle), r * Math.sin(angle)]))
-        .find((candidate) => {
-          const box = L.bounds(candidate.subtract([24, 10]), candidate.add([24, 10]))
-          if (!clear(box)) return false
-          boxes.push(box)
-          return true
-        })
-      if (!p) return null
+    report && center && zoom >= 13.5 &&
+    report.buffers.map((circle, i) =>
+      ringLabel(center, center.distanceTo(pos(circle.geometry.coordinates[0][0])), radii[i]))
+
+  const tjLabels = () => {
+    const result = tjResults?.[active]
+    if (!center || !tjIndex || !result) return null
+    // Reserve space in winner-first order, independent of the Canvas paint order.
+    const pills = tjLinks(tjIndex, result, active).map(({ stop, end, color }) => {
+      const target = map.latLngToLayerPoint(end)
+      if (center.distanceTo(target) < 55) return null
+      const mid = center.add(target).divideBy(2)
+      const box = L.bounds(mid.subtract([27, 10]), mid.add([27, 10]))
+      if (!clear(box)) return null
+      boxes.push(box)
       return (
-        <span className="ring-label" data-slot={slots[active]} key={i} style={css(p)}>
-          {metersText(radii[i])}
+        <span className="tj-distance" key={stop.stop_id} style={{ ...css(mid), borderColor: color }}>
+          {metersText(Math.round(stop.distanceM))}
         </span>
       )
     })
+    if (zoom < 13.5) return <>{pills}</>
+    // Measure the map scale at the pin's latitude so the badge follows zoom.
+    const metersPerPixel = map.distance(
+      map.layerPointToLatLng(center), map.layerPointToLatLng(center.add([100, 0])),
+    ) / 100
+    return <>{pills}{ringLabel(center, tjRadiusM / metersPerPixel, tjRadiusM)}</>
+  }
   return (
     <>
       {stops.map(({ station, pt, near }) => {
@@ -816,7 +849,7 @@ function Markers({
           </div>
         )
       })}
-      {!!modes.length && !walking && rings()}
+      {tj ? tjLabels() : !!modes.length && !walking && rings()}
       {pins.map(({ slot, pt }, i) => {
         const tilt = split
           ? pt.x < pins[1 - i].pt.x || (pt.x === pins[1 - i].pt.x && !i) ? '-51deg' : '51deg'

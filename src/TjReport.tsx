@@ -31,10 +31,14 @@ function TjDetails({ result, index }: { result: TjResult; index: TjIndex }) {
   const stop = winner && index.clusters.get(winner.cluster_id)?.stops
     .find(s => s.properties.stop_id === winner.stop_id)?.properties
   const connection = transit && index.clusters.get(transit.cluster_id)?.stops[0].properties.stop_name
+  const category = winner?.facility_verified_brt ? 'Halte BRT'
+    : stop?.needs_review ? 'BRT belum terverifikasi'
+    : winner?.boardable_tiers.filter(t => t !== 'brt').map(t => tiers[t]).join(' & ') || tiers.brt
+  const corridors = result.brt_main_corridors
   const bonuses = [
-    diversity.brt && 'BRT koridor ' + result.brt_main_corridors.join(', '),
-    diversity.non_brt && tiers.non_brt,
-    diversity.transjabodetabek && tiers.transjabodetabek,
+    diversity.brt && `${corridors.length} koridor BRT (${corridors.join(', ')}) +${diversity.brt}`,
+    diversity.non_brt && `${tiers.non_brt} +${diversity.non_brt}`,
+    diversity.transjabodetabek && `${tiers.transjabodetabek} +${diversity.transjabodetabek}`,
   ].filter(Boolean)
 
   return (
@@ -53,24 +57,30 @@ function TjDetails({ result, index }: { result: TjResult; index: TjIndex }) {
           <div><dt>Transit</dt><dd><b>{result.transitScore}</b> / 15</dd></div>
         </dl>
         <section>
-          <h2>Halte dengan poin jarak tertinggi</h2>
+          <h2>Halte penentu skor</h2>
           {winner ? (
             <>
               <div className="tj-line"><b>{winner.stop_name}</b><b>{meters(winner.distanceM)}</b></div>
-              <p>{winner.facility_verified_brt ? 'BRT terverifikasi' : 'BRT belum terverifikasi'}
-                {' · Bobot '}{winner.weight.toFixed(2).replace('.', ',')}</p>
+              <p>{category} · Bobot {winner.weight.toFixed(2).replace('.', ',')}</p>
+              {result.nearestStops[0] && Math.round(winner.distanceM) > Math.round(result.nearestStops[0].distanceM) && (
+                <p><small>Menang dari halte lebih dekat karena bobot BRT.</small></p>
+              )}
               {stop?.needs_review && <p className="tj-review">Peron ini belum memiliki induk di data TJ. Status fasilitas perlu diperiksa.</p>}
             </>
           ) : <p>Tidak ada halte untuk naik dalam 1.200 m.</p>}
         </section>
         <section>
-          <h2>Layanan yang memberi bonus</h2>
-          <p>{bonuses.join(' · ') || 'Belum ada layanan dalam batas keragaman.'}</p>
-          {transit ? (
-            <p>Transit di <b>{connection}</b> · Koridor {transit.brt_main_corridors.join(', ')}
-              {transit.points === 8 && ' dan ' + transit.boardable_tiers.filter(t => t !== 'brt').map(t => tiers[t]).join(', ')}
-            </p>
-          ) : <p>Tidak ada bonus transit dalam 800 m.</p>}
+          <h2>Keragaman &amp; transit</h2>
+          <p><b>Keragaman ({result.diversityScore}/25)</b><br />
+            {bonuses.join(' · ') || 'Belum masuk radius (Non-BRT maks. 800 m · BRT/Transjabodetabek maks. 1.000 m).'}
+          </p>
+          <p><b>Transit ({result.transitScore}/15)</b><br />
+            {transit ? (
+              <>{connection} — Koridor {transit.brt_main_corridors.join(' + ')}
+                {transit.points === 8 && ' + ' + transit.boardable_tiers.filter(t => t !== 'brt').map(t => tiers[t]).join(' + ')}
+              </>
+            ) : 'Belum ada halte BRT untuk pindah rute dalam 800 m.'}
+          </p>
         </section>
         <section>
           <h2>Tiga halte terdekat</h2>
