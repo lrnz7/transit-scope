@@ -89,8 +89,12 @@ export function buildReceipt(ctx: CanvasRenderingContext2D, snapshot: Comparison
   const { rule, text } = doc
   const count = snapshot.pins.length
   const heading = count === 1 ? 'Akses ' : 'Komparasi ' + count + ' lokasi · '
-  text('Jangkau', margin, 46, 235, 36, 800, c.blue)
-  let y = Math.max(120, text(heading + snapshot.title, right, 54, content - 260, 24, 650, c.body, 'right') + 28)
+  const brand = 'Jangkau'
+  text(brand, margin, 46, 235, 36, 800, c.blue)
+  const offset = Math.ceil(ctx.measureText(brand).width) + 12
+  const subtitleBottom = text('· Peta Akses Jabodetabek', margin + offset, 55, 500 - offset, 22, 550, c.body)
+  const modeBottom = text(heading + snapshot.title, right, 54, content - 532, 24, 650, c.body, 'right')
+  let y = Math.max(120, subtitleBottom + 28, modeBottom + 28)
   rule(y)
   y = count === 1 ? single(doc, snapshot, gates, y + 36) : comparison(doc, snapshot, y + 40)
   y = Math.max(1160, y + 38)
