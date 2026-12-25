@@ -32,3 +32,4 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4173/ >/dev/null
           python tests/jutpi_ui.py
           python tests/walk_ui.py
+          python tests/tj_ui.py

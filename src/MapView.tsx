@@ -8,6 +8,9 @@ import { mapBounds } from './lib/geocoding'
 import { BusLayer, type BusCategory } from './BusLayer'
 import { slots, type NearestGates } from './lib/saw'
 import { RoadLayer, type RoadLayers } from './Roads'
+import { tjConnections, tjRadiusM } from './lib/tj'
+import type { NearbyZones } from './lib/tjIsochrones'
+import type { TjIndex, TjResult } from './tj-scoring.js'
 import { LocateButton } from './LocateButton'
 import { Hotspot } from './Hotspot'
 import { edgePan } from './lib/edgePan'
@@ -36,6 +39,19 @@ function resetView(map: L.Map) {
 const ll = ([x, y]: Position) => L.latLng(y, x)
 export const metersText = (n: number) => n.toLocaleString('id-ID') + ' m'
 const pinColors = ['#2568ed', '#ed6710', '#087461', '#8046a0', '#805525']
+
+// Lines and labels must use the same platform, even when several share a parent.
+function tjLinks(index: TjIndex, result: TjResult, slot: number) {
+  return tjConnections(result).flatMap(link => {
+    const platform = index.clusters.get(link.stop.cluster_id)?.stops
+      .find(s => s.properties.stop_id === link.stop.stop_id)
+    if (!platform) return []
+    const end = L.latLng(platform.lat, platform.lon)
+    const color = link.outside ? '#788394' : pinColors[slot]
+    return [{ ...link, end, color }]
+  })
+}
+
 const mobile = () => window.innerWidth < 760
 const homeZoom = () => (mobile() ? 14 : window.innerHeight < 700 ? 14 : 14.5)
 
@@ -94,6 +110,12 @@ function focusPins(map: L.Map, reports: (Report | null)[]) {
 export type MapNavigation = { point: Position; fly: boolean } | 'reset' | null
 
 interface Props extends RoadLayers {
+  tj: boolean
+  tjIndex?: TjIndex | null
+  tjResults: (TjResult | null)[] | null
+  nearbyTj?: NearbyZones
+  showTjStops: boolean
+  moveTjPin: (slot: number, point?: Position) => void
   walking?: WalkingIndex | null
   walkReport?: Report | null
   nearest: NearestGates
@@ -125,6 +147,132 @@ export function MapView(props: Props) {
   const resetBus = useRef<(() => void) | null>(null)
   const planHit = useRef<((event: L.LeafletMouseEvent) => boolean) | null>(null)
   const [map, setMap] = useState<L.Map>()
+  const { tjIndex, tjResults } = props
+  const tjStops = props.showTjStops ? tjIndex : null
+  const tjHit = useRef<((event: L.LeafletMouseEvent) => boolean) | null>(null)
+  useLayoutEffect(() => {
+    if (!map || !tjIndex || !tjResults?.some(Boolean)) return
+    const pane = map.getPane('tjAccess') ?? map.createPane('tjAccess')
+    pane.style.zIndex = '460'
+    pane.style.pointerEvents = 'none'
+    const renderer = L.canvas({ pane: 'tjAccess' })
+    const group = L.layerGroup().addTo(map)
+    const style = { pane: 'tjAccess', renderer, interactive: false }
+    const targets: { end: L.LatLng; line: L.Polyline; text: string }[] = []
+    // Draw all occupied slots, even while the user is choosing a new pin.
+    const order = [...tjResults.keys()].filter(i => tjResults[i] && reports[i])
+      .sort((a, b) => Number(a === active) - Number(b === active))
+    for (const slot of order) {
+      const center = ll(reports[slot]!.point)
+      L.circle(center, {
+        ...style, radius: tjRadiusM, color: pinColors[slot], weight: 1.4,
+        opacity: slot === active ? 0.75 : 0.55, fillOpacity: 0.045,
+      }).addTo(group)
+    }
+    for (const slot of order) {
+      const center = ll(reports[slot]!.point)
+      for (const { stop, solid, outside, end, color } of tjLinks(tjIndex, tjResults[slot]!, slot).reverse()) {
+        const opacity = outside ? 0.62 : slot === active ? 1 : 0.8
+        const line = L.polyline([center, end], {
+          ...style, color, opacity, weight: solid ? 2.6 : 1.8, dashArray: solid ? undefined : '5 6',
+        }).addTo(group)
+        L.circleMarker(end, {
+          ...style, color, opacity, radius: solid ? 5 : 4, weight: 2,
+          fillColor: solid ? color : '#fff', fillOpacity: outside ? 0.7 : 1,
+        }).addTo(group)
+        const text = `Pin ${slots[slot]} · ${stop.stop_name} · ${metersText(Math.round(stop.distanceM))}`
+        targets.push({ end, line, text: text + (outside ? ' · Di luar 1.200 m' : '') })
+      }
+    }
+
+    // One transient label avoids stacking names at adjacent or coincident platforms.
+    const tip = L.tooltip({ className: 'rail-tooltip tj-tooltip', offset: [8, -12] })
+    const label = document.createElement('span')
+    let timeout: number | undefined
+    function hide() {
+      clearTimeout(timeout)
+      tip.remove()
+    }
+    const show = (event: L.LeafletMouseEvent) => {
+      const tap = event.type === 'click'
+      if (!event.layerPoint) return false
+      const hit = targets.findLast(({ end, line }) =>
+        event.layerPoint.distanceTo(map.latLngToLayerPoint(end)) <= (tap ? 10 : 6) ||
+        (!tap && (line.closestLayerPoint(event.layerPoint)?.distanceTo(event.layerPoint) ?? Infinity) <= 4))
+      if (!hit || event.originalEvent?.buttons) {
+        hide()
+        return false
+      }
+      clearTimeout(timeout)
+      label.textContent = hit.text
+      tip.setLatLng(event.latlng).setContent(label).addTo(map)
+      if (tap) timeout = window.setTimeout(hide, 2400)
+      return true
+    }
+    tjHit.current = show
+    const events = { mousemove: show, mouseout: hide, movestart: hide, zoomstart: hide }
+    map.on(events)
+    return () => {
+      map.off(events)
+      tjHit.current = null
+      hide()
+      group.remove()
+      renderer.remove()
+    }
+  }, [map, tjIndex, tjResults, reports, active])
+  useEffect(() => {
+    if (!map || !tjStops) return
+    // A non-interactive Canvas keeps pin placement available even on dense platforms.
+    const pane = map.getPane('tjStops') ?? map.createPane('tjStops')
+    pane.style.pointerEvents = 'none'
+    pane.style.zIndex = '450'
+    const renderer = L.canvas({ pane: 'tjStops' })
+    const group = L.layerGroup().addTo(map)
+    const colors = getComputedStyle(map.getContainer())
+    const markers = [...tjStops.clusters.values()].flatMap(cluster => cluster.stops)
+      .sort((a, b) => Number(a.properties.needs_review) - Number(b.properties.needs_review))
+    const draw = () => {
+      group.clearLayers()
+      const bounds = map.getBounds().pad(0.1)
+      const size = map.getZoom() < 13 ? 2 : 4
+      for (const { lat, lon, properties: p } of markers) {
+        if (!bounds.contains([lat, lon])) continue
+        const color = p.needs_review ? '--tj-review' : p.facility_verified_brt ? '--blue' : '--tj-other'
+        L.circleMarker([lat, lon], {
+          renderer, interactive: false, radius: size + (p.needs_review ? 2 : 0),
+          color: '#fff', weight: 1, fillOpacity: 1, fillColor: colors.getPropertyValue(color).trim(),
+        }).addTo(group)
+      }
+    }
+    draw()
+    map.on('moveend', draw)
+    return () => {
+      map.off('moveend', draw)
+      group.remove()
+      renderer.remove()
+    }
+  }, [map, tjStops])
+  const { nearbyTj } = props
+  useEffect(() => {
+    if (!map || !nearbyTj?.length) return
+    const pane = map.getPane('tjZones') ?? map.createPane('tjZones')
+    pane.style.zIndex = '390'
+    pane.style.pointerEvents = 'none'
+    const renderer = L.canvas({ pane: 'tjZones' })
+    const group = L.layerGroup().addTo(map)
+    for (const { rings } of nearbyTj) {
+      for (const radius of [1200, 1000, 800] as const) {
+        L.geoJSON(rings.get(radius), {
+          pane: 'tjZones', interactive: false,
+          style: { renderer, color: '#087461', weight: 1, opacity: 0.55, fillOpacity: 0.08 },
+        }).addTo(group)
+      }
+    }
+    return () => {
+      group.remove()
+      renderer.remove()
+    }
+  }, [map, nearbyTj])
   const { walking, walkReport } = props
   useEffect(() => {
     if (!map || !walking || !walkReport?.nearest.length) return
@@ -193,7 +341,7 @@ export function MapView(props: Props) {
     if (!map) return
     const drop = (e: L.LeafletMouseEvent) => {
       if (resetBus.current) resetBus.current()
-      else if (!planHit.current?.(e)) place([e.latlng.lng, e.latlng.lat])
+      else if (!tjHit.current?.(e) && !planHit.current?.(e)) place([e.latlng.lng, e.latlng.lat])
     }
     map.on('click', drop)
     return () => {
@@ -365,7 +513,8 @@ export function MapView(props: Props) {
         className="map"
         data-hotspot={props.hotspot}
         aria-label={
-          'Peta jaringan rel. Gunakan panah, lalu Enter untuk menaruh Pin ' +
+          (props.tj ? 'Peta TransJakarta. ' : 'Peta jaringan rel. ') +
+          'Gunakan panah, lalu Enter untuk menaruh Pin ' +
           slots[active] +
           ' di tengah peta.'
         }
@@ -437,8 +586,61 @@ export function MapView(props: Props) {
   )
 }
 
+function TjPin({ map, slot, point, active, tilt, move }: {
+  map: L.Map
+  slot: number
+  point: L.Point
+  active: boolean
+  tilt: string
+  move: Props['moveTjPin']
+}) {
+  // Track a screen offset so grabbing the letter keeps the pin tip on its anchor.
+  const origin = useRef<L.Point | null>(null)
+  return (
+    <button
+      className="pin tj-pin"
+      data-slot={slots[slot]}
+      data-active={active}
+      aria-label={'Pilih Pin ' + slots[slot] + ' di peta'}
+      style={{ left: point.x, top: point.y, '--tilt': tilt } as CSSProperties}
+      onMouseDown={e => e.stopPropagation()}
+      onTouchStart={e => e.stopPropagation()}
+      onClick={e => {
+        e.stopPropagation()
+        if (!e.detail) move(slot)
+      }}
+      onPointerDown={e => {
+        if (!e.isPrimary || e.button !== 0) return
+        origin.current = L.point(e.clientX, e.clientY)
+        e.currentTarget.setPointerCapture(e.pointerId)
+      }}
+      onPointerMove={e => {
+        if (!origin.current || !e.currentTarget.hasPointerCapture(e.pointerId)) return
+        const delta = L.point(e.clientX, e.clientY).subtract(origin.current)
+        e.currentTarget.style.translate = `${delta.x}px ${delta.y}px`
+      }}
+      onPointerUp={e => {
+        if (!origin.current || !e.currentTarget.hasPointerCapture(e.pointerId)) return
+        const delta = L.point(e.clientX, e.clientY).subtract(origin.current)
+        const end = map.layerPointToLatLng(point.add(delta))
+        move(slot, delta.distanceTo([0, 0]) > 3 ? [end.lng, end.lat] : undefined)
+      }}
+      onLostPointerCapture={e => {
+        origin.current = null
+        e.currentTarget.style.translate = ''
+      }}
+    >
+      <span>{slots[slot]}</span>
+    </button>
+  )
+}
+
 function Markers({
   map,
+  tj,
+  tjIndex,
+  tjResults,
+  moveTjPin,
   walking,
   reports,
   active,
@@ -531,27 +733,51 @@ function Markers({
     !boxes.some((b) => b.intersects(box))
   for (const { pt } of pins)
     boxes.push(L.bounds(pt.subtract([split ? 48 : 21, 49]), pt.add([split ? 48 : 21, 5])))
+  const ringLabel = (origin: L.Point, r: number, meters: number) => {
+    const p = [2.24, 2.8, 3.6, 1.45, 0.7, 0, 5]
+      .map((angle) => origin.add([r * Math.cos(angle), r * Math.sin(angle)]))
+      .find((candidate) => {
+        const box = L.bounds(candidate.subtract([24, 10]), candidate.add([24, 10]))
+        if (!clear(box)) return false
+        boxes.push(box)
+        return true
+      })
+    if (!p) return null
+    return (
+      <span className="ring-label" data-slot={slots[active]} key={meters} style={{ ...css(p), pointerEvents: 'none' }}>
+        {metersText(meters)}
+      </span>
+    )
+  }
   const rings = () =>
-    report &&
-    center &&
-    zoom >= 13.5 &&
-    report.buffers.map((circle, i) => {
-      const r = center.distanceTo(pos(circle.geometry.coordinates[0][0]))
-      const p = [2.24, 2.8, 3.6, 1.45, 0.7, 0, 5]
-        .map((angle) => center.add([r * Math.cos(angle), r * Math.sin(angle)]))
-        .find((candidate) => {
-          const box = L.bounds(candidate.subtract([24, 10]), candidate.add([24, 10]))
-          if (!clear(box)) return false
-          boxes.push(box)
-          return true
-        })
-      if (!p) return null
+    report && center && zoom >= 13.5 &&
+    report.buffers.map((circle, i) =>
+      ringLabel(center, center.distanceTo(pos(circle.geometry.coordinates[0][0])), radii[i]))
+
+  const tjLabels = () => {
+    const result = tjResults?.[active]
+    if (!center || !tjIndex || !result) return null
+    // Reserve space in winner-first order, independent of the Canvas paint order.
+    const pills = tjLinks(tjIndex, result, active).map(({ stop, end, color }) => {
+      const target = map.latLngToLayerPoint(end)
+      if (center.distanceTo(target) < 55) return null
+      const mid = center.add(target).divideBy(2)
+      const box = L.bounds(mid.subtract([27, 10]), mid.add([27, 10]))
+      if (!clear(box)) return null
+      boxes.push(box)
       return (
-        <span className="ring-label" data-slot={slots[active]} key={i} style={css(p)}>
-          {metersText(radii[i])}
+        <span className="tj-distance" key={stop.stop_id} style={{ ...css(mid), borderColor: color }}>
+          {metersText(Math.round(stop.distanceM))}
         </span>
       )
     })
+    if (zoom < 13.5) return <>{pills}</>
+    // Measure the map scale at the pin's latitude so the badge follows zoom.
+    const metersPerPixel = map.distance(
+      map.layerPointToLatLng(center), map.layerPointToLatLng(center.add([100, 0])),
+    ) / 100
+    return <>{pills}{ringLabel(center, tjRadiusM / metersPerPixel, tjRadiusM)}</>
+  }
   return (
     <>
       {stops.map(({ station, pt, near }) => {
@@ -646,27 +872,20 @@ function Markers({
           </div>
         )
       })}
-      {!!modes.length && !walking && rings()}
-      {pins.map(({ slot, pt }, i) => (
-        <div
-          key={slot}
-          className="pin"
-          data-slot={slots[slot]}
-          data-active={active === slot}
-          style={
-            {
-              ...css(pt),
-              '--tilt': split
-                ? pt.x < pins[1 - i].pt.x || (pt.x === pins[1 - i].pt.x && !i)
-                  ? '-51deg'
-                  : '51deg'
-                : '0deg',
-            } as CSSProperties
-          }
-        >
-          <span>{slots[slot]}</span>
-        </div>
-      ))}
+      {tj ? tjLabels() : !!modes.length && !walking && rings()}
+      {pins.map(({ slot, pt }, i) => {
+        const tilt = split
+          ? pt.x < pins[1 - i].pt.x || (pt.x === pins[1 - i].pt.x && !i) ? '-51deg' : '51deg'
+          : '0deg'
+        if (tj) return <TjPin key={slot} map={map} slot={slot} point={pt}
+          active={active === slot} tilt={tilt} move={moveTjPin} />
+        return (
+          <div key={slot} className="pin" data-slot={slots[slot]} data-active={active === slot}
+            style={{ ...css(pt), '--tilt': tilt } as CSSProperties}>
+            <span>{slots[slot]}</span>
+          </div>
+        )
+      })}
     </>
   )
 }

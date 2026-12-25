@@ -318,7 +318,7 @@ small {
   font-size: 14px;
   color: #142137;
 }
-.walk-report {
+.walk-report, .tj-zones {
   border-top: 1px solid var(--rule);
   padding-block: 16px;
   font-variant-numeric: tabular-nums;
@@ -330,27 +330,28 @@ small {
   gap: 12px;
   margin-block: 8px;
 }
-.walk-report dt, .walk-report p {
+.walk-report dt, .walk-report p, .tj-zones p {
   color: var(--muted);
   font-size: 13px;
 }
 .walk-report dd {
   font-weight: 700;
 }
-.walk-report button {
+.tj-zones button { min-height: 44px; }
+.walk-report button, .tj-zones button {
   width: 100%;
   justify-content: space-between;
   text-align: left;
   color: var(--blue);
 }
-.walk-report .switch {
+.walk-report .switch, .tj-zones .switch {
   flex-shrink: 0;
 }
 @container (width < 260px) {
   .walk-report dl { grid-template-columns: 1fr; }
 }
 @media (width < 760px) {
-  main:not(.expanded) .sheet:not(.dragging) .walk-report { visibility: hidden; }
+  main:not(.expanded) .sheet:not(.dragging) :is(.walk-report, .tj-zones) { visibility: hidden; }
 }
 .nearest {
   border-top: 1px solid var(--rule);

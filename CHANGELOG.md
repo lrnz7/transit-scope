@@ -1,5 +1,20 @@
 # Riwayat Jangkau
 
+## Belum dirilis
+
+* Builder TJ mendukung 316 klaster dan menyaring lubang di bawah 2.500 m². Sakelar Zona jalan kaki TJ menampilkan zona di Canvas dan memeriksa bonus keragaman serta transit. Poin jarak tetap memakai jarak lurus. Tanpa data zona yang valid, semua komponen kembali memakai jarak lurus.
+
+* Menambahkan [audit dan pilot lokal isokron TJ](docs/tj-isochrone-plan.md), validator zona per klaster dan tes sintetis.
+
+## [7.2.0] - 2026-12-25
+
+* Pada Tahap 1B, sakelar di tab Transit memungkinkan pengguna memilih Rel Saja atau TransJakarta saja untuk pin yang sama. Skor TJ memakai jarak lurus (Euclidean).
+* Setiap pin TJ menampilkan lingkaran beradius 1.200 m dan garis ke tiga halte. Garis utuh menuju halte penentu skor atau halte terdekat jika semuanya di luar jangkauan. Dua garis lain putus-putus. Pil jarak muncul pada garis penghubung pin aktif jika ruang cukup.
+* Panel laporan TJ memperjelas arti jarak lurus, alasan halte BRT yang lebih jauh bisa menentukan skor dan kondisi saat semua halte berada di luar radius.
+* Sakelar Titik halte skor TJ menampilkan fasilitas terverifikasi, titik lain dan lokasi yang perlu diperiksa pada Canvas.
+* Data skor TJ dimuat saat mode dipilih. Jika jaringan lambat, strategi NetworkFirst di Workbox memakai salinan cache yang tersedia setelah empat detik.
+* GitHub Actions menjalankan `tests/tj_ui.py` pada push dan pull request untuk memeriksa pergantian mode, pemulihan lapisan rel dan pemuatan ulang offline.
+
 ## [7.1.0] - 2026-12-24
 
 * Dua belas stasiun kini memakai ruas pada komponen jalan yang lebih besar. Laporan menunjukkan jarak ke ruas pengganti dan memberi peringatan bila zona 1.200 m mencakup kurang dari 250 simpul atau luasnya di bawah 400.000 m².

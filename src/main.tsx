@@ -23,6 +23,8 @@ import { searchAddress, type Address } from './lib/geocoding'
 import { changePlan, type PlanFilters, type PlanState } from './lib/planned'
 import JutpiOptions from './JutpiOptions'
 import { WalkingReport } from './WalkingReport'
+import { ScoreGauge } from './ScoreGauge'
+import { TjMethod, TjReport, useTjData, useTjZones } from './TjReport'
 import type { WalkingIndex } from './lib/isochrones'
 import { loadNetwork, type Network, type Station } from './lib/network'
 import { colorFor } from './lib/railColors'
@@ -249,6 +251,9 @@ const noModes: string[] = []
 const loadingPlan: PlanState = {status:'loading',visibleCount:0}
 
 function Filters({
+  tj,
+  showStops,
+  toggleStops,
   visibility,
   unavailable,
   toggleRoad,
@@ -267,6 +272,9 @@ function Filters({
   base,
   setBase,
 }: {
+  tj: boolean
+  showStops: boolean
+  toggleStops: () => void
   visibility: Record<RoadKey, boolean>
   unavailable: Record<RoadKey, boolean>
   toggleRoad: (key: RoadKey) => void
@@ -342,14 +350,30 @@ function Filters({
           </div>
           <div className="layer-scroll">
             <h3>Angkutan Umum</h3>
-            <button role="switch" aria-checked={hotspot} onClick={toggleHotspot}>
-              <span className="hotspot-sample" aria-hidden />
-              Hotspot Akses
-              <span className="switch" aria-hidden>
-                <i />
-              </span>
-            </button>
-            {network.modes.map((mode) => {
+            {tj ? (
+              <>
+                <button role="switch" aria-checked={showStops} onClick={toggleStops}>
+                  Titik halte skor TJ
+                  <span className="switch" aria-hidden><i /></span>
+                </button>
+                {showStops && (
+                  <div className="tj-legend">
+                    <span>BRT terverifikasi · 1,00</span>
+                    <span>Halte lain · 0,60</span>
+                    <span>Perlu diperiksa · 0,60</span>
+                  </div>
+                )}
+              </>
+            ) : (
+              <button role="switch" aria-checked={hotspot} onClick={toggleHotspot}>
+                <span className="hotspot-sample" aria-hidden />
+                Hotspot Akses
+                <span className="switch" aria-hidden>
+                  <i />
+                </span>
+              </button>
+            )}
+            {!tj && network.modes.map((mode) => {
               const on = modes.includes(mode)
               const colors = new Set(
                 network.lines
@@ -473,25 +497,7 @@ function Score({
   return (
     <>
       <section className="score">
-        <div className="gauge">
-          <svg width="94" height="94" viewBox="0 0 100 100" aria-hidden>
-            <circle cx="50" cy="50" r="45" fill="none" stroke="#d7e5fe" strokeWidth="8" />
-            <circle
-              cx="50"
-              cy="50"
-              r="45"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="8"
-              pathLength="100"
-              strokeDasharray={score + ' 100'}
-              strokeLinecap={score ? 'round' : 'butt'}
-              transform="rotate(-90 50 50)"
-            />
-          </svg>
-          <strong>{score}</strong>
-          <small>/100</small>
-        </div>
+        <ScoreGauge score={score} />
         <div>
           <h2>Skor Akses Transit</h2>
           <strong>{rating}</strong>
@@ -598,7 +604,7 @@ function Inspector({
   )
 }
 
-function Method({ save }: { save?: () => void }) {
+function Method({ save, tj }: { save?: () => void; tj: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
   return (
     <footer>
@@ -626,6 +632,7 @@ function Method({ save }: { save?: () => void }) {
               <X />
             </button>
           </div>
+          {tj ? <TjMethod /> : <>
           <p>
             Skor dan daftar stasiun memakai jarak lurus dari pin. Waktu di daftar memakai
             kecepatan {metersPerMinute} m/menit dan dibulatkan ke atas.
@@ -678,15 +685,16 @@ function Method({ save }: { save?: () => void }) {
             Tol yang lebih tinggi berarti “Lebih enak bawa mobil”.
             Selisih di bawah 20 poin berarti “Akses seimbang”.
           </p>
+          </>}
           <h3>Favorit</h3>
           <p>{favoriteNote} Ekspor cadangan sebelum berganti perangkat.</p>
           <h3>Cakupan data</h3>
-          <p>
+          {tj ? <p>Data halte dan rute berasal dari GTFS TransJakarta, 20 November 2026.</p> : <p>
             Jaringan KRL mencakup Bogor, Nambo, Cikarang, Rangkasbitung, Tangerang dan Tanjung
             Priok. Commuter Line Basoetta menghubungkan Bogor dan Bandara Soekarno-Hatta melalui
             Manggarai. Skor hanya menghitung stasiun dalam data. Peta jalan mencakup wilayah yang
             lebih luas.
-          </p>
+          </p>}
           <p>
             Data rel dan jalan © OpenStreetMap contributors (ODbL). Peta terang © CARTO. Pencarian
             alamat mengirim teks ke Nominatim. Pencarian stasiun dan kota berjalan di perangkat.
@@ -720,13 +728,18 @@ function App({ network }: { network: Network }) {
   }
   const [modes, setModes] = useState(network.modes)
   const [tab, setTab] = useState<IndexTab>('Transit')
+  const [tj, setTj] = useState(false)
+  const [showStops, setShowStops] = useState(false)
+  const { index: tjIndex, retry: retryTj } = useTjData(tj)
+  const tjLayer = useTjZones(tj, tjIndex)
   const [percent, setPercent] = useState(50)
   const [focus, setFocus] = useState(false)
   const [hideRail, setHideRail] = useState(false)
   const [visibility, setVisibility] = useState({ gates: false, roads: false })
-  const gates = useRoadData('toll-gates', visibility.gates || pins.some(Boolean))
-  const roads = useRoadData('arterial-roads', visibility.roads || pins.some(Boolean))
-  const visibleModes = hideRail || focus ? noModes : modes
+  const gates = useRoadData('toll-gates', visibility.gates || (!tj && pins.some(Boolean)))
+  const roads = useRoadData('arterial-roads', visibility.roads || (!tj && pins.some(Boolean)))
+  // Hide rail overlays without mutating the user's rail filters or SAW inputs.
+  const visibleModes = tj || hideRail || focus ? noModes : modes
   const visiblePlan = focus ? null : planned
   useEffect(() => {
     if (!visiblePlan) setPlanState(loadingPlan)
@@ -739,6 +752,15 @@ function App({ network }: { network: Network }) {
   const expand = (full: boolean) => setSheet(full ? 'full' : 'half')
   const [collapsed, collapse] = useState(false)
   const points = useMemo(() => (comparing ? pins : pins.slice(0, 1)), [pins, comparing])
+  const tjZones = tjLayer.zones
+  const tjPoint = points[active] ?? points.find(Boolean)
+  const nearbyTj = useMemo(() => tjIndex && tjPoint ? tjZones?.nearby(tjIndex, tjPoint) : undefined,
+    [tjIndex, tjPoint, tjZones])
+  // Keep the map and panel on the same score snapshot, including empty comparison slots.
+  const tjResults = useMemo(
+    () => tj && tjIndex ? points.map(p => p && tjIndex.score(p[1], p[0], { bonusZone: tjZones?.bonusZone })) : null,
+    [tj, tjIndex, points, tjZones],
+  )
   const reports = useMemo(
     () => points.map((point) => point && analyze(point, network.stations, modes)),
     [network, points, modes],
@@ -777,7 +799,7 @@ function App({ network }: { network: Network }) {
   const walkReport = reports[walkSlot]
   const [zones, setZones] = useState<WalkingIndex | null>()
   const [showWalk, setShowWalk] = useState(false)
-  const needsZones = !!walkReport && !zones
+  const needsZones = !tj && !!walkReport && !zones
   useEffect(() => {
     if (!needsZones) return
     const controller = new AbortController()
@@ -791,12 +813,12 @@ function App({ network }: { network: Network }) {
   const loading = gates === undefined || roads === undefined
   const canSave = points.every(Boolean) && !!modes.length && !selected && !adding
   const place = useCallback(
-    (pt: Position, fly = false) => {
-      if (active >= slots.length) return
+    (pt: Position, fly = false, slot = active) => {
+      if (slot >= slots.length) return
       navigate({ point: pt, fly })
       select(null)
       const next = pins.slice()
-      next[active] = pt
+      next[slot] = pt
       setPins(next)
       const missing = next.indexOf(null)
       if (comparing && missing >= 0) setActive(missing)
@@ -857,6 +879,10 @@ function App({ network }: { network: Network }) {
     select(null)
   }
   const inspect = (station: Station) => {
+    if (tj) {
+      place(station.geometry.coordinates, true)
+      return
+    }
     setFocus(false)
     setHideRail(false)
     if (!station.properties.modes.some((m) => modes.includes(m)))
@@ -952,6 +978,7 @@ function App({ network }: { network: Network }) {
                     aria-pressed={tab === name}
                     onClick={() => {
                       setTab(name)
+                      if (name !== 'Transit') setTj(false)
                       setFocus(false)
                       expand(true)
                     }}
@@ -959,6 +986,12 @@ function App({ network }: { network: Network }) {
                     {name}
                   </button>
                 ))}
+              </div>
+            )}
+            {!selected && tab === 'Transit' && (
+              <div className="score-mode" role="group" aria-label="Mode skor">
+                <button aria-pressed={!tj} onClick={() => setTj(false)}>Rel Saja</button>
+                <button aria-pressed={tj} onClick={() => setTj(true)}>TransJakarta saja</button>
               </div>
             )}
             {!selected && comparing && rows.length >= 2 && (
@@ -973,7 +1006,7 @@ function App({ network }: { network: Network }) {
                 <button onClick={() => setActive(0)}>Batal</button>
               </div>
             )}
-            {!selected && rows.length > 2 && (
+            {!selected && !tj && rows.length > 2 && (
               <Ranking
                 rows={rows}
                 choose={choose}
@@ -1008,6 +1041,9 @@ function App({ network }: { network: Network }) {
             )}
             {selected ? (
               <Inspector station={selected} network={network} inspect={inspect} close={close} />
+            ) : tj ? (
+              <TjReport layer={tjLayer} nearby={nearbyTj} index={tjIndex} retry={retryTj} results={tjResults} pins={points} active={active} labels={labels}
+                choose={choose} remove={removePin} />
             ) : !rows.length ? (
               <p className="empty">Klik di mana saja di peta untuk cek skor akses lokasi.</p>
             ) : tab !== 'Transit' ? (
@@ -1063,14 +1099,14 @@ function App({ network }: { network: Network }) {
                 </>
               )
             )}
-            {!selected && !focus && !!walkReport?.nearest.length && (
+            {!tj && !selected && !focus && !!walkReport?.nearest.length && (
               <WalkingReport report={walkReport} pin={slots[walkSlot]} zones={zones}
                 enabled={showWalk} toggle={() => setShowWalk(value => !value)} />
             )}
-            {!selected && rows.length > 0 && (
+            {!tj && !selected && rows.length > 0 && (
               <Calculation rows={rows} percent={percent} loading={loading} />
             )}
-            <Method save={canSave ? () => setFavorites('save') : undefined} />
+            <Method tj={tj} save={canSave ? () => setFavorites('save') : undefined} />
           </div>
         </aside>
         {visiblePlan && (
@@ -1100,6 +1136,9 @@ function App({ network }: { network: Network }) {
         />
       )}
       <Filters
+        tj={tj}
+        showStops={showStops}
+        toggleStops={() => setShowStops(value => !value)}
         network={network}
         modes={visibleModes}
         toggle={toggle}
@@ -1144,12 +1183,21 @@ function App({ network }: { network: Network }) {
         setBase={setBase}
       />
       <MapView
-        walking={showWalk && !focus && !selected ? zones : null}
+        tj={tj}
+        tjIndex={tj ? tjIndex : null}
+        nearbyTj={nearbyTj}
+        tjResults={tjResults}
+        showTjStops={showStops}
+        moveTjPin={(slot, point) => {
+          setActive(slot)
+          if (point) place(point, false, slot)
+        }}
+        walking={!tj && showWalk && !focus && !selected ? zones : null}
         walkReport={walkReport}
         nearest={tab !== 'Transit' && !selected ? nearest : []}
         gates={focus || visibility.gates ? gates : undefined}
         roads={!focus && visibility.roads ? roads : undefined}
-        hotspot={!focus && hotspot}
+        hotspot={!tj && !focus && hotspot}
         bus={focus ? [] : bus}
         planned={visiblePlan}
         planAttempt={planAttempt}

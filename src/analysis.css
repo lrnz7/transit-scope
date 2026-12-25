@@ -222,6 +222,14 @@ footer:has(.save) > .save {
   z-index: 3;
   filter: drop-shadow(0 2px 2px #15203044);
 }
+.pin.tj-pin {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  background: transparent;
+  box-shadow: none;
+}
+.pin.tj-pin:active { cursor: grabbing; }
 .station.overview span {
   width: 10px;
   height: 10px;
@@ -231,6 +239,21 @@ footer:has(.save) > .save {
 .station.overview.hub span {
   width: 13px;
   height: 13px;
+}
+.tj-distance {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 1px 5px;
+  border: 1px solid;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 94%);
+  color: #223047;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
 }
 .ring-label[data-slot='B'] {
   color: var(--rust);
@@ -820,4 +843,119 @@ footer:has(.save) > .save {
 }
 @media (width < 760px) {
   main:not(.expanded) .pending ~ :is(.ranking, .access-index, .comparison) { display: none; }
+}
+
+main {
+  --tj-other: #007566;
+  --tj-review: #ae4800;
+}
+.score-mode, .tj-pins {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted);
+}
+.score-mode button, .tj-pins button {
+  flex: 1;
+  border: 1px solid #bac6d8;
+}
+.score-mode button[aria-pressed='true'], .tj-pins button[aria-pressed='true'] {
+  color: white;
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.tj-pins button {
+  gap: 4px;
+}
+.tj-score h2 {
+  font-size: 16px;
+  font-weight: 700;
+}
+.tj-estimate {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 3px 6px;
+  background: #dce8ff;
+  border-radius: 4px;
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 650;
+}
+.tj-details section, .tj-note {
+  border-top: 1px solid var(--rule);
+  padding-block: 12px;
+  overflow-wrap: anywhere;
+}
+.tj-details h2 {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.tj-details p, .tj-line small, .tj-note {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+.tj-details p + p {
+  margin-top: 6px;
+}
+.tj-line, .tj-error {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  justify-content: space-between;
+}
+.tj-line + .tj-line {
+  margin-top: 10px;
+}
+.tj-line > :last-child, .tj-error button {
+  flex: none;
+  color: var(--blue);
+}
+.tj-error {
+  align-items: center;
+}
+.tj-legend {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 8px;
+  font-size: 12px;
+}
+.tj-legend span::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--blue);
+  margin-right: 8px;
+}
+.tj-legend span:nth-child(2)::before { background: var(--tj-other); }
+.tj-legend span:last-child::before { background: var(--tj-review); }
+.tj-details .tj-review { color: var(--tj-review); }
+
+@media (width < 760px) {
+  main:not(.expanded) .sheet:not(.dragging) :is(.tj-details, .tj-note) { visibility: hidden; }
+  main:not(.expanded) .tj-pins ~ .tj-score { display: none; }
+  main:not(.expanded) .score-mode ~ .empty { padding-block: 4px; font-size: 13px; }
+  .score-mode { margin-bottom: 4px; }
+  .tj-score { gap: 12px; }
+}
+@media (width < 760px) and (height >= 565px) {
+  main:has(.score-mode):has(.score) { --peek: 292px; }
+  main.comparing:has(.score-mode) { --peek: 274px; }
+}
+@media (width < 760px) and (565px <= height < 640px) {
+  main:has(.score-mode):has(.score) { --peek: 248px; }
+  main:not(.expanded) .score { padding-block: 4px; }
+  main:not(.expanded) .gauge { width: 44px; height: 44px; }
+  main:not(.expanded) .gauge strong { font-size: 16px; }
+  main:not(.expanded) .gauge small { font-size: 10px; }
+  main:not(.expanded) .tj-score h2 { font-size: 14px; line-height: 16px; }
+  main:not(.expanded) .tj-estimate { margin-top: 0; }
+}
+@media (width < 760px) and (height < 565px) {
+  main:not(.expanded) .score-mode { display: none; }
 }

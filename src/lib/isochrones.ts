@@ -13,7 +13,7 @@ export type Zone = Feature<Polygon | MultiPolygon, {
   originalSnapMeters?: number
 }>
 
-function validRing(ring: Position[]) {
+export function validRing(ring: Position[]) {
   return Array.isArray(ring) && ring.length >= 4 &&
     ring.every(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) &&
       p[0] >= 106.2 && p[0] <= 107.35 && p[1] >= -6.95 && p[1] <= -5.85) &&
@@ -21,7 +21,7 @@ function validRing(ring: Position[]) {
     new Set(ring.map(p => p.join(','))).size >= 3
 }
 
-function polygons(geometry: Zone['geometry']) {
+export function polygons(geometry: Zone['geometry']) {
   if (geometry.type === 'Polygon') return [geometry.coordinates]
   if (geometry.type === 'MultiPolygon') return geometry.coordinates
   return []
@@ -29,7 +29,7 @@ function polygons(geometry: Zone['geometry']) {
 
 // Ray crossings alternate between interior and exterior, including holes.
 // Points on a segment belong to the zone even on the boundary of a hole.
-export function contains(zone: Zone, [x, y]: Position) {
+export function contains(zone: Pick<Zone, 'geometry'>, [x, y]: Position) {
   return polygons(zone.geometry).some(polygon => {
     let inside = false
     for (const ring of polygon) {

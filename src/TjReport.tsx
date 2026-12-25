@@ -1,0 +1,223 @@
+import { useEffect, useState } from 'react'
+import type { Position } from 'geojson'
+import { MapPin, X } from '@phosphor-icons/react'
+import { slots } from './lib/saw'
+import { createTjLoader } from './lib/tj'
+import type { TjIndex, TjResult } from './tj-scoring.js'
+import type { NearbyZones, TjZoneIndex } from './lib/tjIsochrones'
+import { ScoreGauge } from './ScoreGauge'
+
+export function useTjData(enabled: boolean) {
+  const [load] = useState(createTjLoader)
+  const [index, setIndex] = useState<TjIndex | null>()
+  useEffect(() => {
+    if (!enabled || index !== undefined) return
+    let current = true
+    load().then(
+      value => { if (current) setIndex(value) },
+      () => { if (current) setIndex(null) },
+    )
+    return () => { current = false }
+  }, [enabled, index, load])
+  return { index, retry: () => setIndex(undefined) }
+}
+
+export function useTjZones(tj: boolean, index?: TjIndex | null) {
+  const [enabled, setEnabled] = useState(false)
+  const [zones, setZones] = useState<TjZoneIndex | null>()
+  const active = tj && enabled
+  useEffect(() => {
+    if (!active || !index || zones !== undefined) return
+    const controller = new AbortController()
+    const { signal } = controller
+    import('./lib/tjIsochrones')
+      .then(module => module.loadTjZones(index, signal, import.meta.env.TJ_ZONES_INTEGRITY))
+      .then(value => { if (!signal.aborted) setZones(value) })
+      .catch(() => { if (!signal.aborted) setZones(null) })
+    return () => controller.abort()
+  }, [active, index, zones])
+  return {
+    enabled: active,
+    zones: active ? zones : undefined,
+    toggle: () => {
+      if (!enabled && zones === null) setZones(undefined)
+      setEnabled(!enabled)
+    },
+  }
+}
+
+const meters = (distance: number) => Math.round(distance).toLocaleString('id-ID') + ' m'
+const points = (value: number) => value.toLocaleString('id-ID', { maximumFractionDigits: 2 })
+const tiers = { brt: 'BRT', non_brt: 'Non-BRT', transjabodetabek: 'Transjabodetabek' }
+
+function TjDetails({ result, index }: { result: TjResult; index: TjIndex }) {
+  const { winner, diversity, transit } = result
+  // The review flag belongs to the winning platform, not every child of its parent.
+  const stop = winner && index.clusters.get(winner.cluster_id)?.stops
+    .find(s => s.properties.stop_id === winner.stop_id)?.properties
+  const connection = transit && index.clusters.get(transit.cluster_id)?.stops[0].properties.stop_name
+  const category = winner?.facility_verified_brt ? 'Halte BRT'
+    : stop?.needs_review ? 'BRT belum terverifikasi'
+    : winner?.boardable_tiers.filter(t => t !== 'brt').map(t => tiers[t]).join(' & ') || tiers.brt
+  const corridors = result.brt_main_corridors
+  const bonuses = [
+    diversity.brt && `${corridors.length} koridor BRT (${corridors.join(', ')}) +${diversity.brt}`,
+    diversity.non_brt && `${tiers.non_brt} +${diversity.non_brt}`,
+    diversity.transjabodetabek && `${tiers.transjabodetabek} +${diversity.transjabodetabek}`,
+  ].filter(Boolean)
+
+  return (
+    <>
+      <section className="score tj-score" aria-live="polite" aria-atomic="true">
+        <ScoreGauge score={result.total} />
+        <div>
+          <h2>TransJakarta saja</h2>
+          <span className="tj-estimate">{result.estimate_mode === 'hybrid'
+            ? 'Jarak lurus · Bonus dengan zona jalan kaki' : 'Estimasi jarak lurus'}</span>
+        </div>
+      </section>
+      <div className="tj-details">
+        <dl className="breakdown">
+          <div><dt>Jarak</dt><dd><b>{points(result.distanceScore)}</b> / 60</dd></div>
+          <div><dt>Keragaman</dt><dd><b>{result.diversityScore}</b> / 25</dd></div>
+          <div><dt>Transit</dt><dd><b>{result.transitScore}</b> / 15</dd></div>
+        </dl>
+        <section>
+          <h2>Halte penentu skor</h2>
+          {winner ? (
+            <>
+              <div className="tj-line"><b>{winner.stop_name}</b><b>{meters(winner.distanceM)}</b></div>
+              <p>{category} · Bobot {winner.weight.toFixed(2).replace('.', ',')}</p>
+              {result.nearestStops[0] && Math.round(winner.distanceM) > Math.round(result.nearestStops[0].distanceM) && (
+                <p><small>Menang dari halte lebih dekat karena bobot BRT.</small></p>
+              )}
+              {stop?.needs_review && <p className="tj-review">Peron ini belum memiliki induk di data TJ. Status fasilitas perlu diperiksa.</p>}
+            </>
+          ) : <p>Tidak ada halte untuk naik dalam 1.200 m.</p>}
+        </section>
+        <section>
+          <h2>Keragaman &amp; transit</h2>
+          <p><b>Keragaman ({result.diversityScore}/25)</b><br />
+            {bonuses.join(' · ') || 'Belum masuk radius (Non-BRT maks. 800 m · BRT/Transjabodetabek maks. 1.000 m).'}
+          </p>
+          <p><b>Transit ({result.transitScore}/15)</b><br />
+            {transit ? (
+              <>{connection} — Koridor {transit.brt_main_corridors.join(' + ')}
+                {transit.points === 8 && ' + ' + transit.boardable_tiers.filter(t => t !== 'brt').map(t => tiers[t]).join(' + ')}
+              </>
+            ) : 'Belum ada halte BRT untuk pindah rute dalam 800 m.'}
+          </p>
+        </section>
+        <section>
+          <h2>Tiga halte terdekat</h2>
+          <ol>
+            {result.nearestStops.map(item => (
+              <li className="tj-line" key={item.stop_id}>
+                <div>{item.stop_name}<small>{item.stop_id} · {item.boardable_tiers.map(t => tiers[t]).join(' · ')}</small></div>
+                <b>{meters(item.distanceM)}</b>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+    </>
+  )
+}
+
+interface Props {
+  layer: ReturnType<typeof useTjZones>
+  nearby?: NearbyZones
+  index: TjIndex | null | undefined
+  results: (TjResult | null)[] | null
+  retry: () => void
+  pins: (Position | null)[]
+  active: number
+  labels: string[]
+  choose: (index: number) => void
+  remove: (index: number) => void
+}
+
+export function TjReport({ layer, nearby, index, results, retry, pins, active, labels, choose, remove }: Props) {
+  if (index === undefined) return <p role="status" className="empty">Memuat halte TransJakarta…</p>
+  if (!index || !results) return (
+    <div className="tj-error" role="alert">
+      <span>Halte TJ gagal dimuat. Periksa koneksi.</span>
+      <button onClick={retry}>Coba lagi</button>
+    </div>
+  )
+  const slot = pins[active] ? active : pins.findIndex(Boolean)
+  const pin = pins[slot]
+  const result = results[slot]
+  return (
+    <>
+      {pins.length > 1 && pins.some(Boolean) && (
+        <div className="tj-pins" role="group" aria-label="Pin aktif">
+          {pins.map((_, i) => (
+            <button key={i} aria-pressed={i === active} onClick={() => choose(i)}
+              aria-label={'Pin ' + slots[i]} title={labels[i] || 'Pin ' + slots[i]}>
+              {slots[i]} <b>{results[i]?.total ?? '–'}</b>
+            </button>
+          ))}
+        </div>
+      )}
+      {result && pin ? (
+        <>
+          <div className="row pin-info">
+            <MapPin size={21} weight="fill" aria-hidden />
+            <b>Pin {slots[slot]}</b>
+            <span>{pin[1].toFixed(5)}, {pin[0].toFixed(5)}</span>
+            <button aria-label={'Hapus Pin ' + slots[slot]} onClick={() => remove(slot)}><X /></button>
+          </div>
+          <TjDetails index={index} result={result} />
+        </>
+      ) : <p className="empty">Pilih lokasi di peta untuk melihat skor TransJakarta.</p>}
+      <section className="tj-zones">
+        <button role="switch" aria-checked={layer.enabled} onClick={layer.toggle}>
+          Zona jalan kaki TJ
+          <span className="switch" aria-hidden><i /></span>
+        </button>
+        <p role="status">
+          {!layer.enabled ? 'Aktifkan untuk memeriksa bonus keragaman dan transit lewat jaringan jalan.'
+            : layer.zones === null ? 'Zona belum tersedia. Skor memakai jarak lurus. Matikan lalu aktifkan untuk mencoba lagi.'
+            : !layer.zones ? 'Memuat zona jalan kaki. Skor sementara memakai jarak lurus.'
+            : !pin ? 'Pilih lokasi untuk melihat zona di sekitar pin.'
+            : !nearby?.length ? 'Tidak ada zona TJ di sekitar pin. Skor memakai jarak lurus.'
+            : <>Zona hijau 800, 1.000 dan 1.200 m dari {nearby.map(h => h.name).join(', ')}.
+              Halte tanpa zona tetap memakai jarak lurus.</>}
+        </p>
+      </section>
+      <p className="tj-note">Jarak lurus belum memperhitungkan penghalang jalan. Skor tidak mencakup rel,
+        Mikrotrans (kode rute <code>JAK</code>), atau angkutan lokal Bodetabek seperti BisKita.</p>
+    </>
+  )
+}
+
+export function TjMethod() {
+  return (
+    <>
+      <h3>TransJakarta saja</h3>
+      <p>Skor memakai 105 rute dan seluruh hari operasi. Beberapa halte hanya dilayani pada akhir pekan.
+        Titik yang hanya melayani penumpang turun tidak memberi poin.</p>
+      <h3>Jarak · 60 poin</h3>
+      <p>Poin turun secara linear dari 60 di halte hingga 0 pada 1.200 m. Bobot 1,00 berlaku di halte
+        dengan induk BRT Koridor 1–14 yang mengizinkan naik, termasuk peron lain dengan induk yang sama.
+        Titik lain berbobot 0,60. Hanya nilai tertinggi yang dihitung.</p>
+      <p>Lingkaran menandai batas 1.200 m. Garis utuh berwarna pin menuju halte dengan poin jarak
+        tertinggi. Garis putus-putus menunjukkan pilihan lain. Garis abu-abu hanya menunjukkan arah
+        ke halte di luar batas. Jika semua halte di luar batas, garis utuh menuju halte terdekat.</p>
+      <h3>Keragaman · 25 poin</h3>
+      <p>Dalam 1.000 m, satu koridor utama memberi 12 poin, dua atau lebih memberi 15 poin.
+        Transjabodetabek menambah 5 poin dalam 1.000 m dan Non-BRT menambah 5 poin dalam 800 m.</p>
+      <h3>Transit · 15 poin</h3>
+      <p>Dalam 800 m, dua koridor utama pada satu induk BRT memberi 15 poin. Satu koridor utama
+        bersama Non-BRT atau Transjabodetabek memberi 8 poin. Hanya satu lokasi terbaik yang dihitung.</p>
+      <p>Jarak lurus tidak mengukur rute jalan kaki. Bobot fasilitas tidak menunjukkan frekuensi bus.
+        Poin jarak dan urutan halte selalu memakai jarak lurus.</p>
+      <h3>Zona jalan kaki TJ</h3>
+      <p>Jika zona aktif dan tersedia, pin juga harus masuk zona 800 atau 1.000 m untuk memperoleh
+        bonus yang sesuai. Halte lain tetap memakai jarak lurus. Peta menampilkan hingga tiga
+        klaster terdekat dalam radius 1.200 m dari pin aktif. Semua klaster yang memiliki zona
+        ikut dalam pemeriksaan bonus. Data jalan © OpenStreetMap contributors, ODbL 1.0.</p>
+    </>
+  )
+}
