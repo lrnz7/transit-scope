@@ -1,3 +1,21 @@
+# Verifikasi Jangkau v7.5.0
+
+Basis `aa75d08`. Pemeriksaan terbatas pada perbandingan pin dan pencarian alamat. Build produksi lulus dengan 24 entri precache. Validator GeoJSON lulus dengan dua peringatan JUTPI yang sudah ada di Rangkasbitung. `npm test` lulus 106/106, termasuk empat tes penyimpanan alamat.
+
+## Pemeriksaan antarmuka
+
+Jalankan `npm run preview` setelah build, lalu `python tests/pins_addresses_ui.py` dengan Playwright dan Chromium. Tes memakai data lokal, tile pengganti dan respons Nominatim simulasi. Perangkat iOS fisik dan layanan eksternal langsung belum diuji.
+
+* R-02, R-15, R-16, R-36, R-38 PASS. Teks “Pilih alamat di peta” dan “Simpan alamat Pin A” menyebut aksi dan tujuan. Dialog menjelaskan lokasi penyimpanan nama.
+* R-03 PASS. Pada lebar 320, 390, 768 dan 1366 px, tombol daftar alamat muat dalam layar dan berukuran minimal 44 × 44 px. Daftar bergulir terpisah dari tombol pencarian alamat.
+* R-25 PASS. Rasio biru dan teks sekunder terhadap putih masing-masing 7,43 dan 6,30 banding 1. Huruf pin tebal berukuran minimal 19 px dengan rasio terendah 4,16 banding 1.
+* R-26, R-35 PASS. Tes membandingkan ID objek Leaflet saat fokus, tukar dan hapus. Lima pin menghasilkan 15 garis rel dan hingga 45 zona. Mematikan zona semua pin menyisakan sembilan zona untuk satu pin tanpa menghapus garis. Menghapus semua pin melepas Canvas terkait.
+* R-27 PASS. Tes mencakup daftar kosong, pencarian berjalan, hasil kosong dan kondisi offline. Tes Node mencakup JSON rusak, versi baru, koordinat salah dan kegagalan penyimpanan.
+* R-32, R-39 PASS. Pintasan /, Tab, Enter, Escape dan spasi mengoperasikan pencarian, pemilih titik dan sakelar. Fokus terlihat pada input dan tombol. Pemusatan peta mengikuti preferensi pengurangan gerak.
+* R-33, R-34, R-40 PASS. Komponen React dan CSS memakai tema terang yang ada. Daftar hasil melayang di atas peta tanpa menggeser peta atau menambah media eksternal.
+* R-04, R-06, R-19 dan C-1–C-5 PASS. Sesuai `DESIGN.md`, DM Sans dan biru utama menandai aksi. Ikon pin dan penanda buku membedakan pilihan lokasi dan penyimpanan. ENERGY 1 / RHYTHM 1 / MOTION 1. Garis tebal dan lingkar luar menandai pin aktif tanpa animasi tambahan.
+* Pemeriksaan lain di luar kedua perubahan ini tidak berlaku.
+
 # Fase 6 · Belum dirilis
 
 ## Hotspot radial dan Non-BRT

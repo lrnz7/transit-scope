@@ -222,6 +222,14 @@ footer:has(.save) > .save {
   z-index: 3;
   filter: drop-shadow(0 2px 2px #15203044);
 }
+.pin[data-active='false'] span {
+  width: 34px;
+  height: 34px;
+  font-size: 19px;
+}
+.pin[data-active='true'] span {
+  box-shadow: 0 0 0 2px var(--pin);
+}
 .pin.tj-pin {
   pointer-events: auto;
   touch-action: none;
@@ -259,6 +267,11 @@ footer:has(.save) > .save {
   color: var(--rust);
   border-color: #f6a070;
   background: #fff9f4;
+}
+.ring-label:is([data-slot='C'], [data-slot='D'], [data-slot='E']) {
+  color: var(--pin);
+  border-color: currentColor;
+  background: white;
 }
 .favorites {
   width: min(420px, 94vw);
@@ -447,8 +460,9 @@ footer:has(.save) > .save {
   }
   .prompt {
     font-size: 12px;
-    left: 6px;
   }
+  .save-address { font-size: 13px; gap: 4px; }
+  .save-address button { gap: 4px; }
   .compare-actions button {
     gap: 3px;
   }

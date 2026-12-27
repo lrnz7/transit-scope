@@ -1,5 +1,13 @@
 # Riwayat Jangkau
 
+## [7.5.0] - 2026-12-27
+
+* Kolom pencarian yang kosong menampilkan **Pilih alamat di peta**, alamat tersimpan dan pilihan menyimpan titik pin. Setelah memilih titik atau hasil pencarian alamat, pengguna bisa memberi nama dan menyimpannya di browser.
+* Saat mengetik, pengguna bisa memilih alamat tersimpan, stasiun atau kota yang cocok. Tombol **Cari alamat** dan Enter tetap menjalankan pencarian Nominatim.
+* Di **Bandingkan**, garis ke stasiun, halte atau gerbang tol serta zona tiap pin tetap terlihat saat fokus berpindah, termasuk saat menambah pin ketiga hingga kelima. Garis pin aktif lebih tebal. Matikan **Tampilkan zona semua pin** untuk membatasi zona tanpa menyembunyikan garis.
+* Setiap pin memiliki grup lapisan sendiri. Memindahkan atau menghapus pin membersihkan geometri lama tanpa menghapus garis pin lain.
+* Jangkau memeriksa format, nama dan koordinat alamat di `localStorage`. Nama pribadi terpisah dari label yang dibagikan dan cadangan Favorit. Perubahan tampilan zona semua pin tidak mengubah skor.
+
 ## [7.4.0] - 2026-12-26
 
 * Unduh PNG selalu menyimpan berkas langsung. Bagikan PNG hanya muncul pada perangkat sentuh yang mendukung berbagi berkas.

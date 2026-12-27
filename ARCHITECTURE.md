@@ -20,13 +20,21 @@ Batas 24 karakter hanya berlaku untuk nama manual. Kartu mempertahankan nama len
 
 Aturan `*.geojson text eol=lf` di `.gitattributes` menjaga byte GeoJSON saat checkout Windows. Perubahan LF ke CRLF akan membuat SHA-256 halte berbeda dari `stops_sha256` dalam data zona TJ.
 
+## Lapisan per pin
+
+`src/main.tsx` memberi setiap pin terisi ID lokal yang tetap saat pin bergerak atau bertukar posisi. Huruf A–E dan warna mengikuti posisi dalam daftar. Tautan dan Favorit tetap menyimpan koordinat dan label tanpa ID tampilan.
+
+`src/lib/pinLayers.ts` mengelola satu `L.LayerGroup` per ID di `layerGroupByPinId`. Tiap pane berbagi satu Canvas noninteraktif. Radius dan zona berada di bawah jaringan, garis penghubung di atasnya. Saat fokus berpindah, Leaflet memakai ulang geometri, menebalkan garis pin aktif dan menggambarnya paling atas. Label jarak tetap mengikuti satu pin agar mudah dibaca.
+
+Sakelar **Tampilkan zona semua pin** awalnya aktif. Jika mati, hanya pin aktif yang menampilkan radius atau zona OSM. Saat slot aktif masih kosong, zona mengikuti pin terisi pertama seperti laporan. Semua garis tetap terlihat sesuai mode dan filter. Pergantian filter, perpindahan pin dan penghapusan membersihkan geometri yang tidak terpakai. Beralih ke Single melepas grup selain A. Renderer dilepas saat pane tidak lagi dipakai.
+
 ## Zona jalan kaki dari stasiun aktif
 
 Saat ada pin, `main.tsx` memuat `src/lib/isochrones.ts` secara dinamis. Modul ini memeriksa tipe geometri, batas koordinat Jabodetabek, penutupan cincin, ID stasiun dan tiga radius unik sebelum membuat indeks. Data hilang, gagal dibaca atau tidak lengkap menghasilkan “Belum tersedia”. Menutup semua pin lalu menaruh pin lagi mencoba ulang pemuatan yang gagal.
 
-`WalkingReport` membandingkan jarak lurus dengan zona terkecil yang memuat pin untuk stasiun terdekat sesuai filter. Kolom berdampingan dan angka tabular memudahkan pembacaan. Kolom bertumpuk jika lebar isi di bawah 260 px. Uji titik dalam poligon memperhitungkan lubang dan bagian terpisah. Pengguna bisa menampilkan tiga zona untuk masing-masing dari tiga stasiun terdekat. Satu Canvas hijau transparan di bawah jalur rel menjaga garis operator tetap terlihat. Sakelar awalnya mati. Fokus gerbang tol menyembunyikan lapisan sementara seperti `visiblePlan`. Jarak, waktu dan lingkaran 400/800/1.500 m di laporan lama, skor transit serta SAW tetap memakai perhitungan yang sama.
+`WalkingReport` membandingkan jarak lurus dengan zona terkecil yang memuat pin untuk stasiun terdekat sesuai filter. Kolom berdampingan dan angka tabular memudahkan pembacaan. Kolom bertumpuk jika lebar isi di bawah 260 px. Uji titik dalam poligon memperhitungkan lubang dan bagian terpisah. Pengguna bisa menampilkan tiga zona untuk masing-masing dari tiga stasiun terdekat per pin. Warna zona mengikuti pin saat membandingkan beberapa lokasi. Sakelar awalnya mati. Fokus gerbang tol menyembunyikan lapisan sementara seperti `visiblePlan`. Jarak, waktu dan lingkaran 400/800/1.500 m di laporan lama, skor transit serta SAW tetap memakai perhitungan yang sama.
 
-Saat zona aktif, peta menyembunyikan lingkaran jarak lurus dan label radius agar poligon hijau mudah dibaca. Mematikan zona memulihkan lingkaran. Label garis putus-putus dan daftar stasiun menyebut estimasi lurus. Keduanya tetap memakai hasil `analyze`.
+Saat zona aktif, peta menyembunyikan lingkaran jarak lurus dan label radius agar poligon mudah dibaca. Mematikan zona memulihkan lingkaran. Label garis putus-putus dan daftar stasiun menyebut estimasi lurus. Keduanya tetap memakai hasil `analyze`.
 
 ### Regenerasi lokal dengan Python 3.12
 
@@ -99,7 +107,7 @@ Skor 85–100 berarti Sangat baik, 70–84 Baik, 45–69 Cukup dan sisanya Terba
 
 `scripts/build-tj-isochrones.py` mendukung pilot lokal dan produksi 316 klaster. Setelah union per klaster dan radius, `scripts/tj_isochrones.py` menghapus lubang di bawah 2.500 m² dalam UTM 48S. Validator memeriksa hasil serialisasi sebelum mengganti berkas. Lihat [panduan build dan rollback](docs/tj-isochrone-plan.md).
 
-Sakelar **Zona jalan kaki TJ** di laporan memuat `src/lib/tjIsochrones.ts` secara dinamis. Indeks memeriksa SHA-256 data halte dan anggota 316 klaster. Canvas `tjZones` menggambar maksimal sembilan poligon untuk pin aktif. Mematikan sakelar atau keluar dari mode TJ membatalkan permintaan dan melepas Canvas. Data yang sudah valid dapat dipakai kembali selama sesi. Poin jarak tetap Euclidean. Hanya keragaman dan transit yang mendapat pemeriksaan tambahan di klaster dengan zona valid.
+Sakelar **Zona jalan kaki TJ** di laporan memuat `src/lib/tjIsochrones.ts` secara dinamis. Indeks memeriksa SHA-256 data halte dan anggota 316 klaster. Canvas `tjZones` menggambar maksimal sembilan poligon per pin. Mematikan sakelar atau keluar dari mode TJ membatalkan permintaan dan melepas Canvas. Data yang sudah valid dapat dipakai kembali selama sesi. Poin jarak tetap Euclidean. Hanya keragaman dan transit yang mendapat pemeriksaan tambahan di klaster dengan zona valid.
 
 ### Mode TransJakarta saja
 
@@ -107,7 +115,7 @@ Di tab Transit, `src/main.tsx` membuka Rel Saja kecuali saat menerima tautan TJ 
 
 `src/lib/tj.ts` memulai permintaan GeoJSON dan impor dinamis `src/tj-scoring.js` saat TJ pertama kali dipilih. Pemanggilan bersamaan berbagi satu promise. Indeks tetap tersedia selama sesi halaman. Kegagalan mengosongkan promise agar pengguna dapat mencoba lagi. `src/TjReport.tsx` mengabaikan hasil yang terlambat setelah pengguna kembali ke rel. `src/main.tsx` membalik koordinat GeoJSON menjadi lintang, bujur untuk `score()` dan membagikan hasil per pin ke panel dan peta.
 
-Canvas `tjAccess` berada di atas titik halte dan di bawah pin. Setiap pin terisi memiliki lingkaran 1.200 m dan tiga penghubung. `tjConnections` mendahulukan pemenang lalu memilih ID terdekat yang berbeda. Garis pertama utuh dan dua lainnya putus-putus. Halte di luar batas memakai abu-abu, termasuk halte terdekat jika tidak ada pemenang. Peta mengambil koordinat asli anak dari indeks dan melepas grup, renderer serta tooltip ketika pin atau mode berubah.
+Canvas `tjAccess` berada di atas titik halte dan di bawah pin. Setiap pin terisi memiliki lingkaran 1.200 m dan tiga penghubung. `tjConnections` mendahulukan pemenang lalu memilih ID terdekat yang berbeda. Garis pertama utuh dan dua lainnya putus-putus. Halte di luar batas memakai abu-abu, termasuk halte terdekat jika tidak ada pemenang. Peta mengambil koordinat asli anak dari indeks dan memperbarui sasaran tooltip ketika pin atau mode berubah.
 
 Untuk pin aktif, `tjLabels` di `src/MapView.tsx` menempatkan pil jarak di tengah setiap penghubung sepanjang minimal 55 piksel jika ruang tersedia. Pil halte penentu skor mendapat prioritas. Label radius 1.200 m dapat muncul mulai zoom 13,5.
 
@@ -155,7 +163,7 @@ Vite membentuk `ROAD_FILES` dari keberadaan `public/data/toll-gates.geojson` dan
 * Kedua sakelar awalnya mati. `useRoadData` di `src/Roads.tsx` memuat data saat ada pin atau sakelar terkait aktif. Visibilitas garis arteri terpisah dari koreksi skor.
 * Berkas yang absen tidak memicu permintaan. Permintaan yang tidak diperlukan lagi dibatalkan dengan AbortController. Hasil yang berhasil dimuat tetap tersedia dalam memori komponen. Selama pemuatan, panel menampilkan status. Data kosong atau gagal dimuat menghasilkan pemberitahuan dan nilai kosong, sehingga ketiadaan data tidak berubah menjadi skor nol.
 * `src/main.tsx` mengurutkan tiga gerbang terdekat per pin. Hanya gerbang pertama menentukan skor. Tombol × di Tol dan Gabungan menghapus pin beserta laporannya. Single memakai pin A. Bandingkan memakai dua sampai lima pin. `src/AccessIndex.tsx` dan `src/MapView.tsx` menerima hasil yang sama, termasuk nama, koordinat, jarak dan skor. Perubahan bobot tidak memicu pencarian ulang.
-* Leaflet membalik koordinat untuk tampilan. Satu LayerGroup berisi hingga tiga garis putus-putus noninteraktif dari pin aktif dan satu cincin per gerbang tujuan. Tautan Rute membuka Google Maps dengan koordinat asal dan tujuan. Grup dilepas saat hasil berubah, inspector terbuka atau pengguna kembali ke Transit. Sakelar Gerbang Tol mengatur semua titik gerbang secara terpisah.
+* Leaflet membalik koordinat untuk tampilan. Grup tiap pin memuat hingga tiga garis putus-putus noninteraktif dan satu cincin per gerbang tujuan. Tautan Rute membuka Google Maps dengan koordinat asal dan tujuan. Garis dan cincin gerbang hilang saat inspector terbuka atau pengguna kembali ke Transit. Sakelar Gerbang Tol mengatur semua titik gerbang secara terpisah.
 * Fokus gerbang menyembunyikan lapisan lain sementara. Aksi Hanya ini mengaktifkan jalan dan tol, mematikan bus, hotspot serta rencana dan menyembunyikan rel dengan mempertahankan filter skor. Pemilih peta dasar berada di luar daftar yang bergulir.
 
 ### Perbandingan dan koreksi arteri
@@ -187,7 +195,13 @@ Dua pin mempertahankan tampilan berdampingan. Untuk 3–5 pin, `src/Ranking.tsx`
 
 `attachBase` memakai satu TileLayer untuk penyedia terpilih. `keepBuffer: 4` mempertahankan tile di sekitar layar saat Leaflet memangkas tile lama. `updateWhenIdle: true` menunggu pan selesai dan `updateWhenZooming: false` menunda pembaruan selama animasi zoom. Pengaturan ini mengurangi kedipan, tetapi area baru tetap memerlukan jaringan atau cache. Pergantian penyedia melepas layer dan listener lama. Bila semua tile gagal, peta menampilkan peringatan dan mencoba menggambar ulang saat peristiwa `online`. Pemilihan otomatis OSM berlaku saat kunci CARTO kosong. Kegagalan jaringan tidak memindahkan penyedia secara otomatis.
 
-Nama stasiun dan kota dicari lokal. Tombol alamat dan Enter mengirim teks ke Nominatim melalui `src/lib/geocoding.ts` dengan batas negara Indonesia, prioritas Jabodetabek dan Jawa, jeda 450 ms, pembatalan kueri lama, pembatasan laju per tab dan cache memori. VITE_NOMINATIM_URL dapat menunjuk proksi sendiri. Lihat [README](README.md) untuk ketentuan penyedia.
+## Pencarian dan alamat pribadi
+
+Kolom kosong menampilkan alamat tersimpan dan **Pilih alamat di peta**. Pengguna bisa mengetuk peta atau memakai panah dan Enter. Tawaran simpan mengikuti titik yang baru dipilih meskipun slot aktif otomatis beralih. Memilih alamat tersimpan menaruh titik di pin aktif tanpa menyalin nama pribadi ke label berbagi.
+
+`src/lib/savedAddresses.ts` memeriksa kunci `jangkau.addresses.v1` di `localStorage`. Objek versi 1 berisi `addresses`, maksimal 50 pasangan `{ name, point }`. Nama unik tanpa membedakan kapital, maksimal 80 karakter. Setiap `point` berisi dua angka dalam urutan bujur, lintang. Keduanya harus lolos `Number.isFinite` dan berada di dalam `mapBounds`. Pembacaan mengabaikan entri rusak tanpa menulis balik. Dialog menampilkan kegagalan tulis. Data versi lebih baru tetap utuh. Perubahan di tab lain memperbarui daftar melalui peristiwa `storage`.
+
+Pencocokan nama alamat tersimpan, stasiun dan kota berjalan lokal. Tombol alamat dan Enter mengirim teks ke Nominatim melalui `src/lib/geocoding.ts` dengan batas negara Indonesia, prioritas Jabodetabek dan Jawa, jeda 450 ms, pembatalan kueri lama, pembatasan laju per tab dan cache memori. VITE_NOMINATIM_URL dapat menunjuk proksi sendiri.
 
 ## Favorit di IndexedDB
 

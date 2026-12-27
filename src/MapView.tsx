@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ComponentProps } from 'react'
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ComponentProps } from 'react'
 import { createPortal } from 'react-dom'
 import { CornersOut, Crosshair, Minus, Plus } from '@phosphor-icons/react'
 import L from 'leaflet'
@@ -6,16 +6,14 @@ import type { Position } from 'geojson'
 import { attachBase, type Base } from './lib/basemap'
 import { mapBounds } from './lib/geocoding'
 import { BusLayer, type BusCategory } from './BusLayer'
-import { slots, type NearestGates } from './lib/saw'
+import { slots } from './lib/saw'
 import { RoadLayer, type RoadLayers } from './Roads'
-import { tjConnections, tjRadiusM } from './lib/tj'
-import type { NearbyZones } from './lib/tjIsochrones'
-import type { TjIndex, TjResult } from './tj-scoring.js'
+import { tjRadiusM } from './lib/tj'
+import { createPinLayers, tjLinks, type PinLayerProps } from './lib/pinLayers'
 import { LocateButton } from './LocateButton'
 import { Hotspot } from './Hotspot'
 import { edgePan } from './lib/edgePan'
 import type { Network, Station } from './lib/network'
-import type { WalkingIndex } from './lib/isochrones'
 import type { PlanFilters, PlanState } from './lib/planned'
 import { colorFor } from './lib/railColors'
 import { radii, type Report } from './lib/scoring'
@@ -38,19 +36,6 @@ function resetView(map: L.Map) {
 }
 const ll = ([x, y]: Position) => L.latLng(y, x)
 export const metersText = (n: number) => n.toLocaleString('id-ID') + ' m'
-const pinColors = ['#2568ed', '#ed6710', '#087461', '#8046a0', '#805525']
-
-// Lines and labels must use the same platform, even when several share a parent.
-function tjLinks(index: TjIndex, result: TjResult, slot: number) {
-  return tjConnections(result).flatMap(link => {
-    const platform = index.clusters.get(link.stop.cluster_id)?.stops
-      .find(s => s.properties.stop_id === link.stop.stop_id)
-    if (!platform) return []
-    const end = L.latLng(platform.lat, platform.lon)
-    const color = link.outside ? '#788394' : pinColors[slot]
-    return [{ ...link, end, color }]
-  })
-}
 
 const mobile = () => window.innerWidth < 760
 const homeZoom = () => (mobile() ? 14 : window.innerHeight < 700 ? 14 : 14.5)
@@ -107,18 +92,13 @@ function focusPins(map: L.Map, reports: (Report | null)[]) {
   })
 }
 
-export type MapNavigation = { point: Position; fly: boolean } | 'reset' | null
+export type MapNavigation = { point: Position; fly: boolean } | { fitPins: true } | 'reset' | null
 
-interface Props extends RoadLayers {
+interface Props extends RoadLayers, PinLayerProps {
   tj: boolean
-  tjIndex?: TjIndex | null
-  tjResults: (TjResult | null)[] | null
-  nearbyTj?: NearbyZones
+  picking: boolean
   showTjStops: boolean
   moveTjPin: (slot: number, point?: Position) => void
-  walking?: WalkingIndex | null
-  walkReport?: Report | null
-  nearest: NearestGates
   hotspot: boolean
   bus: BusCategory[]
   planned: PlanFilters | null
@@ -129,16 +109,13 @@ interface Props extends RoadLayers {
   base: Base
   navigation: MapNavigation
   comparing: boolean
-  reports: (Report | null)[]
-  active: number
   selected: Station | null
-  modes: string[]
   place: (point: Position, fly?: boolean) => void
   inspect: (station: Station) => void
 }
 
 export function MapView(props: Props) {
-  const { base, navigation, comparing, network, reports, active, selected, modes, place } = props
+  const { base, navigation, comparing, network, reports, active, selected, modes, place, picking } = props
   const lastNavigation = useRef<Props['navigation']>(null)
   const element = useRef<HTMLDivElement>(null)
   const scale = useRef<HTMLSpanElement>(null)
@@ -146,43 +123,17 @@ export function MapView(props: Props) {
   const resetBus = useRef<(() => void) | null>(null)
   const planHit = useRef<((event: L.LeafletMouseEvent) => boolean) | null>(null)
   const [map, setMap] = useState<L.Map>()
-  const { tjIndex, tjResults } = props
+  const { tjIndex, tjResults, nearbyTj, walking, allZones, nearest } = props
   const tjStops = props.showTjStops ? tjIndex : null
   const tjHit = useRef<((event: L.LeafletMouseEvent) => boolean) | null>(null)
+  const pinLayers = useMemo(() => map && createPinLayers(map), [map])
+  useLayoutEffect(() => () => pinLayers?.clear(), [pinLayers])
   useLayoutEffect(() => {
-    if (!map || !tjIndex || !tjResults?.some(Boolean)) return
-    const pane = map.getPane('tjAccess') ?? map.createPane('tjAccess')
-    pane.style.zIndex = '460'
-    pane.style.pointerEvents = 'none'
-    const renderer = L.canvas({ pane: 'tjAccess' })
-    const group = L.layerGroup().addTo(map)
-    const style = { pane: 'tjAccess', renderer, interactive: false }
-    const targets: { end: L.LatLng; line: L.Polyline; text: string }[] = []
-    // Draw all occupied slots, even while the user is choosing a new pin.
-    const order = [...tjResults.keys()].filter(i => tjResults[i] && reports[i])
-      .sort((a, b) => Number(a === active) - Number(b === active))
-    for (const slot of order) {
-      const center = ll(reports[slot]!.point)
-      L.circle(center, {
-        ...style, radius: tjRadiusM, color: pinColors[slot], weight: 1.4,
-        opacity: slot === active ? 0.75 : 0.55, fillOpacity: 0.045,
-      }).addTo(group)
-    }
-    for (const slot of order) {
-      const center = ll(reports[slot]!.point)
-      for (const { stop, solid, outside, end, color } of tjLinks(tjIndex, tjResults[slot]!, slot).reverse()) {
-        const opacity = outside ? 0.62 : slot === active ? 1 : 0.8
-        const line = L.polyline([center, end], {
-          ...style, color, opacity, weight: solid ? 2.6 : 1.8, dashArray: solid ? undefined : '5 6',
-        }).addTo(group)
-        L.circleMarker(end, {
-          ...style, color, opacity, radius: solid ? 5 : 4, weight: 2,
-          fillColor: solid ? color : '#fff', fillOpacity: outside ? 0.7 : 1,
-        }).addTo(group)
-        const text = `Pin ${slots[slot]} · ${stop.stop_name} · ${metersText(Math.round(stop.distanceM))}`
-        targets.push({ end, line, text: text + (outside ? ' · Di luar 1.200 m' : '') })
-      }
-    }
+    if (!map || !pinLayers) return
+    const targets = pinLayers.update({
+      reports, active, modes, nearest, walking, allZones, tjIndex, tjResults, nearbyTj,
+    })
+    if (!targets.length) return
 
     // One transient label avoids stacking names at adjacent or coincident platforms.
     const tip = L.tooltip({ className: 'rail-tooltip tj-tooltip', offset: [8, -12] })
@@ -203,7 +154,8 @@ export function MapView(props: Props) {
         return false
       }
       clearTimeout(timeout)
-      label.textContent = hit.text
+      label.textContent = `Pin ${slots[hit.slot]} · ${hit.stop.stop_name} · ${metersText(Math.round(hit.stop.distanceM))}` +
+        (hit.outside ? ' · Di luar 1.200 m' : '')
       tip.setLatLng(event.latlng).setContent(label).addTo(map)
       if (tap) timeout = window.setTimeout(hide, 2400)
       return true
@@ -215,10 +167,8 @@ export function MapView(props: Props) {
       map.off(events)
       tjHit.current = null
       hide()
-      group.remove()
-      renderer.remove()
     }
-  }, [map, tjIndex, tjResults, reports, active])
+  }, [map, pinLayers, reports, active, modes, nearest, walking, allZones, tjIndex, tjResults, nearbyTj])
   useEffect(() => {
     if (!map || !tjStops) return
     // A non-interactive Canvas keeps pin placement available even on dense platforms.
@@ -251,48 +201,6 @@ export function MapView(props: Props) {
       renderer.remove()
     }
   }, [map, tjStops])
-  const { nearbyTj } = props
-  useEffect(() => {
-    if (!map || !nearbyTj?.length) return
-    const pane = map.getPane('tjZones') ?? map.createPane('tjZones')
-    pane.style.zIndex = '390'
-    pane.style.pointerEvents = 'none'
-    const renderer = L.canvas({ pane: 'tjZones' })
-    const group = L.layerGroup().addTo(map)
-    for (const { rings } of nearbyTj) {
-      for (const radius of [1200, 1000, 800] as const) {
-        L.geoJSON(rings.get(radius), {
-          pane: 'tjZones', interactive: false,
-          style: { renderer, color: '#087461', weight: 1, opacity: 0.55, fillOpacity: 0.08 },
-        }).addTo(group)
-      }
-    }
-    return () => {
-      group.remove()
-      renderer.remove()
-    }
-  }, [map, nearbyTj])
-  const { walking, walkReport } = props
-  useEffect(() => {
-    if (!map || !walking || !walkReport?.nearest.length) return
-    const pane = map.getPane('walking') ?? map.createPane('walking')
-    pane.style.zIndex = '390'
-    pane.style.pointerEvents = 'none'
-    const renderer = L.canvas({ pane: 'walking' })
-    const group = L.layerGroup().addTo(map)
-    for (const { station } of walkReport.nearest) {
-      for (const zone of walking.rings(station.properties.id)) {
-        L.geoJSON(zone, {
-          pane: 'walking', interactive: false,
-          style: { renderer, color: '#087461', weight: 1, opacity: 0.48, fillOpacity: 0.08 },
-        }).addTo(group)
-      }
-    }
-    return () => {
-      group.remove()
-      renderer.remove()
-    }
-  }, [map, walking, walkReport])
   const [missingTiles, setMissingTiles] = useState(false)
   const [, refresh] = useState(0)
   useLayoutEffect(() => {
@@ -339,14 +247,15 @@ export function MapView(props: Props) {
   useEffect(() => {
     if (!map) return
     const drop = (e: L.LeafletMouseEvent) => {
-      if (resetBus.current) resetBus.current()
+      if (picking) place([e.latlng.lng, e.latlng.lat])
+      else if (resetBus.current) resetBus.current()
       else if (!tjHit.current?.(e) && !planHit.current?.(e)) place([e.latlng.lng, e.latlng.lat])
     }
     map.on('click', drop)
     return () => {
       map.off('click', drop)
     }
-  }, [map, place])
+  }, [map, place, picking])
   useEffect(() => {
     if (map && selected)
       focusPoint(map, selected.geometry.coordinates, Math.max(homeZoom(), map.getZoom()))
@@ -355,6 +264,7 @@ export function MapView(props: Props) {
     if (!map || selected) return
     if (navigation && lastNavigation.current !== navigation) {
       if (navigation === 'reset') resetView(map)
+      else if ('fitPins' in navigation) focusPins(map, reports)
       else if (navigation.fly) focusPoint(map, navigation.point, 15)
       else map.panTo(ll(navigation.point), { animate: motion(), duration: 0.45 })
     } else if (reports.some(Boolean)) focusPins(map, reports)
@@ -394,22 +304,6 @@ export function MapView(props: Props) {
   useLayoutEffect(() => {
     if (!map || !modes.length) return
     const group = L.layerGroup().addTo(map)
-    const order =
-      reports.length > 2 ? [active] : [...reports.keys()].filter((i) => i !== active).concat(active)
-    for (const slot of walking ? [] : order)
-      reports[slot]?.buffers.forEach((buffer, i) => {
-        const on = slot === active
-        L.geoJSON(buffer, {
-          interactive: false,
-          style: {
-            color: pinColors[slot],
-            opacity: (0.83 - i * 0.12) * (on ? 1 : 0.66),
-            weight: on ? 1.6 : 1.15,
-            fillOpacity: [0.11, 0.08, 0.06][i] * (on ? 1 : 0.45),
-            dashArray: i === 2 ? '6 5' : undefined,
-          },
-        }).addTo(group)
-      })
     const paths = railPaths.current
     function drawRail(coords: L.LatLng[], style: L.PathOptions, name: string) {
       const path = L.polyline(coords, { ...style, interactive: false }).addTo(group)
@@ -454,46 +348,11 @@ export function MapView(props: Props) {
         basoetta.properties.name,
       )
     }
-    for (const slot of order) {
-      const report = reports[slot]
-      if (!report) continue
-      const on = slot === active
-      for (const { station } of report.nearest) {
-        const ends = [ll(report.point), ll(station.geometry.coordinates)]
-        L.polyline(ends, {
-          color: '#fff',
-          weight: on ? 4 : 3,
-          opacity: on ? 1 : 0.7,
-          interactive: false,
-        }).addTo(group)
-        L.polyline(ends, {
-          color: pinColors[slot],
-          opacity: on ? 1 : 0.75,
-          weight: on ? 2.4 : 1.8,
-          dashArray: '5 6',
-          interactive: false,
-        }).addTo(group)
-      }
-    }
     return () => {
       paths.clear()
       group.remove()
     }
-  }, [map, network, reports, active, modes, detailed, walking])
-  useEffect(() => {
-    const pin = reports[active]
-    if (!map || !pin || !props.nearest[active]?.length) return
-    const group = L.layerGroup().addTo(map)
-    for (const gate of props.nearest[active]) {
-      const end = ll(gate.coordinates)
-      const style = { color: '#334EAC', interactive: false, weight: 1.5 }
-      L.polyline([ll(pin.point), end], { ...style, dashArray: '4 5' }).addTo(group)
-      L.circleMarker(end, { ...style, radius: 10, opacity: 0.7, fillOpacity: 0.12 }).addTo(group)
-    }
-    return () => {
-      group.remove()
-    }
-  }, [map, props.nearest, reports, active])
+  }, [map, network, modes, detailed])
   const overview = () => {
     if (!map) return
     const points = network.stations.filter((s) => s.properties.modes.some((m) => modes.includes(m)))
@@ -685,7 +544,7 @@ function Markers({
   const pos = (xy: Position) => map.latLngToLayerPoint(ll(xy))
   const center = report && pos(report.point)
   const pins = reports.flatMap((r, slot) => {
-    return r ? [{ slot, pt: pos(r.point) }] : []
+    return r ? [{ id: r.id, slot, pt: pos(r.point) }] : []
   })
   const split = pins.length === 2 && pins[0].pt.distanceTo(pins[1].pt) < 42
   const css = (p: L.Point): CSSProperties => ({ left: p.x, top: p.y })
@@ -703,7 +562,7 @@ function Markers({
         Number(b.station.properties.is_hub) - Number(a.station.properties.is_hub),
     )
   const boxes = stops.map(({ pt }) => L.bounds(pt.subtract([8, 8]), pt.add([8, 8])))
-  for (const gate of nearest[active] ?? []) {
+  for (const gate of nearest.flat()) {
     const pt = pos(gate.coordinates)
     boxes.push(L.bounds(pt.subtract([12, 12]), pt.add([12, 12])))
   }
@@ -871,14 +730,14 @@ function Markers({
         )
       })}
       {tj ? tjLabels() : !!modes.length && !walking && rings()}
-      {pins.map(({ slot, pt }, i) => {
+      {pins.map(({ id, slot, pt }, i) => {
         const tilt = split
           ? pt.x < pins[1 - i].pt.x || (pt.x === pins[1 - i].pt.x && !i) ? '-51deg' : '51deg'
           : '0deg'
-        if (tj) return <TjPin key={slot} map={map} slot={slot} point={pt}
+        if (tj) return <TjPin key={id} map={map} slot={slot} point={pt}
           active={active === slot} tilt={tilt} move={moveTjPin} />
         return (
-          <div key={slot} className="pin" data-slot={slots[slot]} data-active={active === slot}
+          <div key={id} className="pin" data-slot={slots[slot]} data-active={active === slot}
             style={{ ...css(pt), '--tilt': tilt } as CSSProperties}>
             <span>{slots[slot]}</span>
           </div>
