@@ -148,6 +148,7 @@ export function TjReport({ layer, nearby, index, results, retry, pins, active, l
   const slot = pins[active] ? active : pins.findIndex(Boolean)
   const pin = pins[slot]
   const result = results[slot]
+  const zoneLabel = pins.filter(Boolean).length > 1 ? 'Zona Pin ' + slots[slot] : 'Zona hijau'
   return (
     <>
       {pins.length > 1 && pins.some(Boolean) && (
@@ -182,7 +183,7 @@ export function TjReport({ layer, nearby, index, results, retry, pins, active, l
             : !layer.zones ? 'Memuat zona jalan kaki. Skor sementara memakai jarak lurus.'
             : !pin ? 'Pilih lokasi untuk melihat zona di sekitar pin.'
             : !nearby?.length ? 'Tidak ada zona TJ di sekitar pin. Skor memakai jarak lurus.'
-            : <>Zona hijau 800, 1.000 dan 1.200 m dari {nearby.map(h => h.name).join(', ')}.
+            : <>{zoneLabel} mencakup 800, 1.000 dan 1.200 m dari {nearby.map(h => h.name).join(', ')}.
               Halte tanpa zona tetap memakai jarak lurus.</>}
         </p>
       </section>
@@ -216,7 +217,7 @@ export function TjMethod() {
       <h3>Zona jalan kaki TJ</h3>
       <p>Jika zona aktif dan tersedia, pin juga harus masuk zona 800 atau 1.000 m untuk memperoleh
         bonus yang sesuai. Halte lain tetap memakai jarak lurus. Peta menampilkan hingga tiga
-        klaster terdekat dalam radius 1.200 m dari pin aktif. Semua klaster yang memiliki zona
+        klaster terdekat dalam radius 1.200 m dari tiap pin. Semua klaster yang memiliki zona
         ikut dalam pemeriksaan bonus. Data jalan © OpenStreetMap contributors, ODbL 1.0.</p>
     </>
   )

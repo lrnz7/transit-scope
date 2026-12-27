@@ -13,6 +13,7 @@ import {
   MagnifyingGlass,
   MapPin,
   Stack,
+  Trash,
   Train,
   X,
 } from '@phosphor-icons/react'
@@ -20,6 +21,8 @@ import type { Position } from 'geojson'
 import { MapView, metersText, type MapNavigation } from './MapView'
 import { basemaps, defaultBase, type Base } from './lib/basemap'
 import { searchAddress, type Address } from './lib/geocoding'
+import { addressKey, readAddresses, type AddressAction } from './lib/savedAddresses'
+import { AddressDialog } from './AddressDialog'
 import { changePlan, type PlanFilters, type PlanState } from './lib/planned'
 import JutpiOptions from './JutpiOptions'
 import { WalkingReport } from './WalkingReport'
@@ -60,10 +63,18 @@ function Search({
   network,
   inspect,
   locate,
+  active,
+  current,
+  pick,
+  manage,
 }: {
   network: Network
   inspect: Inspect
-  locate: (point: Position) => void
+  locate: (point: Position, offerSave: boolean) => void
+  active: number
+  current?: { slot: number; point: Position }
+  pick: () => void
+  manage: (action: AddressAction) => void
 }) {
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -71,6 +82,7 @@ function Search({
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const [online, setOnline] = useState(navigator.onLine)
+  const [book, setBook] = useState(readAddresses)
   const [addresses, setAddresses] = useState<Address[]>([])
   const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'empty'>('idle')
   const normalize = (s: string) =>
@@ -79,7 +91,8 @@ function Search({
       .replace(/^kabupaten /, 'kab')
       .replace(/[ .]/g, '')
   const term = normalize(query.trim())
-  const results = network.stations.filter(({ properties: p }) => {
+  const saved = book.items.filter(item => normalize(item.name).includes(term))
+  const results = !term ? [] : network.stations.filter(({ properties: p }) => {
     const initials = p.name
       .split(' ')
       .map((word) => word[0])
@@ -106,13 +119,14 @@ function Search({
   async function submit() {
     setOpen(true)
     list.current?.scrollTo(0, 0)
-    if (!online || !query.trim()) return
+    if (!online || !query.trim() || status === 'loading') return
     pending.current?.abort()
     const request = new AbortController()
     pending.current = request
     setStatus('loading')
     setAddresses([])
     const timer = window.setTimeout(() => {
+      if (request.signal.aborted) return
       request.abort()
       setStatus('error')
     }, 10000)
@@ -128,6 +142,9 @@ function Search({
     }
   }
   useEffect(() => {
+    function refreshBook(event: StorageEvent) {
+      if (event.key === addressKey || event.key === null) setBook(readAddresses())
+    }
     function connection() {
       setOnline(navigator.onLine)
       if (!navigator.onLine) {
@@ -139,13 +156,14 @@ function Search({
       if (
         e.key === '/' &&
         !document.querySelector('dialog[open]') &&
-        document.activeElement !== input.current
+        !(e.target instanceof HTMLInputElement)
       ) {
         e.preventDefault()
         input.current?.focus()
       }
     }
     window.addEventListener('keydown', shortcut)
+    window.addEventListener('storage', refreshBook)
     window.addEventListener('online', connection)
     window.addEventListener('offline', connection)
     return () => {
@@ -153,6 +171,7 @@ function Search({
       window.removeEventListener('online', connection)
       window.removeEventListener('offline', connection)
       window.removeEventListener('keydown', shortcut)
+      window.removeEventListener('storage', refreshBook)
     }
   }, [])
   return (
@@ -171,9 +190,10 @@ function Search({
     >
       <label htmlFor="search" className="flex items-center gap-2.5">
         <MagnifyingGlass size={20} weight="bold" aria-hidden />
-        <span className={query ? 'sr-only' : 'prompt'}>Stasiun, kota, alamat</span>
+        <span className={query ? 'sr-only' : 'prompt'}>Alamat, stasiun, kota</span>
         <input
           id="search"
+          aria-controls={open ? 'search-results' : undefined}
           autoComplete="off"
           ref={input}
           maxLength={200}
@@ -182,7 +202,10 @@ function Search({
             edit(e.target.value)
             setOpen(true)
           }}
-          onFocus={() => setOpen(true)}
+          onFocus={() => {
+            setBook(readAddresses())
+            setOpen(true)
+          }}
           onClick={() => setOpen(true)}
           onKeyDown={(e) => {
             if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
@@ -193,26 +216,58 @@ function Search({
         <kbd>/</kbd>
       </label>
       {open && (
-        <div className="results surface" onMouseDown={(e) => e.preventDefault()}>
+        <div id="search-results" className="results surface" onMouseDown={(e) => e.preventDefault()}>
           <div className="result-list" ref={list}>
+            {!query.trim() && <>
+              <button className="address-action" onClick={() => { finish(); pick() }}>
+                <MapPin aria-hidden size={20} />
+                <strong>Pilih alamat di peta</strong>
+              </button>
+              {current && !book.readOnly && (
+                <button className="address-action" onClick={() => {
+                  finish()
+                  manage({ type: 'save', address: { name: '', point: current.point } })
+                }}>
+                  <BookmarkSimple aria-hidden size={20} />
+                  <strong>Simpan alamat Pin {slots[current.slot]}</strong>
+                </button>
+              )}
+              <h2>Alamat tersimpan</h2>
+              {book.warning && <p role="alert">{book.warning}</p>}
+              {!book.warning && !saved.length && <p>Belum ada alamat pribadi. Cari alamat atau pilih titik di peta, lalu simpan dengan nama sendiri.</p>}
+            </>}
             <div role="status">
-              {!online
-                ? 'Offline. Pencarian stasiun dan kota tetap tersedia.'
+              {!query.trim() ? '' : !online
+                ? 'Offline. Alamat tersimpan, stasiun dan kota tetap tersedia.'
                 : status === 'loading'
                   ? 'Mencari alamat…'
                   : status === 'error'
                     ? 'Alamat gagal dimuat. Coba lagi nanti.'
                     : status === 'empty'
                       ? 'Alamat tidak ditemukan. Tambahkan nama kota.'
-                      : !results.length && !addresses.length
+                      : !results.length && !addresses.length && !saved.length
                         ? 'Tidak ada stasiun yang cocok.'
                         : ''}
             </div>
+            {!addresses.length && saved.map(item => (
+              <div className="saved-address" key={item.name}>
+                <button onClick={() => { locate(item.point, false); finish() }}>
+                  <strong>{item.name}</strong>
+                  <small>{query.trim() && 'Alamat tersimpan · '}Gunakan untuk Pin {slots[active]}</small>
+                </button>
+                <button aria-label={'Hapus alamat ' + item.name} onClick={() => {
+                  finish()
+                  manage({ type: 'delete', address: item })
+                }}>
+                  <Trash aria-hidden size={18} />
+                </button>
+              </div>
+            ))}
             {addresses.map(({ name, point }, i) => (
               <button
                 key={i}
                 onClick={() => {
-                  locate(point)
+                  locate(point, true)
                   finish()
                 }}
               >
@@ -236,7 +291,7 @@ function Search({
             ))}
           </div>
           {query.trim() && (
-            <button className="address-search" onClick={submit}>
+            <button className="address-search" onClick={submit} disabled={!online || status === 'loading'}>
               <strong>Cari alamat "{query.trim()}" di peta</strong>
             </button>
           )}
@@ -249,6 +304,7 @@ function Search({
 const roadLabels = { gates: 'Gerbang Tol', roads: 'Jalan Arteri' }
 type RoadKey = keyof typeof roadLabels
 const noModes: string[] = []
+const noGates: ReturnType<typeof nearestGates>[] = []
 
 const loadingPlan: PlanState = {status:'loading',visibleCount:0}
 
@@ -711,6 +767,7 @@ function Method({ save, tj }: { save?: () => void; tj: boolean }) {
 }
 
 const shared = decodeShareUrl(location.search)
+type Pin = { id: number; point: Position }
 const emptyNetwork: Network = {
   modes: [], stations: [], lines: [], stationById: new Map(), lineById: new Map(),
 }
@@ -722,13 +779,18 @@ function App({ initial }: { initial: Network }) {
   const [sharing, setSharing] = useState(false)
   const [base, setBase] = useState<Base>(defaultBase)
   const [navigation, navigate] = useState<MapNavigation>(null)
-  const [pins, setPins] = useState<(Position | null)[]>(() => {
-    const values = shared?.pins.map(pin => pin.point) ?? []
+  const nextPinId = useRef<number>(slots.length)
+  const [pins, setPins] = useState<(Pin | null)[]>(() => {
+    const values = shared?.pins.map(({ point }, id) => ({ id, point })) ?? []
     return values.length >= 2 ? values : [values[0] ?? null, null]
   })
   const [labels, setLabels] = useState(() => shared?.pins.map(pin => pin.label) ?? [])
   const [comparing, setComparing] = useState(pins.length > 2 || !!pins[1])
   const [active, setActive] = useState(0)
+  const [allZones, setAllZones] = useState(true)
+  const [addressPrompt, setAddressPrompt] = useState<'pick' | Position | null>(null)
+  const [addressAction, setAddressAction] = useState<AddressAction | null>(null)
+  const picking = addressPrompt === 'pick'
   const [favorites, setFavorites] = useState<'list' | 'save' | null>(null)
   const [selected, select] = useState<Station | null>(null)
   const [bus, setBus] = useState<BusCategory[]>([])
@@ -768,19 +830,21 @@ function App({ initial }: { initial: Network }) {
   const expanded = sheet === 'full'
   const expand = (full: boolean) => setSheet(full ? 'full' : 'half')
   const [collapsed, collapse] = useState(false)
-  const points = useMemo(() => (comparing ? pins : pins.slice(0, 1)), [pins, comparing])
+  const visiblePins = useMemo(() => (comparing ? pins : pins.slice(0, 1)), [pins, comparing])
+  const points = useMemo(() => visiblePins.map(pin => pin?.point ?? null), [visiblePins])
+  const offeredSlot = Array.isArray(addressPrompt) ? points.indexOf(addressPrompt) : -1
   const tjZones = tjLayer.zones
-  const tjPoint = points[active] ?? points.find(Boolean)
-  const nearbyTj = useMemo(() => tjIndex && tjPoint ? tjZones?.nearby(tjIndex, tjPoint) : undefined,
-    [tjIndex, tjPoint, tjZones])
+  const nearbyTj = useMemo(() => tjIndex && tjZones
+    ? points.map(point => point ? tjZones.nearby(tjIndex, point) : undefined)
+    : undefined, [tjIndex, points, tjZones])
   // Keep the map and panel on the same score snapshot, including empty comparison slots.
   const tjResults = useMemo(
     () => tj && tjIndex ? points.map(p => p && tjIndex.score(p[1], p[0], { bonusZone: tjZones?.bonusZone })) : null,
     [tj, tjIndex, points, tjZones],
   )
   const reports = useMemo(
-    () => points.map((point) => point && analyze(point, network.stations, modes)),
-    [network, points, modes],
+    () => visiblePins.map(pin => pin && { id: pin.id, ...analyze(pin.point, network.stations, modes) }),
+    [network, visiblePins, modes],
   )
   const nearest = useMemo(
     () => points.map((point) => (point ? nearestGates(point, gates) : [])),
@@ -853,26 +917,30 @@ function App({ initial }: { initial: Network }) {
   const place = useCallback(
     (pt: Position, fly = false, slot = active) => {
       if (slot >= slots.length) return
+      setAddressPrompt(picking ? pt : null)
       navigate({ point: pt, fly })
       select(null)
       const next = pins.slice()
-      next[slot] = pt
+      next[slot] = { id: next[slot]?.id ?? nextPinId.current++, point: pt }
       setPins(next)
       const missing = next.indexOf(null)
       if (comparing && missing >= 0) setActive(missing)
       expand(false)
       collapse(false)
     },
-    [active, comparing, pins],
+    [active, comparing, pins, picking],
   )
   function choose(index: number) {
+    setAddressPrompt(null)
     setActive(index)
-    const point = pins[index]
-    if (point) navigate({ point, fly: true })
+    const point = pins[index]?.point
+    if (point) navigate(rows.length > 1 ? { fitPins: true } : { point, fly: true })
     expand(pins.length > 2 && !!point)
   }
   function clearPins() {
+    setAddressPrompt(null)
     setPins([null, null])
+    setAllZones(true)
     setLabels([])
     setActive(0)
     setFocus(false)
@@ -880,6 +948,7 @@ function App({ initial }: { initial: Network }) {
     expand(false)
   }
   function removePin(index: number) {
+    setAddressPrompt(null)
     if (comparing && pins.length > 2) {
       setPins(pins.filter((_, i) => index !== i))
       setLabels(pins.flatMap((_, i) => (index === i ? [] : [labels[i] ?? ''])))
@@ -893,6 +962,7 @@ function App({ initial }: { initial: Network }) {
   }
   function changeMode(pair: boolean) {
     if (comparing === pair) return
+    setAddressPrompt(null)
     if (pair && !pins[0] && pins.length > 2) {
       setPins(pins.slice(1))
       setLabels(pins.slice(1).map((_, i) => labels[i + 1] ?? ''))
@@ -904,8 +974,11 @@ function App({ initial }: { initial: Network }) {
     select(null)
   }
   function restore(item: Favorite) {
+    setAddressPrompt(null)
     navigate(null)
-    setPins([item.a, item.b, ...(item.extra ?? [])])
+    setPins([item.a, item.b, ...(item.extra ?? [])].map(point =>
+      point && { id: nextPinId.current++, point }))
+    setAllZones(true)
     setLabels(item.labels ?? [])
     setComparing(item.b !== null)
     setActive(0)
@@ -949,6 +1022,7 @@ function App({ initial }: { initial: Network }) {
   return (
     <main
       data-sheet={sheet}
+      data-picking={picking}
       className={
         'tabular-nums' +
         (comparing ? ' comparing' : '') +
@@ -956,11 +1030,18 @@ function App({ initial }: { initial: Network }) {
         (collapsed ? ' collapsed' : '')
       }
       onKeyDown={(e) => {
-        if (e.key === 'Escape' && !document.querySelector('dialog[open], :popover-open')) close()
+        if (e.key !== 'Escape' || document.querySelector('dialog[open], :popover-open')) return
+        if (picking) setAddressPrompt(null)
+        else close()
       }}
     >
       <div className="panel surface">
-        <header onFocus={event => { if (event.target.id === 'search') void withRail() }}>
+        <header onFocus={event => {
+          if (event.target.id === 'search') {
+            setAddressPrompt(null)
+            void withRail()
+          }
+        }}>
           <div className="row">
             <div className="brand">
               <Train aria-hidden weight="fill" size={26} />
@@ -983,8 +1064,38 @@ function App({ initial }: { initial: Network }) {
               {collapsed ? <CaretDown /> : <CaretUp />}
             </button>
           </div>
-          <Search network={network} inspect={inspect} locate={(point) => place([...point], true)} />
+          <Search network={network} inspect={inspect} active={active}
+            current={walkReport ? { slot: walkSlot, point: walkReport.point } : undefined}
+            manage={setAddressAction}
+            pick={() => {
+              setAddressPrompt('pick')
+              document.querySelector<HTMLElement>('.map')?.focus({ preventScroll: true })
+            }}
+            locate={(point, offerSave) => {
+              const next = [...point]
+              place(next, true)
+              if (offerSave) setAddressPrompt(next)
+            }} />
         </header>
+        {picking && (
+          <div className="address-pick">
+            <strong role="status">Pilih titik untuk Pin {slots[active]}</strong>
+            <button onClick={() => setAddressPrompt(null)}>Batal</button>
+          </div>
+        )}
+        {!selected && offeredSlot >= 0 && (
+          <div className="save-address">
+            <button onClick={() => setAddressAction({
+              type: 'save', address: { name: '', point: points[offeredSlot]! },
+            })}>
+              <BookmarkSimple size={20} aria-hidden />
+              Simpan alamat Pin {slots[offeredSlot]}
+            </button>
+            <button aria-label="Tutup pilihan simpan alamat" onClick={() => setAddressPrompt(null)}>
+              <X aria-hidden />
+            </button>
+          </div>
+        )}
         <aside className="sheet" aria-label="Analisis akses">
           <SheetHandle state={sheet} snap={setSheet} />
           <div className="sheet-body" key={selected?.properties.id}>
@@ -1087,7 +1198,7 @@ function App({ initial }: { initial: Network }) {
             {selected ? (
               <Inspector station={selected} network={network} inspect={inspect} close={close} />
             ) : tj ? (
-              <TjReport layer={tjLayer} nearby={nearbyTj} index={tjIndex} retry={retryTj} results={tjResults} pins={points} active={active} labels={labels}
+              <TjReport layer={tjLayer} nearby={nearbyTj?.[walkSlot]} index={tjIndex} retry={retryTj} results={tjResults} pins={points} active={active} labels={labels}
                 choose={choose} remove={removePin} />
             ) : !rows.length ? (
               <p className="empty">Klik di mana saja di peta untuk cek skor akses lokasi.</p>
@@ -1144,6 +1255,13 @@ function App({ initial }: { initial: Network }) {
                 </>
               )
             )}
+            {!selected && rows.length > 1 && (tj ? !!tjIndex : !!visibleModes.length) && (
+              <button className="all-zones" role="switch" aria-checked={allZones}
+                onClick={() => setAllZones(value => !value)}>
+                Tampilkan zona semua pin
+                <span className="switch" aria-hidden><i /></span>
+              </button>
+            )}
             {!tj && !selected && !focus && !!walkReport?.nearest.length && (
               <WalkingReport report={walkReport} pin={slots[walkSlot]} zones={zones}
                 enabled={showWalk} toggle={() => setShowWalk(value => !value)} />
@@ -1160,6 +1278,11 @@ function App({ initial }: { initial: Network }) {
           </button>
         )}
       </div>
+      {addressAction && <AddressDialog action={addressAction} close={() => {
+        setAddressAction(null)
+        setAddressPrompt(null)
+        document.getElementById('search')?.focus({ preventScroll: true })
+      }} />}
       {sharing && shareSource && (
         <SharePanel source={shareSource} points={points} labels={labels} gates={gates}
           loadTj={loadTj} close={() => setSharing(false)} />
@@ -1173,7 +1296,7 @@ function App({ initial }: { initial: Network }) {
               ? {
                   page: 'save',
                   locations: {
-                    a: pins[0],
+                    a: pins[0].point,
                     b: points[1] ?? null,
                     modes,
                     extra: points.length > 2 ? rows.slice(2).map((row) => row.point) : undefined,
@@ -1233,6 +1356,7 @@ function App({ initial }: { initial: Network }) {
       />
       <MapView
         tj={tj}
+        picking={picking}
         tjIndex={tj ? tjIndex : null}
         nearbyTj={nearbyTj}
         tjResults={tjResults}
@@ -1242,8 +1366,8 @@ function App({ initial }: { initial: Network }) {
           if (point) place(point, false, slot)
         }}
         walking={!tj && showWalk && !focus && !selected ? zones : null}
-        walkReport={walkReport}
-        nearest={tab !== 'Transit' && !selected ? nearest : []}
+        allZones={allZones}
+        nearest={tab !== 'Transit' && !selected ? nearest : noGates}
         gates={focus || visibility.gates ? gates : undefined}
         roads={!focus && visibility.roads ? roads : undefined}
         hotspot={!tj && !focus && hotspot}
