@@ -23,7 +23,7 @@ export function encodeShareUrl(base: string, { mode, pins, filters }: SharedView
   if (mode === 'rel' && filters?.length) url.searchParams.set('f', filters.join(','))
   for (const { point, label } of pins.slice(0, slots.length)) {
     if (!inArea(point)) throw new RangeError('Lokasi di luar Jabodetabek')
-    const [lon, lat] = point.map(n => Number(n.toFixed(6)))
+    const [lon, lat] = point
     const name = cleanLabel(label)
     url.searchParams.append('p', [lat, lon, ...(name ? [name] : [])].join(','))
   }
@@ -37,7 +37,7 @@ export function decodeShareUrl(search: string): SharedView | undefined {
   if ((mode !== 'rel' && mode !== 'tj') || params.getAll('m').length !== 1) return
   const pins: SharedPin[] = []
   for (const raw of params.getAll('p').slice(0, slots.length)) {
-    const parts = /^(-?\d{1,2}(?:\.\d{1,12})?),(\d{1,3}(?:\.\d{1,12})?)(?:,([\s\S]*))?$/.exec(raw)
+    const parts = /^(-?\d{1,2}(?:\.\d{1,16})?),(\d{1,3}(?:\.\d{1,16})?)(?:,([\s\S]*))?$/.exec(raw)
     if (!parts || raw.includes('\uFFFD')) continue
     const point = [Number(parts[2]), Number(parts[1])]
     if (inArea(point)) pins.push({ point, label: cleanLabel(parts[3] ?? '') })

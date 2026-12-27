@@ -815,8 +815,9 @@ function App({ initial }: { initial: Network }) {
   const [focus, setFocus] = useState(false)
   const [hideRail, setHideRail] = useState(false)
   const [visibility, setVisibility] = useState({ gates: false, roads: false })
-  const gates = useRoadData('toll-gates', visibility.gates || (sharing && !comparing) || (!tj && pins.some(Boolean)))
-  const roads = useRoadData('arterial-roads', visibility.roads || (!tj && pins.some(Boolean)))
+  const { data: gates } = useRoadData('toll-gates', visibility.gates || (sharing && !comparing) || (!tj && pins.some(Boolean)))
+  const arterial = useRoadData('arterial-roads', visibility.roads || (!tj && pins.some(Boolean)))
+  const roads = arterial.data
   // Hide rail overlays without mutating the user's rail filters or SAW inputs.
   const visibleModes = tj || hideRail || focus ? noModes : modes
   const visiblePlan = focus ? null : planned
@@ -898,6 +899,18 @@ function App({ initial }: { initial: Network }) {
     : modes.length ? { mode: 'rel' as const, reports, zones,
         filters: modes.length < network.modes.length ? modes : undefined } : null
 
+  const modeRequest = useRef(0)
+  function chooseMode(tab: IndexTab, useTj: boolean) {
+    const id = ++modeRequest.current
+    function apply() {
+      if (id !== modeRequest.current) return
+      setTab(tab)
+      setTj(useTj)
+    }
+    if (useTj) apply()
+    else void withRail(apply)
+  }
+
   async function withRail(action?: () => void) {
     if (!network.stations.length) {
       setRailStatus('Memuat jaringan rel…')
@@ -908,7 +921,7 @@ function App({ initial }: { initial: Network }) {
         setRailStatus('')
       } catch {
         pendingRail.current = null
-        setRailStatus('Jaringan rel belum tersedia. Periksa koneksi dan coba lagi.')
+        setRailStatus('Data rel gagal dimuat atau tidak konsisten. Pilih ulang untuk mencoba lagi.')
         return
       }
     }
@@ -1127,8 +1140,7 @@ function App({ initial }: { initial: Network }) {
                     key={name}
                     aria-pressed={tab === name}
                     onClick={() => {
-                      if (name !== 'Transit') void withRail(() => { setTab(name); setTj(false) })
-                      else setTab(name)
+                      chooseMode(name, name === 'Transit' && tj)
                       setFocus(false)
                       expand(true)
                     }}
@@ -1140,8 +1152,8 @@ function App({ initial }: { initial: Network }) {
             )}
             {!selected && tab === 'Transit' && (
               <div className="score-mode" role="group" aria-label="Mode skor">
-                <button aria-pressed={!tj} onClick={() => withRail(() => setTj(false))}>Rel Saja</button>
-                <button aria-pressed={tj} onClick={() => setTj(true)}>TransJakarta saja</button>
+                <button aria-pressed={!tj} onClick={() => chooseMode('Transit', false)}>Rel Saja</button>
+                <button aria-pressed={tj} onClick={() => chooseMode('Transit', true)}>TransJakarta saja</button>
               </div>
             )}
             {railStatus && <p role="status">{railStatus}</p>}
@@ -1157,6 +1169,12 @@ function App({ initial }: { initial: Network }) {
               <div className="pin-tools pending">
                 <span>Pilih lokasi {slots[active]} di peta.</span>
                 <button onClick={() => setActive(0)}>Batal</button>
+              </div>
+            )}
+            {!selected && !tj && rows.length > 0 && arterial.status === 'error' && (
+              <div className="tj-error" role="alert">
+                <span>Data jalan arteri belum tersedia. Skor gabungan sementara tanpa koreksi arteri.</span>
+                {arterial.retry && <button onClick={arterial.retry}>Coba lagi</button>}
               </div>
             )}
             {!selected && !tj && rows.length > 2 && (
@@ -1412,7 +1430,7 @@ function Startup() {
       <h1>Jangkau</h1>
       {error ? (
         <>
-          <p role="alert">Data jaringan gagal dimuat. Periksa koneksi.</p>
+          <p role="alert">Data rel gagal dimuat atau tidak konsisten. Coba muat ulang.</p>
           <button className="surface" onClick={() => location.reload()}>
             Muat ulang
           </button>

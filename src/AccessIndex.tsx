@@ -75,7 +75,7 @@ export function AccessIndex({
           {gateStatus === 'missing' ? 'Data gerbang tol belum tersedia.' : 'Memuat gerbang tol…'}
         </p>
       )}
-      {combined && loadingRoads && <p role="status">Memuat jalan arteri…</p>}
+      {combined && loadingRoads && <p role="status">Memuat jalan arteri. Skor sementara tanpa koreksi arteri.</p>}
       {combined && !transitEnabled && <p>Aktifkan moda rel untuk melihat skor gabungan.</p>}
       {rows.length <= 2 && (
         <div className="index-pins" aria-live="polite">

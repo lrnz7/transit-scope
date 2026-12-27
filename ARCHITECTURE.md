@@ -2,6 +2,12 @@
 
 Jangkau adalah aplikasi satu halaman yang menghitung akses rel, akses tol dan skor gabungan di browser. Vite membangun React dan TypeScript, Tailwind CSS dan CSS aplikasi mengatur antarmuka. Leaflet menampilkan peta. Turf.js menangani geometri analisis.
 
+## Integritas skor dan pemulihan
+
+Tautan memakai representasi desimal asli koordinat JavaScript. Pilihan mode memiliki nomor urut sehingga hanya permintaan terbaru yang boleh mengalihkan tab. Sebelum jaringan rel masuk ke aplikasi, `loadNetwork` memeriksa bentuk data, ID, moda, koridor dan urutan tetangga. Jika gagal, pemuatan berikutnya membaca ulang kedua berkas.
+
+`useRoadData` membedakan idle, loading, ready dan error. Permintaan dibatalkan setelah 15 detik. Pengguna dapat mencoba lagi bila data arteri tersedia dalam build. Selama jarak arteri belum tersedia, `saw` menandai skor gabungan dengan `provisional` dan panel menahan ekspor CSV.
+
 ## Komparasi dan berbagi
 
 `src/lib/compare/shareUrl.ts` membaca parameter `m=rel|tj`, filter rel opsional `f` dan hingga lima parameter `p=lat,lon,nama` sebelum inisialisasi peta. Nama maksimal 24 karakter dan koordinat memakai batas yang sama dengan zona jalan kaki. Tautan tidak menyimpan skor atau poligon. Pengguna mengaktifkan sendiri sakelar zona TJ untuk memeriksa bonus. Parameter lokasi dikeluarkan dari Analytics.

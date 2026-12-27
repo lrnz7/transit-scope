@@ -66,6 +66,8 @@ test('potongan linear dengan satu pembulatan akhir', () => {
   assert.deepEqual([0, 250, 1125, 2000, 3000].map(arterialFactor), [1, 1, 0.875, 0.75, 0.75])
   assert.equal(saw(80, 81, 50, 2000).score, 60)
   assert.equal(saw(80, 81, 50, null).score, 81)
+  assert.equal(saw(80, 81, 50, null).provisional, true)
+  assert.equal(saw(80, 81, 50, 0).provisional, false)
   assert.equal(saw(80, 81, 50, 250).rawSawScore, 80.5)
 })
 

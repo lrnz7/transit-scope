@@ -1,5 +1,22 @@
 # Riwayat Jangkau
 
+## [7.5.1]
+
+### Added
+* Tombol **Coba lagi** untuk data arteri dan indikator skor gabungan sementara.
+
+### Changed
+* Tautan baru mempertahankan presisi koordinat asli. Ekspor CSV menunggu koreksi arteri saat skor gabungan masih sementara.
+
+### Fixed
+* B01. Skor di dekat batas jarak tetap sama setelah tautan dibuka kembali.
+* B02. Respons rel yang terlambat tidak lagi mengganti pilihan mode terbaru.
+* B03. Pengguna dapat memuat ulang data arteri yang gagal tanpa kehilangan lokasi.
+* B04. Jangkau memeriksa koridor, moda dan tetangga sebelum menampilkan jaringan rel. Data yang tidak konsisten memunculkan pilihan pemulihan.
+
+### Notes
+* Rumus skor tetap sama. Tautan lama tetap terbaca dengan presisi yang tersimpan.
+
 ## [7.5.0] - 2026-12-27
 
 * Kolom pencarian yang kosong menampilkan **Pilih alamat di peta**, alamat tersimpan dan pilihan menyimpan titik pin. Setelah memilih titik atau hasil pencarian alamat, pengguna bisa memberi nama dan menyimpannya di browser.
