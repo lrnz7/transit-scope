@@ -5,6 +5,15 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+function digest(file: string) {
+  return 'sha256-' + createHash('sha256').update(readFileSync('public/data/' + file)).digest('base64')
+}
+export const railSnapshot = {
+  stations: digest('stations.geojson'),
+  walking: digest('walk-isochrones.geojson'),
+}
+const railVersion = createHash('sha256').update(JSON.stringify(railSnapshot)).digest('hex').slice(0, 16)
+
 const zoneFile = 'public/data/tj-isochrones.geojson'
 const integrity = existsSync(zoneFile)
   ? 'sha256-' + createHash('sha256').update(readFileSync(zoneFile)).digest('base64')
@@ -35,6 +44,7 @@ export default defineConfig(({ mode }) => ({
     },
   },
   define: {
+    'import.meta.env.RAIL_SNAPSHOT': JSON.stringify(railSnapshot),
     'import.meta.env.TJ_ZONES_INTEGRITY': JSON.stringify(integrity),
     'import.meta.env.ROAD_FILES': JSON.stringify(
       ['toll-gates', 'arterial-roads'].filter((name) => existsSync(`public/data/${name}.geojson`)),
@@ -75,7 +85,7 @@ export default defineConfig(({ mode }) => ({
           {
             urlPattern: /\/data\/walk-isochrones\.geojson$/,
             handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'transitscope-walking-v2', cacheableResponse: { statuses: [200] } },
+            options: { cacheName: 'transitscope-walking-' + railVersion, cacheableResponse: { statuses: [200] } },
           },
           {
             urlPattern: /\/data\/(toll-gates|arterial-roads)\.geojson$/,

@@ -1,3 +1,5 @@
+import 'fake-indexeddb/auto'
+import { IDBFactory } from 'fake-indexeddb'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { addressKey, readAddresses, updateAddresses } from '../src/lib/savedAddresses.ts'
@@ -8,6 +10,7 @@ const save = address => updateAddresses({ type: 'save', address })
 const remove = address => updateAddresses({ type: 'delete', address })
 
 function storage(t, raw = null) {
+  globalThis.indexedDB = new IDBFactory()
   const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
   t.after(() => {
     if (original) Object.defineProperty(globalThis, 'localStorage', original)
@@ -18,6 +21,10 @@ function storage(t, raw = null) {
       assert.equal(key, addressKey)
       return raw
     },
+    removeItem(key) {
+      assert.equal(key, addressKey)
+      raw = null
+    },
     setItem(key, value) {
       assert.equal(key, addressKey)
       raw = value
@@ -27,19 +34,19 @@ function storage(t, raw = null) {
   return store
 }
 
-test('simpan hanya nama dan titik, tolak nama ganda dan hapus satu alamat', t => {
+test('simpan hanya nama dan titik, tolak nama ganda dan hapus satu alamat', async t => {
   storage(t)
-  assert.deepEqual(readAddresses().items, [])
-  save({ ...home, name: '  Rumah  ', query: 'tidak disimpan' })
-  save(work)
-  assert.throws(() => save({ ...work, name: 'rumah' }), /sudah dipakai/)
-  assert.deepEqual(readAddresses().items, [work, home])
-  assert.throws(() => remove({ ...home, point: work.point }), /sudah berubah/)
-  remove(home)
-  assert.deepEqual(readAddresses().items, [work])
+  assert.deepEqual((await readAddresses()).items, [])
+  await save({ ...home, name: '  Rumah  ', query: 'tidak disimpan' })
+  await save(work)
+  await assert.rejects(() => save({ ...work, name: 'rumah' }), /sudah dipakai/)
+  assert.deepEqual((await readAddresses()).items, [work, home])
+  await assert.rejects(() => remove({ ...home, point: work.point }), /sudah berubah/)
+  await remove(home)
+  assert.deepEqual((await readAddresses()).items, [work])
 })
 
-test('baca dan tulis menyaring bentuk, nama, urutan koordinat dan batas peta', t => {
+test('baca dan tulis menyaring bentuk, nama, urutan koordinat dan batas peta', async t => {
   const invalid = [
     null, [], 'alamat', {}, { ...home, name: 4 }, { ...home, name: '   ' },
     { ...home, name: 'a'.repeat(81) }, { ...home, name: 'A\u200bB' },
@@ -47,39 +54,68 @@ test('baca dan tulis menyaring bentuk, nama, urutan koordinat dan batas peta', t
       [105, -13], [NaN, 0], [105, Infinity]].map(point => ({ name: 'Rusak', point })),
   ]
   storage(t, JSON.stringify({ version: 1, addresses: [...invalid, home, home] }))
-  assert.ok(readAddresses().warning)
-  assert.deepEqual(readAddresses().items, [home])
-  for (const address of invalid) assert.throws(() => save(address), RangeError)
-  save(work)
-  assert.deepEqual(readAddresses(), { items: [work, home] })
+  assert.ok((await readAddresses()).warning)
+  assert.deepEqual((await readAddresses()).items, [home])
+  for (const address of invalid) await assert.rejects(() => save(address), RangeError)
+  await save(work)
+  assert.deepEqual(await readAddresses(), { items: [work, home] })
 })
 
-test('JSON rusak tidak menghalangi simpan baru, versi lebih baru tidak ditimpa', t => {
+test('JSON rusak tidak menghalangi simpan baru, versi lebih baru tidak ditimpa', async t => {
   const store = storage(t)
   for (const raw of ['{', 'null', '[]', '{}', '{"version":1,"addresses":{}}']) {
     store.setItem(addressKey, raw)
-    assert.deepEqual(readAddresses().items, [])
-    assert.ok(readAddresses().warning)
+    assert.deepEqual((await readAddresses()).items, [])
+    assert.ok((await readAddresses()).warning)
     assert.equal(store.getItem(addressKey), raw)
   }
-  save(home)
-  assert.deepEqual(readAddresses().items, [home])
+  await save(home)
+  assert.deepEqual((await readAddresses()).items, [home])
   const newer = JSON.stringify({ version: 2, addresses: [work] })
   store.setItem(addressKey, newer)
-  assert.throws(() => save(home), /Perbarui/)
+  await assert.rejects(() => save(home), /Perbarui/)
   assert.equal(store.getItem(addressKey), newer)
 })
 
-test('penyimpanan diblokir atau kuota penuh tidak melaporkan simpan berhasil', t => {
-  const store = storage(t)
-  save(home)
-  store.setItem = () => { throw new DOMException('', 'QuotaExceededError') }
-  assert.throws(() => save(work), /Penyimpanan/)
-  assert.throws(() => remove(home), /Penyimpanan/)
-  assert.deepEqual(readAddresses().items, [home])
-  Object.defineProperty(globalThis, 'localStorage', {
-    configurable: true, get() { throw new DOMException('', 'SecurityError') },
+test('migrasi berulang, konflik nama dan kegagalan commit', async t => {
+  const raw = JSON.stringify({ version: 1, addresses: [home, null, home, work] })
+  const store = storage(t, raw)
+  const put = IDBObjectStore.prototype.put
+  const failure = t.mock.method(IDBObjectStore.prototype, 'put', function (...args) {
+    const request = put.apply(this, args)
+    request.addEventListener('success', () => this.transaction.abort())
+    return request
   })
-  assert.deepEqual(readAddresses().items, [])
-  assert.throws(() => save(work), /Penyimpanan/)
+  assert.equal((await readAddresses()).readOnly, true)
+  assert.equal(store.getItem(addressKey), raw)
+  await assert.rejects(save(home), /Penyimpanan/)
+  failure.mock.restore()
+  assert.deepEqual((await readAddresses()).items, [home, work])
+  assert.equal(store.getItem(addressKey), null)
+  store.setItem(addressKey, JSON.stringify({ version: 1, addresses: [{ ...work, name: 'rumah' }] }))
+  assert.deepEqual((await readAddresses()).items, [home, work])
+  assert.equal(store.getItem(addressKey), null)
+  await assert.rejects(save({ ...work, point: [110, -6] }), RangeError)
+})
+
+test('IndexedDB diblokir mempertahankan alamat lama untuk dibaca', async t => {
+  const raw = JSON.stringify({ version: 1, addresses: [home] })
+  const store = storage(t, raw)
+  t.mock.method(indexedDB, 'open', () => { throw new DOMException('', 'SecurityError') })
+  const book = await readAddresses()
+  assert.deepEqual(book.items, [home])
+  assert.ok(book.readOnly && book.warning)
+  await assert.rejects(save(work), /Penyimpanan/)
+  assert.equal(store.getItem(addressKey), raw)
+})
+
+test('gagal tulis setelah migrasi tidak mengubah daftar', async t => {
+  storage(t)
+  await save(home)
+  t.mock.method(IDBObjectStore.prototype, 'put', () => {
+    throw new DOMException('', 'QuotaExceededError')
+  })
+  await assert.rejects(save(work), /Penyimpanan/)
+  await assert.rejects(remove(home), /Penyimpanan/)
+  assert.deepEqual((await readAddresses()).items, [home])
 })

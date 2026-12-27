@@ -10,7 +10,7 @@ Tautan memakai representasi desimal asli koordinat JavaScript. Pilihan mode memi
 
 ## Komparasi dan berbagi
 
-`src/lib/compare/shareUrl.ts` membaca parameter `m=rel|tj`, filter rel opsional `f` dan hingga lima parameter `p=lat,lon,nama` sebelum inisialisasi peta. Nama maksimal 24 karakter dan koordinat memakai batas yang sama dengan zona jalan kaki. Tautan tidak menyimpan skor atau poligon. Pengguna mengaktifkan sendiri sakelar zona TJ untuk memeriksa bonus. Parameter lokasi dikeluarkan dari Analytics.
+`src/lib/compare/shareUrl.ts` membaca parameter `m=rel|tj`, filter rel opsional `f` dan hingga lima parameter `p=lat,lon,nama` sebelum inisialisasi peta. Nama maksimal 24 karakter dan koordinat memakai batas yang sama dengan zona jalan kaki. Tautan tidak menyimpan skor atau poligon. Pengguna mengaktifkan sendiri sakelar zona TJ untuk memeriksa bonus. Parameter lokasi dikeluarkan dari Analytics. Aksi Hapus semua menghapus seluruh parameter `p` melalui `history.replaceState`.
 
 `SharePanel` memilih hingga tiga pin terisi dari peta dan memberi huruf A–C sesuai urutan pilihan di peta. Hanya pilihan ini masuk tautan. `buildSummary` memakai laporan skor yang sama dengan peta. Untuk halte atau stasiun terdekat, poligon terkecil yang memuat pin menentukan zona. Di luar zona berbeda dari klaster tanpa data. Jarak dan pemenang terdekat selalu berdasarkan meter lurus, termasuk saat halte penentu skor TJ berbeda. Tabel dan `formatWhatsapp` membaca satu `ComparisonSnapshot`.
 
@@ -199,19 +199,21 @@ Dua pin mempertahankan tampilan berdampingan. Untuk 3–5 pin, `src/Ranking.tsx`
 
 `src/lib/basemap.ts` memilih CARTO Positron jika VITE_CARTO_API_KEY terisi saat build. Selain itu OSM menjadi satu-satunya pilihan aktif. Nilai VITE_* terlihat di klien. Penyedia menerima permintaan tile sesuai area peta. Pada zoom 19, Leaflet memperbesar tile CARTO level 18 dan meminta tile OSM level 19 sesuai `maxNativeZoom` masing-masing.
 
-`attachBase` memakai satu TileLayer untuk penyedia terpilih. `keepBuffer: 4` mempertahankan tile di sekitar layar saat Leaflet memangkas tile lama. `updateWhenIdle: true` menunggu pan selesai dan `updateWhenZooming: false` menunda pembaruan selama animasi zoom. Pengaturan ini mengurangi kedipan, tetapi area baru tetap memerlukan jaringan atau cache. Pergantian penyedia melepas layer dan listener lama. Bila semua tile gagal, peta menampilkan peringatan dan mencoba menggambar ulang saat peristiwa `online`. Pemilihan otomatis OSM berlaku saat kunci CARTO kosong. Kegagalan jaringan tidak memindahkan penyedia secara otomatis.
+`attachBase` memakai satu TileLayer untuk penyedia terpilih. `keepBuffer: 4` mempertahankan tile di sekitar layar saat Leaflet memangkas tile lama. `updateWhenIdle: true` menunggu pan selesai dan `updateWhenZooming: false` menunda pembaruan selama animasi zoom. Pengaturan ini mengurangi kedipan, tetapi area baru tetap memerlukan jaringan atau cache. Pergantian penyedia melepas layer dan listener lama. Status tile mengikuti peristiwa `tileload` dan `tileerror`. Bila semua tile yang memotong layar pada zoom aktif gagal, peta menampilkan peringatan dan mencoba menggambar ulang saat peristiwa `online`. Pemilihan otomatis OSM berlaku saat kunci CARTO kosong. Kegagalan jaringan tidak memindahkan penyedia secara otomatis.
 
 ## Pencarian dan alamat pribadi
 
 Kolom kosong menampilkan alamat tersimpan dan **Pilih alamat di peta**. Pengguna bisa mengetuk peta atau memakai panah dan Enter. Tawaran simpan mengikuti titik yang baru dipilih meskipun slot aktif otomatis beralih. Memilih alamat tersimpan menaruh titik di pin aktif tanpa menyalin nama pribadi ke label berbagi.
 
-`src/lib/savedAddresses.ts` memeriksa kunci `jangkau.addresses.v1` di `localStorage`. Objek versi 1 berisi `addresses`, maksimal 50 pasangan `{ name, point }`. Nama unik tanpa membedakan kapital, maksimal 80 karakter. Setiap `point` berisi dua angka dalam urutan bujur, lintang. Keduanya harus lolos `Number.isFinite` dan berada di dalam `mapBounds`. Pembacaan mengabaikan entri rusak tanpa menulis balik. Dialog menampilkan kegagalan tulis. Data versi lebih baru tetap utuh. Perubahan di tab lain memperbarui daftar melalui peristiwa `storage`.
+Database IndexedDB `transitscope` versi 2 menyimpan Favorit dan Alamat Pribadi secara terpisah dalam satu database. Store `addresses` menyimpan daftar pada kunci `book` dengan batas 50 alamat. Setiap alamat berisi nama unik tanpa membedakan kapital (maksimal 80 karakter) dan titik [bujur, lintang]. Pengecekan `inArea` memakai cakupan Jabodetabek yang sama untuk alamat, favorit dan tautan berbagi. Nama alamat pribadi tidak disalin ke label pin atau cadangan Favorit.
+
+`src/lib/savedAddresses.ts` membaca data lama dari `localStorage` pada kunci `jangkau.addresses.v1`. Migrasi melewati entri rusak dan mengutamakan nama yang sudah ada di IndexedDB. Aplikasi menghapus kunci lama hanya setelah transaksi selesai dan isinya masih sama. JSON rusak atau versi yang lebih baru tetap utuh. Jika IndexedDB gagal, daftar lama tersedia untuk dibaca dengan peringatan. Pencarian membaca ulang daftar saat kolom atau jendela mendapat fokus.
 
 Pencocokan nama alamat tersimpan, stasiun dan kota berjalan lokal. Tombol alamat dan Enter mengirim teks ke Nominatim melalui `src/lib/geocoding.ts` dengan batas negara Indonesia, prioritas Jabodetabek dan Jawa, jeda 450 ms, pembatalan kueri lama, pembatasan laju per tab dan cache memori. VITE_NOMINATIM_URL dapat menunjuk proksi sendiri.
 
 ## Favorit di IndexedDB
 
-`src/Favorites.tsx` memanggil `src/lib/storage.ts`. Database `transitscope` versi 1 memiliki object store `favorites` dengan kunci `id` berupa UUID. Rekaman menyimpan `name`, `a`, `b`, `modes` dan `updatedAt`. Pin B bernilai null pada Single. Kolom opsional `extra` menyimpan hingga tiga koordinat tambahan dan `labels` menyimpan label setiap pin. Cadangan lama tetap valid. Daftar diurutkan dari perubahan terbaru. Saat pemulihan, aplikasi mencocokkan moda dengan jaringan saat ini dan menghitung ulang laporan. Skor, geometri gerbang, bobot dan tile tidak disalin ke favorit.
+`src/Favorites.tsx` memanggil `src/lib/storage.ts`. Database `transitscope` versi 2 memiliki object store `favorites` dengan kunci `id` berupa UUID. Rekaman menyimpan `name`, `a`, `b`, `modes` dan `updatedAt`. Pin B bernilai null pada Single. Kolom opsional `extra` menyimpan hingga tiga koordinat tambahan dan `labels` menyimpan label setiap pin. Cadangan lama tetap valid. Setiap pembacaan memvalidasi ulang struktur dan waktu pembaruan. Aplikasi melewati rekaman rusak. Daftar diurutkan dari perubahan terbaru. Saat pemulihan, aplikasi mencocokkan moda dengan jaringan saat ini dan menghitung ulang laporan. Skor, geometri gerbang, bobot dan tile tidak disalin ke favorit.
 
 Setiap operasi menunggu transaksi selesai sebelum menutup koneksi. Ekspor menghasilkan JSON berformat Jangkau versi 1. Impor juga menerima cadangan TransitScope versi 1. Impor memeriksa format, versi, isi setiap rekaman serta ID ganda sebelum menulis. Transaksi menambahkan ID baru dan melewati ID yang sudah tersimpan. Favorit bertahan antar-sesi pada profil browser dan origin yang sama selama data situs tersedia. Penghapusan data situs menghapus favorit lokal. Gunakan ekspor untuk cadangan dan perpindahan perangkat.
 
@@ -226,8 +228,10 @@ Setiap operasi menunggu transaksi selesai sebelum menutup koneksi. Ekspor mengha
 | `data/tj-isochrones.geojson` | NetworkFirst 4 detik, `transitscope-tj-isochrones-v1`, satu berkas hingga 30 hari | Skor memakai jarak lurus jika salinan valid tidak tersedia. |
 | `data/tj-stops.geojson` | Aturan NetworkFirst tersendiri di `transitscope-bus`, batas tunggu 4 detik | Memakai salinan sebelumnya jika tersedia. Aturan lapisan bus tetap tanpa batas waktu. |
 | Gerbang dan arteri | NetworkFirst di `transitscope-roads` | Hanya berkas yang sudah dimuat dan masih tersimpan dapat digunakan. |
-| Zona jalan kaki | StaleWhileRevalidate di `transitscope-walking-v2` | Pin pertama setelah pembaruan memuat data dengan metadata luas dan snap. Salinan tersimpan dapat dipakai offline. |
+| Zona jalan kaki | StaleWhileRevalidate di `transitscope-walking-<versi>` | Versi cache bergantung pada isi berkas stasiun dan zona. |
 | Tile CARTO dan OSM | CacheFirst di `transitscope-tiles`, maksimal 600 entri selama 14 hari | Detail jalan dapat kosong di lokasi atau zoom yang belum tersimpan. |
+
+Vite menyematkan pasangan hash SHA-256 untuk stasiun dan zona jalan kaki ke dalam build. Browser memeriksa setiap berkas melalui opsi `integrity` pada Fetch. Jika permintaan gagal tanpa pembatalan, aplikasi mencoba sekali lagi dengan URL baru dan `cache: reload`, tetap memakai hash yang sama. Zona yang gagal diverifikasi tidak dipakai.
 
 Cache runtime menyimpan respons HTTP 200. Data skor TJ, lapisan bus, tol, arteri dan zona jalan kaki dikecualikan dari precache. Pencarian alamat eksternal membutuhkan jaringan untuk kueri baru. Vite menghasilkan `dist/` untuk root `/`. `vercel.json` menangani rute SPA dan mencegah penggunaan salinan HTTP lama untuk `sw.js`.
 

@@ -1,5 +1,6 @@
 import { MapPin, X } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { supportsPopover } from './lib/popover'
+import { useRef, useState } from 'react'
 import { presets, slots, weights, type Alternative, type NearestGates } from './lib/saw'
 import { ArterialChip, GateList } from './Ranking'
 import { metersText } from './MapView'
@@ -24,21 +25,36 @@ type Props = {
 }
 
 function PriorityHelp() {
+  const native = supportsPopover()
+  const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  function close() {
+    setOpen(false)
+    trigger.current?.focus()
+  }
   return (
-    <div className="priority">
+    <div className="priority" onKeyDown={event => {
+      if (open && event.key === 'Escape') {
+        event.stopPropagation()
+        close()
+      }
+    }}>
       <h3>Fokus penilaian</h3>
-      <button popoverTarget="priority-help" aria-label="Tentang fokus penilaian">
+      <button ref={trigger} popoverTarget={native ? 'priority-help' : undefined}
+        aria-expanded={native ? undefined : open} aria-controls="priority-help"
+        onClick={native ? undefined : () => setOpen(!open)} aria-label="Tentang fokus penilaian">
         <span aria-hidden>?</span>
       </button>
       <span className="weight-order">Transit / Tol</span>
-      <div id="priority-help" popover="auto">
+      <div id="priority-help" popover={native ? 'auto' : undefined} hidden={!native && !open}>
         <b>Cara menghitung skor</b>
         <p>Jarak ke jalan utama bisa mengurangi skor gabungan.</p>
         <p>
           <b>Naik transportasi umum</b> memberi bobot 70% pada rel. <b>Seimbang</b> memberi
           masing-masing 50%. <b>Prioritas akses tol</b> memberi bobot 70% pada tol.
         </p>
-        <button popoverTarget="priority-help" popoverTargetAction="hide">
+        <button popoverTarget={native ? 'priority-help' : undefined}
+          popoverTargetAction={native ? 'hide' : undefined} onClick={native ? undefined : close}>
           Tutup
         </button>
       </div>

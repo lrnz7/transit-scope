@@ -1,3 +1,4 @@
+import { overlayOpen } from './lib/popover'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Analytics } from '@vercel/analytics/react'
@@ -21,7 +22,7 @@ import type { Position } from 'geojson'
 import { MapView, metersText, type MapNavigation } from './MapView'
 import { basemaps, defaultBase, type Base } from './lib/basemap'
 import { searchAddress, type Address } from './lib/geocoding'
-import { addressKey, readAddresses, type AddressAction } from './lib/savedAddresses'
+import { readAddresses, type Book, type AddressAction } from './lib/savedAddresses'
 import { AddressDialog } from './AddressDialog'
 import { changePlan, type PlanFilters, type PlanState } from './lib/planned'
 import JutpiOptions from './JutpiOptions'
@@ -82,7 +83,7 @@ function Search({
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const [online, setOnline] = useState(navigator.onLine)
-  const [book, setBook] = useState(readAddresses)
+  const [book, setBook] = useState<Book>({ items: [] })
   const [addresses, setAddresses] = useState<Address[]>([])
   const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'empty'>('idle')
   const normalize = (s: string) =>
@@ -142,9 +143,8 @@ function Search({
     }
   }
   useEffect(() => {
-    function refreshBook(event: StorageEvent) {
-      if (event.key === addressKey || event.key === null) setBook(readAddresses())
-    }
+    function refreshBook() { void readAddresses().then(setBook) }
+    refreshBook()
     function connection() {
       setOnline(navigator.onLine)
       if (!navigator.onLine) {
@@ -163,7 +163,7 @@ function Search({
       }
     }
     window.addEventListener('keydown', shortcut)
-    window.addEventListener('storage', refreshBook)
+    window.addEventListener('focus', refreshBook)
     window.addEventListener('online', connection)
     window.addEventListener('offline', connection)
     return () => {
@@ -171,7 +171,7 @@ function Search({
       window.removeEventListener('online', connection)
       window.removeEventListener('offline', connection)
       window.removeEventListener('keydown', shortcut)
-      window.removeEventListener('storage', refreshBook)
+      window.removeEventListener('focus', refreshBook)
     }
   }, [])
   return (
@@ -203,7 +203,7 @@ function Search({
             setOpen(true)
           }}
           onFocus={() => {
-            setBook(readAddresses())
+            void readAddresses().then(setBook)
             setOpen(true)
           }}
           onClick={() => setOpen(true)}
@@ -431,6 +431,7 @@ function Filters({
                 </span>
               </button>
             )}
+            {!tj && hotspot && <p>Hotspot menghitung semua moda rel. Skor pin mengikuti filter moda.</p>}
             {!tj && network.modes.map((mode) => {
               const on = modes.includes(mode)
               const colors = new Set(
@@ -951,6 +952,9 @@ function App({ initial }: { initial: Network }) {
     expand(pins.length > 2 && !!point)
   }
   function clearPins() {
+    const url = new URL(location.href)
+    url.searchParams.delete('p')
+    history.replaceState(history.state, '', url)
     setAddressPrompt(null)
     setPins([null, null])
     setAllZones(true)
@@ -1043,7 +1047,7 @@ function App({ initial }: { initial: Network }) {
         (collapsed ? ' collapsed' : '')
       }
       onKeyDown={(e) => {
-        if (e.key !== 'Escape' || document.querySelector('dialog[open], :popover-open')) return
+        if (e.key !== 'Escape' || overlayOpen()) return
         if (picking) setAddressPrompt(null)
         else close()
       }}
@@ -1343,6 +1347,7 @@ function App({ initial }: { initial: Network }) {
           setVisibility({ gates: true, roads: true })
           setHideRail(true)
           setBus([])
+          setShowStops(false)
           setHotspot(false)
           setPlanned(null)
           select(null)

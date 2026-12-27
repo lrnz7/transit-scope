@@ -15,10 +15,10 @@ export function AddressDialog({ action, close }: { action: AddressAction; close:
   return (
     <dialog className="favorites" ref={dialog} aria-labelledby="address-title" onClose={close}>
       <article>
-        <form onSubmit={event => {
+        <form onSubmit={async event => {
           event.preventDefault()
           try {
-            updateAddresses({ type: action.type, address: { name, point: [lon, lat] } })
+            await updateAddresses({ type: action.type, address: { name, point: [lon, lat] } })
             dialog.current?.close()
           } catch (err) {
             setError(err instanceof Error ? err.message : 'Gagal memperbarui alamat.')

@@ -1,5 +1,25 @@
 # Riwayat Jangkau
 
+## [7.5.2]
+
+### Added
+* Migrasi otomatis Alamat Pribadi dari `jangkau.addresses.v1` ke IndexedDB. Jika IndexedDB tidak tersedia, Jangkau menampilkan peringatan dan alamat lama tetap bisa dibaca.
+
+### Changed
+* Favorit dan Alamat Pribadi memakai database yang sama. Nama alamat pribadi tetap lokal.
+* B12 — Hotspot menjelaskan bahwa skornya mencakup semua moda rel. Laporan pin mengikuti filter moda.
+
+### Fixed
+* B05 dan B09 — Simpan dan impor memeriksa batas Jabodetabek. Daftar Favorit melewati rekaman rusak, termasuk waktu pembaruan yang tidak valid.
+* B06 — **Hapus semua** menghapus koordinat dari URL agar pin tidak muncul lagi setelah halaman dimuat ulang.
+* B07 — Peringatan peta dasar hanya memperhitungkan tile di layar pada tingkat zoom aktif.
+* B08 — Bantuan bobot dan tombol Escape tetap berfungsi di browser tanpa dukungan penuh untuk popover.
+* B10 — Jangkau memeriksa versi stasiun dan zona jalan kaki, lalu mengunduh ulang berkas yang tidak cocok.
+* B11 — **Hanya ini, Jalan dan Tol** juga mematikan titik halte TransJakarta.
+
+### Notes
+* Cadangan Favorit versi 1 tetap kompatibel dan hanya berisi Favorit. Formula skor dan dataset GeoJSON tetap sama.
+
 ## [7.5.1]
 
 ### Added

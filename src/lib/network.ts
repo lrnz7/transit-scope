@@ -1,3 +1,4 @@
+import { fetchRailFile } from './railSnapshot.ts'
 import type { Feature, LineString, Point } from 'geojson'
 
 export type Station = Feature<
@@ -26,7 +27,10 @@ export type Line = Feature<
 >
 
 async function read<T>(name: string): Promise<T[]> {
-  const response = await fetch('/data/' + name + '.geojson', { signal: AbortSignal.timeout?.(10000) })
+  const signal = AbortSignal.timeout?.(10000)
+  const response = name === 'stations'
+    ? await fetchRailFile('/data/stations.geojson', 'stations', signal)
+    : await fetch('/data/' + name + '.geojson', { signal })
   if (!response.ok) throw new Error(name)
   const { type, features } = await response.json()
   if (type !== 'FeatureCollection' || !Array.isArray(features) || !features.length) throw new Error(name)
