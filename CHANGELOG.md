@@ -1,5 +1,23 @@
 # Riwayat Jangkau
 
+## [7.6.0]
+
+### Added
+* S01–S02 — Indeks spasial untuk ruas arteri dan halte TJ, serta cache per koordinat dan versi data.
+* Benchmark perbandingan dengan v7.5.2 untuk satu, tiga dan lima pin.
+
+### Changed
+* S03–S04 — Peta memakai kembali ResizeObserver dan membatasi pencarian saat klik JUTPI ke kandidat di sekitar kursor.
+* S05 — Lapisan bus hanya menambah atau melepas kategori yang berubah. Rute terpilih tetap terbuka saat kategori lain selesai dimuat.
+* S06 — Generator dan aplikasi menentukan cakupan zona TJ dari data halte, lalu memeriksa anggota klaster, geometri dan kelengkapan zona.
+
+### Fixed
+* S07 — Dua hingga lima pin berdekatan ditampilkan terpisah dengan ujung tetap pada koordinat asli.
+* S08 — Proses pembuatan zona menolak koordinat di luar UTM 48S.
+
+### Notes
+* Formula skor, bobot SAW dan isi GeoJSON tetap sama. Cache perhitungan hanya berada di memori.
+
 ## [7.5.2]
 
 ### Added

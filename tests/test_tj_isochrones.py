@@ -152,8 +152,7 @@ class TestTj(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Incomplete full"):
             validate(self.data, groups, digest, "full")
         del groups["B06942P"]
-        with self.assertRaisesRegex(ValueError, "Expected 248"):
-            select_hubs(groups, "full")
+        self.assertEqual(select_hubs(groups, "full"), [key for key in keys if key != "B06942P"])
 
     def test_scope(self):
         groups, _ = load_stops()

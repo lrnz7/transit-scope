@@ -34,6 +34,14 @@ def render(ways):
     return list(build_station(station, ways))
 
 
+class ProjectionTest(unittest.TestCase):
+    def test_utm48s(self):
+        METRIC.transform([102, 108], [-80, 0])
+        for point in [(101, -6), (109, -6), (106, 1), (106, -81), ([106, 109], [-6, -6])]:
+            with self.assertRaisesRegex(ValueError, "EPSG:32748"):
+                METRIC.transform(*point)
+
+
 class RiverTest(unittest.TestCase):
     def test_fallback_splits_only_the_main_component(self):
         fragment = [(1, *xy(0, 2)), (2, *xy(0, -2))]

@@ -1,3 +1,4 @@
+import { spatialGrid } from './lib/spatial'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import L from 'leaflet'
 import {
@@ -137,6 +138,25 @@ function createOverlay(map: L.Map, makeSpace: Props['makeSpace']) {
     return entry
   }
 
+  let hits = spatialGrid<Entry>(128)
+  const rank = new Map<Entry, number>()
+  function indexPaths() {
+    hits = spatialGrid<Entry>(128)
+    rank.clear()
+    for (const entry of [...markers.values(), ...routes.values()]) {
+      rank.set(entry, rank.size)
+      const path = entry.path
+      if (path instanceof L.CircleMarker) {
+        const point = map.project(path.getLatLng())
+        hits.add(entry, point.x, point.y)
+      } else {
+        const bounds = path.getBounds()
+        const a = map.project(bounds.getNorthWest()), b = map.project(bounds.getSouthEast())
+        hits.add(entry, a.x, a.y, b.x, b.y)
+      }
+    }
+  }
+
   function zoom() {
     const changed = detailed !== (map.getZoom() >= 12)
     detailed = map.getZoom() >= 12
@@ -146,6 +166,7 @@ function createOverlay(map: L.Map, makeSpace: Props['makeSpace']) {
       entry.update(0)
       if (changed && detailed) entry.path.bringToFront()
     }
+    indexPaths()
   }
   map.on('zoomend', zoom)
 
@@ -197,6 +218,7 @@ function createOverlay(map: L.Map, makeSpace: Props['makeSpace']) {
       }
     }
     if (addedRoute) for (const entry of markers.values()) entry.path.bringToFront()
+    indexPaths()
   }
 
   return {
@@ -213,21 +235,22 @@ function createOverlay(map: L.Map, makeSpace: Props['makeSpace']) {
       let best = Infinity
       let selected: Entry | undefined
       let at = e.latlng
-      for (const index of [markers, routes])
-        for (const entry of index.values()) {
-          const path = entry.path
-          const point =
-            path instanceof L.CircleMarker
-              ? map.latLngToLayerPoint(path.getLatLng())
-              : path.closestLayerPoint(e.layerPoint)
-          if (!point) continue
-          const distance = point.distanceTo(e.layerPoint)
-          if (distance <= renderer.options.tolerance! && distance < best) {
-            selected = entry
-            at = map.layerPointToLatLng(point)
-            best = distance
-          }
+      const pixel = map.project(e.latlng)
+      const candidates = hits.near(pixel.x, pixel.y, renderer.options.tolerance! + 1)
+      for (const entry of [...candidates].sort((a, b) => rank.get(a)! - rank.get(b)!)) {
+        const path = entry.path
+        const point =
+          path instanceof L.CircleMarker
+            ? map.latLngToLayerPoint(path.getLatLng())
+            : path.closestLayerPoint(e.layerPoint)
+        if (!point) continue
+        const distance = point.distanceTo(e.layerPoint)
+        if (distance <= renderer.options.tolerance! && distance < best) {
+          selected = entry
+          at = map.layerPointToLatLng(point)
+          best = distance
         }
+      }
       if (!selected) return false
       popup.open(selected.items[0].properties.key, selected.items, at, false)
       return true

@@ -208,6 +208,7 @@ footer:has(.save) > .save {
   border: 1px solid #dbe1ea;
 }
 .pin {
+  padding-bottom: var(--stem);
   transform-origin: bottom center;
   transform: translate(-50%, -100%) rotate(var(--tilt));
 }
@@ -215,10 +216,15 @@ footer:has(.save) > .save {
   background: var(--pin);
   transform: rotate(calc(-1 * var(--tilt)));
 }
+.pin:before {
+  border-top-width: calc(var(--stem) + 8px);
+}
 .pin:after {
+  border-top-width: calc(var(--stem) + 5px);
   border-top-color: var(--pin);
 }
 .pin[data-active='false'] {
+  padding-bottom: calc(var(--stem) + 3px);
   z-index: 3;
   filter: drop-shadow(0 2px 2px #15203044);
 }

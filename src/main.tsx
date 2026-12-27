@@ -1,3 +1,4 @@
+import { memoPoints } from './lib/spatial'
 import { overlayOpen } from './lib/popover'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -836,21 +837,24 @@ function App({ initial }: { initial: Network }) {
   const points = useMemo(() => visiblePins.map(pin => pin?.point ?? null), [visiblePins])
   const offeredSlot = Array.isArray(addressPrompt) ? points.indexOf(addressPrompt) : -1
   const tjZones = tjLayer.zones
-  const nearbyTj = useMemo(() => tjIndex && tjZones
-    ? points.map(point => point ? tjZones.nearby(tjIndex, point) : undefined)
-    : undefined, [tjIndex, points, tjZones])
+  const nearbyAt = useMemo(() => tjIndex && tjZones
+    ? memoPoints(point => tjZones.nearby(tjIndex, point)) : undefined, [tjIndex, tjZones])
+  const nearbyTj = useMemo(() => nearbyAt && points.map(point => point ? nearbyAt(point) : undefined),
+    [nearbyAt, points])
   // Keep the map and panel on the same score snapshot, including empty comparison slots.
   const tjResults = useMemo(
     () => tj && tjIndex ? points.map(p => p && tjIndex.score(p[1], p[0], { bonusZone: tjZones?.bonusZone })) : null,
     [tj, tjIndex, points, tjZones],
   )
+  const reportAt = useMemo(() => memoPoints(point => analyze(point, network.stations, modes)), [network, modes])
+  const gatesAt = useMemo(() => memoPoints(point => nearestGates(point, gates)), [gates])
   const reports = useMemo(
-    () => visiblePins.map(pin => pin && { id: pin.id, ...analyze(pin.point, network.stations, modes) }),
-    [network, visiblePins, modes],
+    () => visiblePins.map(pin => pin && { id: pin.id, ...reportAt(pin.point) }),
+    [reportAt, visiblePins],
   )
   const nearest = useMemo(
-    () => points.map((point) => (point ? nearestGates(point, gates) : [])),
-    [points, gates],
+    () => points.map((point) => (point ? gatesAt(point) : [])),
+    [points, gatesAt],
   )
   const lines = useMemo(() => arterialLines(roads), [roads])
   const distances = useMemo(

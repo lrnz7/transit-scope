@@ -111,9 +111,9 @@ Skor 85–100 berarti Sangat baik, 70–84 Baik, 45–69 Cukup dan sisanya Terba
 
 ### Zona jalan kaki TJ
 
-`scripts/build-tj-isochrones.py` mendukung pilot lokal dan produksi 316 klaster. Setelah union per klaster dan radius, `scripts/tj_isochrones.py` menghapus lubang di bawah 2.500 m² dalam UTM 48S. Validator memeriksa hasil serialisasi sebelum mengganti berkas. Lihat [panduan build dan rollback](docs/tj-isochrone-plan.md).
+`scripts/build-tj-isochrones.py` mendukung pilot lokal dan produksi berdasarkan data halte aktif. Setelah union per klaster dan radius, `scripts/tj_isochrones.py` menghapus lubang di bawah 2.500 m² dalam UTM 48S. Proyeksi EPSG:32748 memakai meter, bujur 102°–108° BT dan lintang 80° LS hingga khatulistiwa. Di luar batas itu generator berhenti agar proyeksi lokal dipilih ulang. Validator memeriksa hasil serialisasi sebelum mengganti berkas. Lihat [panduan build dan rollback](docs/tj-isochrone-plan.md).
 
-Sakelar **Zona jalan kaki TJ** di laporan memuat `src/lib/tjIsochrones.ts` secara dinamis. Indeks memeriksa SHA-256 data halte dan anggota 316 klaster. Canvas `tjZones` menggambar maksimal sembilan poligon per pin. Mematikan sakelar atau keluar dari mode TJ membatalkan permintaan dan melepas Canvas. Data yang sudah valid dapat dipakai kembali selama sesi. Poin jarak tetap Euclidean. Hanya keragaman dan transit yang mendapat pemeriksaan tambahan di klaster dengan zona valid.
+Sakelar **Zona jalan kaki TJ** di laporan memuat `src/lib/tjIsochrones.ts` secara dinamis. Indeks memeriksa SHA-256 data halte dan anggota setiap klaster. Cakupan meliputi BRT terverifikasi dan klaster dengan minimal dua rute Transjabodetabek yang boleh dinaiki. Rute regional dikenali dari halte yang hanya melayani tier tersebut. Setiap klaster membutuhkan tiga radius atau alasan pengecualian eksplisit. Canvas `tjZones` menggambar maksimal sembilan poligon per pin. Mematikan sakelar atau keluar dari mode TJ membatalkan permintaan dan melepas Canvas. Data yang sudah valid dapat dipakai kembali selama sesi. Poin jarak tetap Euclidean. Hanya keragaman dan transit yang mendapat pemeriksaan tambahan di klaster dengan zona valid.
 
 ### Mode TransJakarta saja
 
@@ -141,11 +141,21 @@ Skor di stasiun disimpan sementara berdasarkan ID. `moveend` dan `resize` memicu
 
 Pada desktop tanpa layar sentuh, `edgePan.ts` memakai `requestAnimationFrame` dan `panBy` di tepi 32 px. Gerakan berhenti saat kursor meninggalkan peta, masuk panel, membuka dialog atau mulai menyeret. Fitur membutuhkan lebar minimal 760 px, kemampuan hover dan pointer presisi. Kecepatan tiap sumbu meningkat dari 60 hingga 300 px/detik saat kursor mendekati batas. Setiap frame membatasi interval waktu hingga 40 ms dan menyimpan sisa perpindahan subpiksel. Saat `data-edge-pan` aktif, `MapView` menunda pembaruan marker 80 ms untuk mengurangi render berulang.
 
+## Indeks spasial dan pengukuran peta
+
+Grid arteri mengindeks garis menurut kotak setiap segmen. Pencarian memakai jendela 0,008° lalu 0,04°. Jarak terbaik harus lebih kecil daripada batas bawah jarak ke luar jendela pada bidang lokal. Jika syarat itu gagal, aplikasi memeriksa semua garis.
+
+Grid halte TJ menyimpan klaster di setiap sel yang memuat peronnya. Aplikasi mempertahankan urutan klaster untuk jarak seri. Di sekitar Jabodetabek, kotak ±0,02° memuat lingkaran 2 km. Jika radius skor melebihi batas itu atau tiga halte terdekat belum terbukti berada di dalamnya, pencarian memakai seluruh jaringan.
+
+Cache menyimpan hingga 32 koordinat tanpa pembulatan per fungsi. Referensi data baru mengganti indeks dan cache. Perubahan filter rel, opsi skor TJ atau fungsi zona juga mengganti cache terkait. Jalankan `node scripts/benchmark-pins.mjs` dari root dengan Node 24 dan commit `90deedf` tersedia di Git untuk membandingkan median waktu per geseran setelah pemanasan.
+
+Klik JUTPI menyaring kandidat pada grid piksel dunia. Filter atau perubahan zoom memperbarui indeks. Jarak layar menentukan hasil akhir. Satu ResizeObserver per komponen marker memantau label dan panel. Untuk dua hingga lima pin, posisi huruf bergeser mengelilingi ujung pin tanpa mengubah titik analisis.
+
 ## Lapisan bus opsional
 
 1. [Konverter GTFS](docs/GTFS.md) memisahkan BRT, Non-BRT dan Transjabodetabek, melewati JAK, memeriksa batas koordinat lalu membulatkannya ke lima desimal. Tiap kategori menyimpan bentuk dan relasi halte sendiri.
 2. Setiap kategori (`brt`, `transjabo`, `nonbrt`) memiliki `bus-{kategori}-routes.geojson` berisi LineString dan `bus-{kategori}-stops.geojson` berisi Point. `route_ids` pada halte merujuk ke `route_id` pada rute atau `other_routes` untuk lintasan bersama. Vite mendeteksi setiap pasangan GeoJSON saat mulai. Sakelar awalnya mati dan hanya tersedia jika kedua berkas ada. Workbox mengecualikan bus dari precache. Setelah pengguna mengaktifkan kategori, `useFeed` memuat pasangan itu dan Workbox menyimpan respons dengan strategi NetworkFirst. Mematikan kategori membatalkan permintaan yang masih berlangsung.
-3. `BusLayer` mengelola garis dan area interaksi transparan 14 piksel. Saat zoom melintasi 13 atau 15, grup halte diperbarui dan halte bersama digabung menurut `stop_id`. Sorotan lintas kategori mengikuti `route_id`. Pilihan klik tetap disorot saat kursor melewati rute lain. Halte BRT muncul mulai zoom 13 dan Transjabodetabek mulai zoom 15.
+3. `BusLayer` mempertahankan objek per kategori dan memperbarui halte menurut ID yang berubah. Pilihan rute aktif bertahan saat feed lain masuk. Komponen ini mengelola garis dan area interaksi transparan 14 piksel. Saat zoom melintasi 13 atau 15, grup halte diperbarui dan halte bersama digabung menurut `stop_id`. Sorotan lintas kategori mengikuti `route_id`. Pilihan klik tetap disorot saat kursor melewati rute lain. Halte BRT muncul mulai zoom 13 dan Transjabodetabek mulai zoom 15.
 4. Garis, area interaksi dan halte menghentikan propagasi klik. `MapView` memakai klik kosong pertama untuk menghapus pilihan aktif. Data bus tetap di luar `loadNetwork()`, filter moda rel dan `analyze()`.
 5. Rute Non-BRT hanya tersedia saat BRT aktif. Mematikan BRT juga mematikan submenu. Garis Non-BRT muncul mulai zoom 13 dan halte mulai zoom 15. Di bawah zoom 13 hanya garis dan area klik rute terpilih yang bertahan hingga pengguna menutup pilihan.
 

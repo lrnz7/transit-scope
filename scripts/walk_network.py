@@ -9,7 +9,26 @@ CACHE = ROOT / "tmp/osm"
 DATA = ROOT / "public/data"
 OUTPUT = DATA / "walk-isochrones.geojson"
 GRAPH = CACHE / "walking.sqlite"
-METRIC = Transformer.from_crs(4326, 32748, always_xy=True)
+
+
+# Jabodetabek lies in WGS 84 / UTM zone 48S (EPSG:32748). Distances, snap
+# thresholds and polygon areas assume metres in this zone, with longitude first.
+class Utm48South:
+    def __init__(self):
+        self.projection = Transformer.from_crs(4326, 32748, always_xy=True)
+
+    def transform(self, lon, lat):
+        if isinstance(lon, (float, int)):
+            valid = 102 <= lon <= 108 and -80 <= lat <= 0
+        else:
+            valid = all(102 <= x <= 108 and -80 <= y <= 0
+                        for x, y in zip(lon, lat, strict=True))
+        if not valid:
+            raise ValueError("Outside UTM 48S (EPSG:32748). Select a local projection before building zones.")
+        return self.projection.transform(lon, lat)
+
+
+METRIC = Utm48South()
 WGS = Transformer.from_crs(32748, 4326, always_xy=True)
 RINGS = (400, 800, 1200)
 MAX_SNAP = 150
