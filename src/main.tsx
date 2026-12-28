@@ -53,6 +53,7 @@ import { Comparison } from './Comparison'
 import { SharePanel } from './SharePanel'
 import { cleanLabel, decodeShareUrl, labelLimit } from './lib/compare/shareUrl'
 import { SheetHandle, type SheetState } from './SheetHandle'
+import { PillSwitch } from './PillSwitch'
 import type { Favorite } from './lib/storage'
 import '@fontsource-variable/dm-sans'
 import 'leaflet/dist/leaflet.css'
@@ -1130,16 +1131,16 @@ function App({ initial }: { initial: Network }) {
               </div>
             )}
             {!selected && (
-              <div className="mode-picker" role="group" aria-label="Mode analisis">
-                <button aria-pressed={!comparing} onClick={() => changeMode(false)}>
-                  <MapPin weight="bold" aria-hidden />
-                  Single
-                </button>
-                <button aria-pressed={comparing} onClick={() => changeMode(true)}>
-                  <ArrowsLeftRight weight="bold" aria-hidden />
-                  Bandingkan
-                </button>
-              </div>
+              <PillSwitch
+                className="mode-picker"
+                label="Mode analisis"
+                value={comparing}
+                onChange={changeMode}
+                options={[
+                  { label: 'Single', icon: MapPin },
+                  { label: 'Bandingkan', icon: ArrowsLeftRight },
+                ]}
+              />
             )}
             {!selected && (
               <div className="index-tabs" role="group" aria-label="Indeks akses">
@@ -1159,14 +1160,16 @@ function App({ initial }: { initial: Network }) {
               </div>
             )}
             {!selected && tab === 'Transit' && (
-              <div className="score-mode" role="group" aria-label="Mode skor">
-                <button aria-pressed={!tj} onClick={() => chooseMode('Transit', false)}>
-                  <Train size={18} weight="bold" aria-hidden /> Rel Saja
-                </button>
-                <button aria-pressed={tj} onClick={() => chooseMode('Transit', true)}>
-                  <Bus size={18} weight="bold" aria-hidden /> TransJakarta<span className="sr-only"> saja</span>
-                </button>
-              </div>
+              <PillSwitch
+                className="score-mode"
+                label="Mode skor"
+                value={tj}
+                onChange={useTj => chooseMode('Transit', useTj)}
+                options={[
+                  { label: 'Rel Saja', icon: Train },
+                  { label: 'TransJakarta', ariaLabel: 'TransJakarta saja', icon: Bus },
+                ]}
+              />
             )}
             {railStatus && <p role="status">{railStatus}</p>}
             {!selected && comparing && rows.length > 0 && (

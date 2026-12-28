@@ -23,8 +23,6 @@ header .row {
 header h1 {
   font-size: clamp(19px, 1.65vw, 22px);
 }
-.mode-picker,
-.score-mode,
 .slot-pair,
 .compare-actions,
 .backup-actions,
@@ -34,51 +32,81 @@ header h1 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
-.mode-picker, .score-mode {
-  position: relative;
-  isolation: isolate;
-  gap: 0;
-}
-.mode-picker {
-  background: #f0f3f8;
-  border-radius: 11px;
-  padding: 3px;
-  margin: 12px 0 6px;
-}
-.mode-picker::before, .score-mode::before {
-  content: '';
-  position: absolute;
-  inset: 3px auto 3px 3px;
-  width: calc(50% - 3px);
-  border-radius: 8px;
-  background: white;
-  box-shadow: 0 1px 4px #11224424;
-  z-index: -1;
-  transform: translateX(0);
-  transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-.comparing .mode-picker::before,
-.score-mode:has(button:last-child[aria-pressed='true'])::before {
-  transform: translateX(100%);
-}
-.mode-picker button {
+.pill-switch {
+  --pill-motion: 260ms cubic-bezier(0.32, 0.72, 0, 1);
+  border-radius: 9999px;
+  padding: 4px;
+  background: #f1f5f9;
+  color: #475569;
   font-size: 13px;
   font-weight: 650;
-  color: var(--muted);
-  gap: 6px;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
 }
-.mode-picker button[aria-pressed='true'] {
-  color: #134fc9;
+.mode-picker {
+  margin: 12px 0 6px;
 }
-.mode-picker button:hover {
+.pill-inner, .pill-overlay {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pill-inner {
+  position: relative;
+}
+.pill-switch button,
+.pill-switch button:active {
+  border-radius: 9999px;
   background: transparent;
+  box-shadow: none;
+  filter: none;
 }
-.mode-picker button:hover,
+.pill-switch button:focus-visible {
+  outline: 3px solid #172554;
+  outline-offset: 1px;
+}
+.pill-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.pill-thumb, .pill-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pill-thumb {
+  right: auto;
+  width: 50%;
+  border-radius: 9999px;
+  background: white;
+  box-shadow: 0 1px 4px rgb(15 23 42 / 12%);
+  transition: transform var(--pill-motion);
+}
+.pill-overlay {
+  color: var(--blue);
+  transition: clip-path var(--pill-motion);
+}
+.score-mode .pill-thumb {
+  background: var(--blue);
+  box-shadow: 0 2px 8px rgb(15 23 42 / 16%);
+}
+.score-mode .pill-overlay {
+  color: white;
+}
+.pill-inner[data-dragging='true'] button {
+  cursor: grabbing;
+}
+.pill-inner[data-dragging='true'] :is(.pill-thumb, .pill-overlay) {
+  transition: none;
+}
 .slot-pair button:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.mode-picker svg,
 .compare-actions svg {
   font-size: 17px;
 }
@@ -429,7 +457,7 @@ footer:has(.save) > .save {
     width: calc(100% + 92px);
   }
   .mode-picker {
-    margin: 4px 0;
+    margin: 4px 0 2px;
   }
   .slot-pair {
     margin: 7px 0 0;
@@ -464,7 +492,7 @@ footer:has(.save) > .save {
   }
 }
 @media (width < 365px) {
-  .mode-picker button,
+  .mode-picker,
   .compare-actions button,
   footer:has(.save) > button {
     font-size: 12px;
@@ -525,7 +553,7 @@ footer:has(.save) > .save {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  main .sheet, .sheet *, .mode-picker::before, .score-mode::before {
+  main .sheet, .sheet * {
     transition: none !important;
   }
 }
@@ -928,33 +956,14 @@ main {
   --tj-other: #007566;
   --tj-review: #ae4800;
 }
-.score-mode, .tj-pins {
+.score-mode {
+  margin-bottom: 8px;
+}
+.tj-pins {
   margin-bottom: 8px;
   font-size: 13px;
   font-weight: 650;
   color: var(--muted);
-}
-.score-mode {
-  padding: 4px;
-  border-radius: 15px;
-  background: #f1f5f9;
-}
-.score-mode::before {
-  inset: 4px auto 4px 4px;
-  width: calc(50% - 4px);
-  border-radius: 11px;
-  background: var(--blue);
-  box-shadow: none;
-  transition-duration: 250ms;
-}
-.score-mode button {
-  gap: 6px;
-  border-radius: 11px;
-  background: transparent;
-}
-.score-mode button[aria-pressed='true'] { color: white; }
-.score-mode button[aria-pressed='true']:focus-visible { outline-color: white; }
-.tj-pins {
   display: flex;
   gap: 4px;
 }
