@@ -7,6 +7,7 @@ import {
   ArrowsLeftRight,
   BookmarkSimple,
   BookmarksSimple,
+  Bus,
   CaretDown,
   CaretRight,
   CaretUp,
@@ -29,6 +30,7 @@ import { changePlan, type PlanFilters, type PlanState } from './lib/planned'
 import JutpiOptions from './JutpiOptions'
 import { WalkingReport, WalkingWarning } from './WalkingReport'
 import { ScoreGauge } from './ScoreGauge'
+import { ScoreBreakdown } from './ScoreBreakdown'
 import { TjMethod, TjReport, useTjData, useTjZones } from './TjReport'
 import type { WalkingIndex } from './lib/isochrones'
 import { loadNetwork, type Network, type Station } from './lib/network'
@@ -566,22 +568,17 @@ function Score({
         </div>
       </section>
       <WalkingWarning report={report} zones={zones} />
-      <dl className="breakdown">
-        {(
-          [
-            ['Jarak terdekat', report.proximity, 60],
-            ['Keragaman moda', report.diversity, 25],
-            ['Stasiun transit', report.bonus, 15],
-          ] as const
-        ).map(([title, points, total]) => (
-          <div key={title}>
-            <dt>{title}</dt>
-            <dd>
-              <b>{points}</b> / {total}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {nearest[0] && (
+        <div className="peek-access">
+          <span>Terdekat</span><b>{nearest[0].station.properties.name}</b>
+          <span>{metersText(nearest[0].meters)}</span>
+        </div>
+      )}
+      <ScoreBreakdown rows={[
+        ['Jarak terdekat', report.proximity, 60],
+        ['Keragaman moda', report.diversity, 25],
+        ['Stasiun transit', report.bonus, 15],
+      ]} />
       <section className="nearest">
         <h2>Stasiun terdekat</h2>
         {nearest.map(({ station, meters, minutes }) => {
@@ -1163,8 +1160,12 @@ function App({ initial }: { initial: Network }) {
             )}
             {!selected && tab === 'Transit' && (
               <div className="score-mode" role="group" aria-label="Mode skor">
-                <button aria-pressed={!tj} onClick={() => chooseMode('Transit', false)}>Rel Saja</button>
-                <button aria-pressed={tj} onClick={() => chooseMode('Transit', true)}>TransJakarta saja</button>
+                <button aria-pressed={!tj} onClick={() => chooseMode('Transit', false)}>
+                  <Train size={18} weight="bold" aria-hidden /> Rel Saja
+                </button>
+                <button aria-pressed={tj} onClick={() => chooseMode('Transit', true)}>
+                  <Bus size={18} weight="bold" aria-hidden /> TransJakarta<span className="sr-only"> saja</span>
+                </button>
               </div>
             )}
             {railStatus && <p role="status">{railStatus}</p>}

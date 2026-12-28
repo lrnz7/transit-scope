@@ -11,7 +11,8 @@ export function ScoreGauge({ score }: { score: number }) {
           stroke="currentColor"
           strokeWidth="8"
           pathLength="100"
-          strokeDasharray={score + ' 100'}
+          strokeDasharray="100"
+          strokeDashoffset={100 - score}
           strokeLinecap={score ? 'round' : 'butt'}
           transform="rotate(-90 50 50)"
         />

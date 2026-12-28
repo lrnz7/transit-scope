@@ -6,6 +6,7 @@ import { createTjLoader } from './lib/tj'
 import type { TjIndex, TjResult } from './tj-scoring.js'
 import type { NearbyZones, TjZoneIndex } from './lib/tjIsochrones'
 import { ScoreGauge } from './ScoreGauge'
+import { ScoreBreakdown } from './ScoreBreakdown'
 
 export function useTjData(enabled: boolean) {
   const [load] = useState(createTjLoader)
@@ -48,11 +49,11 @@ export function useTjZones(tj: boolean, index: TjIndex | null | undefined, initi
 }
 
 const meters = (distance: number) => Math.round(distance).toLocaleString('id-ID') + ' m'
-const points = (value: number) => value.toLocaleString('id-ID', { maximumFractionDigits: 2 })
 const tiers = { brt: 'BRT', non_brt: 'Non-BRT', transjabodetabek: 'Transjabodetabek' }
 
 function TjDetails({ result, index }: { result: TjResult; index: TjIndex }) {
   const { winner, diversity, transit } = result
+  const nearest = result.nearestStops[0]
   // The review flag belongs to the winning platform, not every child of its parent.
   const stop = winner && index.clusters.get(winner.cluster_id)?.stops
     .find(s => s.properties.stop_id === winner.stop_id)?.properties
@@ -77,12 +78,20 @@ function TjDetails({ result, index }: { result: TjResult; index: TjIndex }) {
             ? 'Jarak lurus · Bonus dengan zona jalan kaki' : 'Estimasi jarak lurus'}</span>
         </div>
       </section>
+      {nearest && (
+        <div className="peek-access">
+          <span>Terdekat</span><b>{nearest.stop_name}</b><span>{meters(nearest.distanceM)}</span>
+          {winner && winner.stop_id !== nearest.stop_id && (
+            <><span>Penentu skor</span><b>{winner.stop_name}</b><span>{meters(winner.distanceM)}</span></>
+          )}
+        </div>
+      )}
       <div className="tj-details">
-        <dl className="breakdown">
-          <div><dt>Jarak</dt><dd><b>{points(result.distanceScore)}</b> / 60</dd></div>
-          <div><dt>Keragaman</dt><dd><b>{result.diversityScore}</b> / 25</dd></div>
-          <div><dt>Transit</dt><dd><b>{result.transitScore}</b> / 15</dd></div>
-        </dl>
+        <ScoreBreakdown rows={[
+          ['Jarak', result.distanceScore, 60],
+          ['Keragaman', result.diversityScore, 25],
+          ['Transit', result.transitScore, 15],
+        ]} />
         <section>
           <h2>Halte penentu skor</h2>
           {winner ? (

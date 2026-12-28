@@ -1,6 +1,6 @@
 import { MapPin, X } from '@phosphor-icons/react'
 import { supportsPopover } from './lib/popover'
-import { useRef, useState } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { presets, slots, weights, type Alternative, type NearestGates } from './lib/saw'
 import { ArterialChip, GateList } from './Ranking'
 import { metersText } from './MapView'
@@ -157,7 +157,7 @@ export function AccessIndex({
             >
               {p.name}
               <span>
-                {p.transit}% / {p.toll}%
+                {p.transit}% / <span className="toll-weight">{p.toll}%</span>
               </span>
             </button>
           ))}
@@ -166,8 +166,9 @@ export function AccessIndex({
           </button>
           {manual && <p>Geser untuk atur porsi transportasi umum vs akses tol.</p>}
           {(manual || !presets.some((p) => p.transit === percent)) && (
-            <p>
-              Transit {w.transit}% · Tol {w.toll}%
+            <p className="weight-labels">
+              <span className="toll-weight">Tol {w.toll}%</span>
+              <span>Transit {w.transit}%</span>
             </p>
           )}
           {manual && (
@@ -176,6 +177,9 @@ export function AccessIndex({
               min="0"
               max="100"
               aria-label="Bobot Transit"
+              aria-valuetext={w.transit === 50 ? 'Seimbang, Transit 50%, Tol 50%' : `Transit ${w.transit}%, Tol ${w.toll}%`}
+              data-priority={w.transit === 50 ? 'balanced' : w.transit > 50 ? 'transit' : 'toll'}
+              style={{ '--transit': w.transit / 100 } as CSSProperties}
               value={percent}
               onChange={(e) => setPercent(e.target.valueAsNumber)}
             />
