@@ -27,16 +27,24 @@ def directions(way):
             yield b, a
 
 
-def trace(start, graph, targets, boundaries, core, sides=(), named=()):
-    queue = [(0, 0, start, (), (start,))]
-    seen = set()
+def meters(a, b):
+    lat1, lat2 = math.radians(a["lat"]), math.radians(b["lat"])
+    dlon = math.radians(b["lon"] - a["lon"])
+    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+    return 2 * 6371008.8 * math.asin(min(1, math.sqrt(h)))
+
+
+def trace(start, graph, targets, boundaries, core, sides=(), named=(), *,
+          max_ways=MAX_WAYS, max_meters=None, lengths=None):
+    queue = [(0, 0, start, (), (start,), 0.0)]
+    best = {}
     while queue:
-        hops, steps, n, path, trail = heappop(queue)
+        hops, steps, n, path, trail, distance = heappop(queue)
         booth_ids = tuple(j for j in trail if j in named)
         state = n, path[-1:], bool(core.intersection(path)), bool(set(path) - core), booth_ids
-        if state in seen:
+        if distance >= best.get(state, math.inf):
             continue
-        seen.add(state)
+        best[state] = distance
         if steps and n in boundaries:
             if targets.get(n) and state[2]:
                 yield path, trail
@@ -50,8 +58,14 @@ def trace(start, graph, targets, boundaries, core, sides=(), named=()):
             new = path if path and path[-1] == w else path + (w,)
             if w not in core and state[3] and new != path:
                 continue
-            if len(new) <= MAX_WAYS:
-                heappush(queue, (len(new), steps + 1, dest, new, trail + (dest,)))
+            if len(new) > max_ways:
+                continue
+            total = distance
+            if max_meters is not None:
+                total += lengths[n, dest]
+                if total > max_meters:
+                    continue
+            heappush(queue, (len(new), steps + 1, dest, new, trail + (dest,), total))
 
 
 def cluster(rows):
@@ -73,7 +87,7 @@ def cluster(rows):
             groups[row["highway_name"]].append([row])
 
 
-def build(elements):
+def build(elements, *, max_ways=MAX_WAYS, max_meters=None, audit_trails=False):
     nodes = {e["id"]: e for e in elements if e["type"] == "node"}
     ways = {e["id"]: e for e in elements if e["type"] == "way"}
     tags = {i: w.get("tags", {}) for i, w in ways.items()}
@@ -124,6 +138,12 @@ def build(elements):
                 incoming[b].add(i)
                 outgoing[a].add(i)
 
+    lengths = {}
+    if max_meters is not None or audit_trails:
+        for a, edges in forward.items():
+            for b, _ in edges:
+                lengths[a, b] = lengths[b, a] = meters(nodes[a], nodes[b])
+    limits = dict(max_ways=max_ways, max_meters=max_meters, lengths=lengths)
     roads = road_in.keys() | road_out.keys()
     boundaries = main | (road_in.keys() & road_out.keys())
     sides = {n: "road_in" if n in road_in else "road_out" for n in roads - boundaries}
@@ -156,10 +176,14 @@ def build(elements):
                                         ("exit", reverse, road_out, toll_in)):
             if not road.get(n):
                 continue
-            for path, trail in trace(n, graph, toll, boundaries, core, sides, named):
+            for path, trail in trace(n, graph, toll, boundaries, core, sides, named, **limits):
                 end = trail[-1]
                 branches = {j: sides[j] for j in trail[1:-1] if j in sides}
                 route = dict(links=path, motorway_node=end, side_branches=branches)
+                if audit_trails:
+                    route["nodes"] = trail
+                    route["meters"] = sum(lengths[a, b] for a, b in zip(trail, trail[1:]))
+                    route["road_sides"] = {j: sides[j] for j in trail if j in sides}
                 paths.setdefault(kind, []).append(route)
                 if branches:
                     for i in path:
@@ -213,7 +237,7 @@ def build(elements):
     internal = set()
     main_and_roads = main | roads
     for n in sorted(toll_in.keys() & forward.keys()):
-        for path, trail in trace(n, forward, toll_out, main_and_roads, core):
+        for path, trail in trace(n, forward, toll_out, main_and_roads, core, **limits):
             internal.update(path)
             log("motorway_to_motorway", n, links=path, end_node=trail[-1])
     pending = forward.keys() | reverse.keys()

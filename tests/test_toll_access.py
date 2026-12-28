@@ -11,10 +11,10 @@ def way(i, highway, nodes, **tags):
     return dict(type="way", id=i, nodes=nodes, tags=dict(highway=highway, **tags))
 
 
-def fixture(*ways, tags=None):
+def fixture(*ways, tags=None, **limits):
     nodes = [dict(type="node", id=i, lon=106.8 + i / 10000, lat=-6.2,
                   tags=(tags or {}).get(i, {})) for i in range(1, 11)]
-    features, audit = builder["build"](nodes + [way(100, "motorway", [1, 2, 3]), *ways])
+    features, audit = builder["build"](nodes + [way(100, "motorway", [1, 2, 3]), *ways], **limits)
     return [f["properties"] for f in features], [row["reason"] for row in audit]
 
 
@@ -23,6 +23,33 @@ RAMP = way(102, "motorway_link", [5, 7, 2])
 
 
 class AccessTest(unittest.TestCase):
+    def test_meter_limit_uses_entire_ramp_in_both_directions(self):
+        for path, expected in [([5, 7, 2], "entry"), ([2, 7, 5], "exit")]:
+            ramp = way(102, "motorway_link", path)
+            self.assertFalse(fixture(ROAD, ramp, max_meters=70)[0])
+            points, _ = fixture(ROAD, ramp, max_meters=80)
+            self.assertEqual(points[0]["access_type"], expected)
+
+    def test_meter_limit_respects_safety_cap(self):
+        ramps = [way(102, "motorway_link", [5, 7]), way(103, "motorway_link", [7, 2])]
+        self.assertFalse(fixture(ROAD, *ramps, max_meters=100, max_ways=1)[0])
+        self.assertEqual(len(fixture(ROAD, *ramps, max_meters=100, max_ways=2)[0]), 1)
+
+    def test_shorter_route_can_revisit_merge_before_cutoff(self):
+        graph = {1: [(2, 11), (3, 12)], 3: [(2, 13)], 2: [(4, 14)], 4: [(5, 15)]}
+        lengths = {(1, 2): 80, (1, 3): 20, (3, 2): 20, (2, 4): 10, (4, 5): 30}
+        paths = list(builder["trace"](1, graph, {5: True}, {5}, set(range(11, 16)),
+                                     max_meters=80, lengths=lengths))
+        self.assertEqual(paths, [((12, 13, 14, 15), (1, 3, 2, 4, 5))])
+
+    def test_crossing_pair_uses_path_distance(self):
+        pairs = runpy.run_path(str(SCRIPTS / "experiment-toll-limits.py"))["crossing_pairs"]
+        nodes = {i: dict(lat=0, lon=i * 0.0001) for i in range(6)}
+        route = dict(nodes=[0, 1, 2, 5], road_sides={0: "road_in", 2: "road_out", 5: "road_out"})
+        edges = {(0, 1), (1, 2), (2, 5)}
+        self.assertEqual(list(pairs(route, nodes, edges)), [(0, 2, "road_in", "road_out", 22.24, True)])
+        self.assertFalse(list(pairs(route, nodes, edges - {(1, 2)})))
+
     def test_entry(self):
         points, _ = fixture(ROAD, RAMP, tags={
             7: dict(barrier="toll_booth", name="Test Gate"),
