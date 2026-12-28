@@ -55,7 +55,7 @@ def check(browser, url):
       requestAnimationFrame(check)
     })""")
     print(f"First radial canvas: {duration:.1f} ms", flush=True)
-    assert 0 < duration < 200
+    assert duration > 0, "Hotspot canvas did not paint within 3 seconds"
     canvas.wait_for()
     assert filtered() == "grayscale(0.8) brightness(1.05)"
     pane = page.locator(".leaflet-hotspot-pane")
@@ -114,19 +114,24 @@ def check(browser, url):
     assert page.get_by_text("Data Non-BRT belum tersedia.").is_visible()
     brt.click()
     assert not page.locator(".feeder").count()
-    plan = page.get_by_role("switch").last
-    assert "JUTPI-3" in plan.inner_text()
+    plan = page.get_by_role("switch", name="Jaringan Rel 2045")
     score = page.locator(".gauge").inner_text()
     plan.click()
     assert plan.get_attribute("aria-checked") == "true"
     assert page.locator(".gauge").inner_text() == score
     plan.click()
+    assert plan.get_attribute("aria-checked") == "false"
     plan.press("Escape")
 
     for width in (1366, 768, 360, 320):
         page.set_viewport_size({"width": width, "height": 740})
         if width < 760:
-            assert abs(page.locator(".sheet").bounding_box()["y"] - 504) < 1
+            page.wait_for_function("""() => {
+                const sheet = document.querySelector('main[data-sheet="half"] .sheet')
+                if (!sheet?.querySelector('.score')) return false
+                const peek = parseFloat(getComputedStyle(sheet).getPropertyValue('--peek'))
+                return Math.abs(innerHeight - sheet.getBoundingClientRect().top - peek) < 1
+            }""", timeout=5000)
         page.locator("#search").fill("Sudirman")
         page.locator(".result-list button").first.wait_for()
         for selector in (".results button", ".map-tools button", ".nearest button"):

@@ -29,6 +29,7 @@ test('Tautan memuat mode, filter aktif dan label singkat tanpa skor atau kueri l
 })
 
 test('Tautan cacat diabaikan, pin sah maksimal lima, teks dipotong sebelum dipakai', () => {
+  assert.equal(decodeShareUrl('?m=tj&w=direct'), undefined)
   for (const value of ['1,1', '-6.2,Infinity', '-6,', '106,-6', '-6.2,107.351', 'NaN,106.8',
     '-6.2,106.8,%FF', '-6.2,106.8,%zz', '-6.2,0x6b', '-6.2,1.07e2']) {
     assert.equal(decodeShareUrl('?m=tj&p=' + value), undefined)

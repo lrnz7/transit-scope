@@ -27,9 +27,12 @@ jobs:
       - run: |
           python -m pip install playwright
           python -m playwright install --with-deps chromium
+      - run: python tests/hotspot_ui.py
       - run: |
           npm run preview -- --host 127.0.0.1 --strictPort &
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4173/ >/dev/null
           python tests/jutpi_ui.py
           python tests/walk_ui.py
           python tests/tj_ui.py
+          python tests/patch_ui.py
+          python tests/share_ui.py

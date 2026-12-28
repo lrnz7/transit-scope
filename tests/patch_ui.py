@@ -44,6 +44,35 @@ def ranking(page):
     expect(summary).to_have_text(f'Pin {slot} · Peringkat {rank} dari 4')
 
 
+def copy_link(page):
+    button(page, 'Bagikan').click()
+    button(page, 'Salin Link').click()
+    expect(page.locator('.share-panel')).to_contain_text('Link disalin')
+    return page.evaluate('navigator.clipboard.readText()')
+
+
+def direct(page):
+    requests = []
+
+    def record_zone(request):
+        if urlsplit(request.url).path.endswith('/tj-isochrones.geojson'):
+            requests.append(request.url)
+
+    def check_score():
+        expect(button(page, 'TransJakarta saja')).to_have_attribute('aria-pressed', 'true')
+        expect(page.locator('.tj-score .gauge strong')).to_have_text('63')
+
+    page.on('request', record_zone)
+    page.goto(URL + '/?m=tj&w=direct&p=-6.16,106.78')
+    check_score()
+    link = copy_link(page)
+    assert parse_qs(urlsplit(link).query)['w'] == ['direct']
+    page.goto(link)
+    check_score()
+    page.remove_listener('request', record_zone)
+    assert not requests, requests
+
+
 def methods(page):
     zones = '**/data/tj-isochrones.geojson*'
     held = []
@@ -62,10 +91,7 @@ def methods(page):
             page.goto(URL + '/' + TJ)
             expect(page.get_by_role('alert')).to_contain_text('jarak lurus')
             expect(page.locator('.tj-score .gauge strong')).to_have_text('63')
-        button(page, 'Bagikan').click()
-        button(page, 'Salin Link').click()
-        expect(page.locator('.share-panel')).to_contain_text('Link disalin')
-        query = parse_qs(urlsplit(page.evaluate('navigator.clipboard.readText()')).query)
+        query = parse_qs(urlsplit(copy_link(page)).query)
         assert query['w'] == [method]
     page.unroute(zones)
 
@@ -127,7 +153,7 @@ def local_data(page):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium'))
+    browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     for w, h in [(390, 844), (360, 740), (1440, 900), (1280, 720)]:
         page = browser.new_page(viewport={'width': w, 'height': h}, has_touch=w < 760,
                                 reduced_motion='reduce', service_workers='block',
@@ -139,6 +165,7 @@ with sync_playwright() as pw:
         if w < 760:
             ranking(page)
         else:
+            direct(page)
             methods(page)
             local_data(page)
         walking(page)
