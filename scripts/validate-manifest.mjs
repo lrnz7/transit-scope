@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync } from 'node:fs'
+
+const directory = new URL('../public/data/', import.meta.url)
+const text = value => typeof value === 'string' && value.trim().length > 0
+
+export function validateInventory(entries, files) {
+  const ids = new Set(entries.map(entry => entry.id))
+  assert.equal(ids.size, entries.length, 'ID dataset duplikat')
+  const remaining = new Set(files.filter(file => file.endsWith('.geojson')))
+  for (const entry of entries) {
+    const { id, file, geometry, expectedFeatures, source, snapshot, dependsOn } = entry
+    assert(text(id) && file === id + '.geojson', 'ID atau nama berkas tidak valid: ' + id)
+    assert(remaining.delete(file), file + ' hilang dari public/data/')
+    assert.equal(entry.required, true, file + ' wajib dalam snapshot produksi')
+    assert(Array.isArray(geometry) && geometry.length && geometry.every(text), file + ' geometry')
+    assert(Number.isSafeInteger(expectedFeatures) && expectedFeatures > 0, file + ' expectedFeatures')
+    assert(source === null || text(source), file + ' source')
+    assert(snapshot === null || text(snapshot), file + ' snapshot')
+    assert.match(entry.sha256, /^[a-f0-9]{64}$/, file + ' sha256')
+    assert(Array.isArray(dependsOn) && dependsOn.every(key => key !== id && ids.has(key)), file + ' dependsOn')
+    assert(Array.isArray(entry.knownWarnings), file + ' knownWarnings')
+  }
+  assert(!remaining.size, 'GeoJSON di luar manifest: ' + [...remaining].join(', '))
+}
+
+export function validateWarnings(actual, known, label) {
+  assert(Array.isArray(actual), label + ' perlu daftar peringatan')
+  const pending = new Map(known.map(w => [w.key, w]))
+  assert.equal(pending.size, known.length, label + ' knownWarnings duplikat')
+  for (const warning of actual) {
+    const expected = pending.get(warning.key)
+    assert(expected, label + ' peringatan baru: ' + JSON.stringify(warning))
+    assert.deepEqual(warning, expected, label + ' peringatan berubah: ' + warning.key)
+    pending.delete(warning.key)
+  }
+  assert(!pending.size, label + ' peringatan hilang: ' + [...pending.keys()].join(', '))
+}
+
+export function validateSnapshot(entry, data) {
+  const { file, geometry, expectedFeatures, knownWarnings } = entry
+  assert(data?.type === 'FeatureCollection' && Array.isArray(data.features), file + ' perlu FeatureCollection')
+  assert.equal(data.features.length, expectedFeatures,
+    `${file}: ${data.features.length} fitur, seharusnya ${expectedFeatures}`)
+  for (const [i, feature] of data.features.entries()) {
+    assert(feature?.type === 'Feature' && geometry.includes(feature.geometry?.type),
+      `${file} fitur ${i}: perlu ${geometry.join(' atau ')}`)
+  }
+  if ('snapshot' in data) assert.equal(data.snapshot, entry.snapshot, file + ' snapshot berubah')
+  if (knownWarnings.length || 'warnings' in data) {
+    validateWarnings('warnings' in data ? data.warnings : [], knownWarnings, file)
+  }
+}
+
+export function loadDatasets(manifest) {
+  validateInventory(manifest, readdirSync(directory))
+  const datasets = new Map()
+  const changed = []
+  for (const entry of manifest) {
+    const raw = readFileSync(new URL(entry.file, directory))
+    let data
+    try {
+      data = JSON.parse(raw)
+    } catch (error) {
+      throw new Error(entry.file + ': JSON tidak valid', { cause: error })
+    }
+    validateSnapshot(entry, data)
+    datasets.set(entry.id, data)
+    if (createHash('sha256').update(raw).digest('hex') !== entry.sha256) changed.push(entry.file)
+  }
+  assert(!changed.length, 'SHA-256 berbeda dari manifest: ' + changed.join(', '))
+  return datasets
+}

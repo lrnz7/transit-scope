@@ -243,8 +243,16 @@ Setiap operasi menunggu transaksi selesai sebelum menutup koneksi. Ekspor mengha
 
 Vite menyematkan pasangan hash SHA-256 untuk stasiun dan zona jalan kaki ke dalam build. Browser memeriksa setiap berkas melalui opsi `integrity` pada Fetch. Jika permintaan gagal tanpa pembatalan, aplikasi mencoba sekali lagi dengan URL baru dan `cache: reload`, tetap memakai hash yang sama. Zona yang gagal diverifikasi tidak dipakai.
 
+Precache juga memuat `planned-lines.geojson` (5.690 byte) dan `planned-stations.geojson` (24.659 byte). Aplikasi hanya meminta `jutpi3.geojson` untuk overlay. Generator JUTPI membaca titik rencana. Validator dan tes memakai kedua berkas rencana.
+
 Cache runtime menyimpan respons HTTP 200. Data skor TJ, lapisan bus, tol, arteri dan zona jalan kaki dikecualikan dari precache. Pencarian alamat eksternal membutuhkan jaringan untuk kueri baru. Vite menghasilkan `dist/` untuk root `/`. `vercel.json` menangani rute SPA dan mencegah penggunaan salinan HTTP lama untuk `sw.js`.
 
 ## Verifikasi
 
-Jalankan `node scripts/validate-geojson.mjs` untuk jaringan rel dan berkas jalan opsional, `npm test` untuk tes Node termasuk konverter GTFS, lalu `npm run build` untuk TypeScript dan produksi PWA. Uji browser bus dan hotspot tersedia di `tests/bus_ui.py` dan `tests/hotspot_ui.py`. Jalankan `python tests/ranking_ui.py` dengan Vite di localhost:5173, Playwright dan Chromium untuk memeriksa Single, Bandingkan, tautan rute, tabel dan ekspor CSV di empat ukuran layar.
+`scripts/dataset-manifest.json` mencatat 16 GeoJSON yang wajib ada dalam rilis produksi. Vite tetap bisa mendeteksi lapisan opsional saat pengembangan. Manifest berada di luar `public/`. Saat memperbarui data, tinjau sumber, tanggal, jumlah fitur, jenis geometri, dependensi dan SHA-256 berkas sebelum memperbarui entri secara manual. Nilai `null` berarti sumber atau tanggal belum terkonfirmasi. Radius, batas koordinat, skema dan batas ukuran tetap diperiksa oleh validator masing-masing.
+
+1. `node scripts/validate-geojson.mjs` mencocokkan isi direktori dengan manifest, lalu memeriksa rel, rencana, jalan dan tiga pasangan rute serta halte bus. Setiap rute harus punya halte dalam kategorinya. Validator juga membandingkan peringatan JUTPI di berkas publik dan hasil regenerasi dengan `knownWarnings`, termasuk kode, kunci, indeks dan koordinat.
+2. `node scripts/validate-tj-data.mjs` memeriksa halte untuk skor TJ secara terpisah dari enam berkas bus visual.
+3. Setelah memasang `scripts/requirements-osm.txt`, jalankan `python scripts/validate-walk-isochrones.py` dan `python scripts/build-tj-isochrones.py validate --mode full` untuk memeriksa zona rel dan TJ.
+
+Jalankan `npm test` untuk tes Node termasuk konverter GTFS, lalu `npm run build` untuk TypeScript dan produksi PWA. Uji browser bus dan hotspot tersedia di `tests/bus_ui.py` dan `tests/hotspot_ui.py`. Jalankan `python tests/ranking_ui.py` dengan Vite di localhost:5173, Playwright dan Chromium untuk memeriksa Single, Bandingkan, tautan rute, tabel dan ekspor CSV di empat ukuran layar.

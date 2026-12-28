@@ -1,7 +1,7 @@
-import { buildNetwork } from './jutpi3-network.mjs'
-import { existsSync, readFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 import { pathToFileURL } from 'node:url'
+import manifest from './dataset-manifest.json' with { type: 'json' }
+import { loadDatasets, validateWarnings } from './validate-manifest.mjs'
 
 const text = (v) => typeof v === 'string' && v.trim().length > 0
 const list = (v) => Array.isArray(v) && v.length && v.every(text) && new Set(v).size === v.length
@@ -166,24 +166,76 @@ export function validateRoads(collection, name) {
   return ids.size
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const read = (name) =>
-    JSON.parse(
-      readFileSync(new URL('../public/data/' + name + '.geojson', import.meta.url), 'utf8'),
-    )
-  for (const name of ['toll-gates', 'arterial-roads']) {
-    if (existsSync(new URL('../public/data/' + name + '.geojson', import.meta.url))) {
-      console.log(name + ' valid. ' + validateRoads(read(name), name) + ' fitur.')
+export function validateBus(routes, stops, category) {
+  const shapes = new Set()
+  const metadata = new Map()
+  for (const { properties: p, geometry } of routes.features) {
+    assert(text(p?.shape_id) && !shapes.has(p.shape_id), category + ' shape_id kosong atau duplikat')
+    const id = category + '/' + p.shape_id
+    shapes.add(p.shape_id)
+    const coords = geometry.coordinates
+    assert(geometry.type === 'LineString' && Array.isArray(coords) && coords.length >= 2, id + ' perlu garis')
+    for (const pair of coords) coordinate(pair, id)
+    assert(coords.some(pair => !same(pair, coords[0])), id + ' perlu titik berbeda')
+    assert(Array.isArray(p.other_routes), id + ' perlu other_routes')
+    const onShape = new Set()
+    for (const route of [p, ...p.other_routes]) {
+      assert(text(route?.route_id) && text(route.route_short_name) && text(route.route_long_name),
+        id + ' perlu ID dan nama rute')
+      const { route_id, route_short_name, route_long_name, route_color } = route
+      assert.match(route_color, /^[0-9a-f]{6}$/i, id + ' route_color')
+      assert(!onShape.has(route_id), id + ' rute duplikat ' + route_id)
+      onShape.add(route_id)
+      const details = [route_short_name, route_long_name, route_color]
+      if (metadata.has(route_id)) {
+        assert.deepEqual(metadata.get(route_id), details, id + ' metadata rute berbeda ' + route_id)
+      }
+      metadata.set(route_id, details)
     }
   }
-  const { stations, lines } = validate(read('stations'), read('lines'))
-  const jutpi = read('jutpi3')
-  assert.deepEqual(jutpi, buildNetwork())
-  assert.deepEqual(jutpi.warnings.map(w => w.key), ['LL-07','LL-06>LL-07'])
-  const terminal = read('stations').features.find(f => f.properties.id === 'rangkasbitung')
-  for (const warning of jutpi.warnings) assert.deepEqual(warning.coordinates,terminal.geometry.coordinates)
-  console.log('JUTPI 3 valid. ' + jutpi.features.length + ' fitur, 2 peringatan di Rangkasbitung (LL-07 dan LL-06>LL-07).')
-  const planned = validatePlanned(read('planned-stations'), read('planned-lines'))
+
+  const ids = new Set()
+  const unserved = new Set(metadata.keys())
+  for (const { properties: p, geometry } of stops.features) {
+    assert(text(p?.stop_id) && !ids.has(p.stop_id), category + ' stop_id kosong atau duplikat')
+    ids.add(p.stop_id)
+    const id = category + '/' + p.stop_id
+    assert.equal(geometry.type, 'Point', id)
+    coordinate(geometry.coordinates, id)
+    assert(text(p.stop_name) && list(p.route_ids), id + ' perlu stop_name dan route_ids unik')
+    for (const route of p.route_ids) {
+      assert(metadata.has(route), id + ' rute tidak dikenal ' + route)
+      unserved.delete(route)
+    }
+  }
+  assert(!unserved.size, category + ' rute tanpa halte: ' + [...unserved].join(', '))
+  return { shapes: shapes.size, routes: metadata.size, stops: ids.size }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const data = loadDatasets(manifest)
+  console.log('Manifest valid. ' + data.size + ' dataset GeoJSON.')
+  for (const category of ['brt', 'nonbrt', 'transjabo']) {
+    const prefix = 'bus-' + category
+    const { shapes, routes, stops } = validateBus(
+      data.get(prefix + '-routes'), data.get(prefix + '-stops'), category,
+    )
+    console.log(`${prefix} valid. ${shapes} lintasan, ${routes} rute, ${stops} halte.`)
+  }
+  for (const name of ['toll-gates', 'arterial-roads']) {
+    console.log(name + ' valid. ' + validateRoads(data.get(name), name) + ' fitur.')
+  }
+  const { stations, lines } = validate(data.get('stations'), data.get('lines'))
+  const jutpi = data.get('jutpi3')
+  const { buildNetwork } = await import('./jutpi3-network.mjs')
+  const rebuilt = buildNetwork()
+  const { knownWarnings } = manifest.find(entry => entry.id === 'jutpi3')
+  validateWarnings(rebuilt.warnings, knownWarnings, 'Regenerasi JUTPI')
+  assert.deepEqual(jutpi, rebuilt)
+  const terminal = data.get('stations').features.find(f => f.properties.id === 'rangkasbitung')
+  for (const warning of jutpi.warnings) assert.deepEqual(warning.coordinates, terminal.geometry.coordinates)
+  console.log(`JUTPI 3 valid. ${jutpi.features.length} fitur, Rangkasbitung: ${knownWarnings.map(w => w.key).join(', ')}.`)
+  const planned = validatePlanned(data.get('planned-stations'), data.get('planned-lines'))
   console.log('Rencana 2045 valid. ' + planned.stations + ' titik, ' + planned.lines + ' koridor.')
   console.log('GeoJSON valid. ' + stations + ' stasiun, ' + lines + ' lintasan.')
 }

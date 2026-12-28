@@ -1,5 +1,11 @@
 # Riwayat Jangkau
 
+## [Unreleased]
+
+### Added
+* F06 mencatat 16 GeoJSON produksi dalam satu manifest. Validator memeriksa enam berkas bus dan menolak perubahan pada dua peringatan JUTPI di Rangkasbitung.
+* CI memeriksa data halte TJ dan seluruh zona jalan kaki TJ.
+
 ## [7.6.1]
 
 ### Fixed
