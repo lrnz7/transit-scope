@@ -38,7 +38,7 @@ def start(browser, query, width=390, missing=False):
     page.goto(URL + '/' + query)
     page.locator('.map.leaflet-container').wait_for()
     if width < 760:
-        button(page, 'Buka laporan').click()
+        button(page, 'Buka laporan lengkap').click()
     return page, requests, errors
 
 
@@ -68,7 +68,7 @@ def verify(browser):
     expect(button(page, 'Rel Saja')).to_have_attribute('aria-pressed', 'true')
     expect(button(page, 'Bagikan')).to_have_count(0)
     page.locator('.map').press('Enter')
-    button(page, 'Buka laporan').click()
+    button(page, 'Buka laporan lengkap').click()
     page.get_by_label('Label Pin A').fill('  Kost   Menteng  ')
     assert STOPS not in requests and ZONES not in requests
     p = panel(page)
@@ -93,7 +93,7 @@ def verify(browser):
     assert requests.count(STOPS) == 1 and ZONES not in requests, requests
     print('Rel, malformed URL, copy, cache OK', requests)
     page.goto(link)
-    button(page, 'Buka laporan').click()
+    button(page, 'Buka laporan lengkap').click()
     expect(page.get_by_label('Label Pin A')).to_have_value('Kost Menteng')
     assert not errors and ZONES not in requests
     page.close()

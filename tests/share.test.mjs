@@ -130,3 +130,33 @@ test('Rangkasbitung mempertahankan skor dan koordinat setelah tautan dibuka', ()
     }
   }
 })
+
+test('F01: skor TJ Damai bertahan saat tautan dibuka dengan metode yang sama', async () => {
+  const { productionClusters, indexTjZones } = await import('../src/lib/tjIsochrones.ts')
+  const dataset = data('tj-isochrones')
+  const zones = indexTjZones(dataset, productionClusters(index), dataset.stops_sha256)
+  const score = view => {
+    const [lon, lat] = view.pins[0].point
+    return index.score(lat, lon, { bonusZone: view.w === 'network' ? zones.bonusZone : undefined }).total
+  }
+  for (const [w, expected] of [['network', 28], ['direct', 63]]) {
+    const view = { mode: 'tj', w, pins: [{ point: [106.78, -6.16], label: '' }] }
+    const decoded = decodeShareUrl(new URL(encodeShareUrl(base, view)).search)
+    assert.deepEqual(decoded, view)
+    assert.equal(score(view), expected)
+    assert.equal(score(decoded), score(view))
+  }
+  for (const extra of ['', '&w=NETWORK', '&w=network&w=direct', '&w=other']) {
+    const legacy = decodeShareUrl('?m=tj&p=-6.16,106.78' + extra)
+    assert.equal(legacy.w, undefined)
+    assert.equal(score(legacy), 63)
+  }
+  assert.equal(decodeShareUrl('?m=rel&w=network&p=-6.16,106.78').w, undefined)
+})
+
+test('Label dengan markup tetap berupa teks dalam satu parameter pin', () => {
+  const label = '<b>Rumah</b>&w=network'
+  const url = new URL(encodeShareUrl(base, { mode: 'tj', pins: [{ point: [106.78, -6.16], label }] }))
+  assert.deepEqual([...url.searchParams.keys()], ['m', 'p'])
+  assert.equal(decodeShareUrl(url.search).pins[0].label, label)
+})

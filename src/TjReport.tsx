@@ -22,8 +22,8 @@ export function useTjData(enabled: boolean) {
   return { index, load, retry: () => setIndex(undefined) }
 }
 
-export function useTjZones(tj: boolean, index?: TjIndex | null) {
-  const [enabled, setEnabled] = useState(false)
+export function useTjZones(tj: boolean, index: TjIndex | null | undefined, initialNetwork = false) {
+  const [enabled, setEnabled] = useState(initialNetwork)
   const [zones, setZones] = useState<TjZoneIndex | null>()
   const active = tj && enabled
   useEffect(() => {
@@ -38,6 +38,7 @@ export function useTjZones(tj: boolean, index?: TjIndex | null) {
   }, [active, index, zones])
   return {
     enabled: active,
+    loading: active && !!index && zones === undefined,
     zones: active ? zones : undefined,
     toggle: () => {
       if (!enabled && zones === null) setZones(undefined)
@@ -139,6 +140,7 @@ interface Props {
 
 export function TjReport({ layer, nearby, index, results, retry, pins, active, labels, choose, remove }: Props) {
   if (index === undefined) return <p role="status" className="empty">Memuat halte TransJakarta…</p>
+  if (layer.loading) return <p role="status" className="empty">Memuat zona jalan kaki TJ sebelum menghitung skor…</p>
   if (!index || !results) return (
     <div className="tj-error" role="alert">
       <span>Halte TJ gagal dimuat. Periksa koneksi.</span>
@@ -151,6 +153,9 @@ export function TjReport({ layer, nearby, index, results, retry, pins, active, l
   const zoneLabel = pins.filter(Boolean).length > 1 ? 'Zona Pin ' + slots[slot] : 'Zona hijau'
   return (
     <>
+      {layer.zones === null && (
+        <p className="access-warning" role="alert">Zona TJ gagal dimuat. Skor memakai jarak lurus.</p>
+      )}
       {pins.length > 1 && pins.some(Boolean) && (
         <div className="tj-pins" role="group" aria-label="Pin aktif">
           {pins.map((_, i) => (
@@ -179,8 +184,7 @@ export function TjReport({ layer, nearby, index, results, retry, pins, active, l
         </button>
         <p role="status">
           {!layer.enabled ? 'Aktifkan untuk memeriksa bonus keragaman dan transit lewat jaringan jalan.'
-            : layer.zones === null ? 'Zona belum tersedia. Skor memakai jarak lurus. Matikan lalu aktifkan untuk mencoba lagi.'
-            : !layer.zones ? 'Memuat zona jalan kaki. Skor sementara memakai jarak lurus.'
+            : layer.zones === null ? 'Zona belum tersedia. Matikan lalu aktifkan untuk mencoba lagi.'
             : !pin ? 'Pilih lokasi untuk melihat zona di sekitar pin.'
             : !nearby?.length ? 'Tidak ada zona TJ di sekitar pin. Skor memakai jarak lurus.'
             : <>{zoneLabel} mencakup 800, 1.000 dan 1.200 m dari {nearby.map(h => h.name).join(', ')}.

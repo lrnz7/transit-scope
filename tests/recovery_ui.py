@@ -13,7 +13,7 @@ def recover(browser, width):
     page.route('**/data/lines.geojson', lambda route: held.append(route))
     page.goto(URL + '/?m=tj' + point)
     if width < 760:
-        button(page, 'Buka laporan').click()
+        button(page, 'Buka laporan lengkap').click()
     with page.expect_request('**/data/lines.geojson'):
         button(page, 'Rel Saja').click()
     button(page, 'TransJakarta saja').click()
@@ -39,7 +39,8 @@ def recover(browser, width):
         p['neighbors'][p['corridors'][0]]['next'] = 'unknown'
         route.fulfill(json=data)
 
-    page.route('**/data/stations.geojson', corrupt, times=1)
+    # Simulate failure on both the original fetch and the integrity refresh.
+    page.route('**/data/stations.geojson*', corrupt, times=2)
     page.goto(URL)
     expect(page.get_by_role('alert')).to_contain_text('tidak konsisten')
     expect(page.locator('.map')).to_have_count(0)

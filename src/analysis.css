@@ -770,6 +770,16 @@ footer:has(.save) > .save {
   text-align: left;
   font-variant-numeric: tabular-nums;
 }
+.rank-summary { display: none; }
+.access-warning {
+  margin: 4px 0;
+  padding: 6px 10px;
+  border-left: 3px solid #b45309;
+  background: #fff7e6;
+  color: #78350f;
+  font-size: 13px;
+  line-height: 1.35;
+}
 .ranking th { color: var(--muted); font-size: 12px; }
 .ranking :is(th, td):first-child:not([colspan]) { width: 28px; text-align: center; }
 .ranking :is(th, td):nth-child(3) { width: 48px; text-align: right; font-weight: 700; }
@@ -839,9 +849,13 @@ footer:has(.save) > .save {
 @media (width < 760px) {
   main:not(.expanded) .pin-tools:not(.pending),
   main:not(.expanded) .calculation,
-  main:not(.expanded) .ranking tbody tr:not(:first-child) {
+  main:not(.expanded) .ranking .rank-label,
+  main:not(.expanded) .ranking thead,
+  main:not(.expanded) .ranking td:first-child,
+  main:not(.expanded) .ranking tbody tr:not([data-active='true']) {
     display: none;
   }
+  main:not(.expanded) .rank-summary { display: inline; }
   main:not(.expanded) .slot-pair button span {
     padding-right: 0;
     display: block;
@@ -967,6 +981,7 @@ main {
 @media (width < 760px) and (height >= 565px) {
   main:has(.score-mode):has(.score) { --peek: 292px; }
   main.comparing:has(.score-mode) { --peek: 274px; }
+  main:has(.score-mode):has(.access-warning) { --peek: 362px; }
 }
 @media (width < 760px) and (565px <= height < 640px) {
   main:has(.score-mode):has(.score) { --peek: 248px; }

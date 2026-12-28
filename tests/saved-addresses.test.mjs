@@ -119,3 +119,15 @@ test('gagal tulis setelah migrasi tidak mengubah daftar', async t => {
   await assert.rejects(remove(home), /Penyimpanan/)
   assert.deepEqual((await readAddresses()).items, [home])
 })
+
+test('Nama buku alamat tidak menjadi label tautan lokasi', async t => {
+  storage(t)
+  await save(home)
+  const { encodeShareUrl, decodeShareUrl } = await import('../src/lib/compare/shareUrl.ts')
+  const [address] = (await readAddresses()).items
+  const url = new URL(encodeShareUrl('https://example.org/', {
+    mode: 'rel', pins: [{ ...address, label: '' }],
+  }))
+  assert.ok(!url.href.includes(home.name))
+  assert.deepEqual(decodeShareUrl(url.search).pins, [{ point: home.point, label: '' }])
+})

@@ -125,3 +125,11 @@ test('CSV Excel menjaga tanda kutip dan mencegah formula dari label', () => {
   assert.ok(csv.includes(`"' =1;""x"""`))
   assert.ok(csv.endsWith('"80,5";"";"0";"81"'))
 })
+
+test('CSV memperlakukan awalan formula, tab dan carriage return sebagai teks', () => {
+  for (const prefix of ['=', '+', '-', '@', '\t', '\r', '  +', ' \t']) {
+    const label = prefix + 'Lokasi'
+    const csv = sawCsv([{ index: 0, label, point: [106.78, -6.16] }], 50)
+    assert.ok(csv.includes('"' + "'" + label + '"'))
+  }
+})

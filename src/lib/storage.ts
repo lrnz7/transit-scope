@@ -19,6 +19,13 @@ const dbName = 'transitscope'
 const storeName = 'favorites'
 const dbVersion = 2
 const backupVersion = 1
+export const maxBackupBytes = 5 * 1024 * 1024
+export const maxBackupEntries = 5000
+
+export function checkBackupSize(bytes: number) {
+  if (bytes > maxBackupBytes) throw new RangeError('Ukuran backup melebihi 5 MiB.')
+}
+
 export const nameLimit = 80
 
 function openDatabase() {
@@ -117,12 +124,14 @@ function checkRecord(input: unknown): Favorite {
   }
 }
 
-export function listFavorites(): Promise<Favorite[]> {
+export function listFavorites(reportSkipped?: (count: number) => void): Promise<Favorite[]> {
   return transaction('readonly', async (store) => {
     const rows: Favorite[] = []
-    for (const raw of await result(store.getAll())) {
+    const records = await result(store.getAll())
+    for (const raw of records) {
       try { rows.push(checkRecord(raw)) } catch { continue }
     }
+    reportSkipped?.(records.length - rows.length)
     return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   })
 }
@@ -151,13 +160,18 @@ export function deleteFavorite(id: string) {
   return transaction('readwrite', (store) => result(store.delete(id)))
 }
 
-export async function exportBackup() {
-  const favorites = await listFavorites()
+export async function exportBackup(reportSkipped?: (count: number) => void) {
+  const favorites = await listFavorites(reportSkipped)
   return JSON.stringify({ format: 'Jangkau', version: backupVersion, favorites }, null, 2)
 }
 
 export async function importBackup(json: string) {
-  const backup = JSON.parse(json)
+  checkBackupSize(new TextEncoder().encode(json).byteLength)
+  const backup = JSON.parse(json, (key, value) => {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype')
+      throw new RangeError('Berkas backup berisi properti yang tidak diizinkan.')
+    return value
+  })
   if (
     (backup?.format !== 'Jangkau' && backup?.format !== 'TransitScope') ||
     backup.version !== backupVersion ||
@@ -165,6 +179,8 @@ export async function importBackup(json: string) {
   ) {
     throw new RangeError('Pilih berkas backup Jangkau versi 1.')
   }
+  if (backup.favorites.length > maxBackupEntries)
+    throw new RangeError('Maksimal 5.000 favorit per berkas backup.')
   const favorites: Favorite[] = backup.favorites.map(checkRecord)
   if (new Set(favorites.map((f) => f.id)).size !== favorites.length) {
     throw new RangeError('Ada ID favorit ganda di berkas ini. Pilih backup lain.')

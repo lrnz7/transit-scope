@@ -7,6 +7,18 @@ const labels = {
   1200: '801–1.200 m (~15 mnt)',
 }
 
+export function WalkingWarning({ report, zones }: { report: Report; zones?: WalkingIndex | null }) {
+  const first = report.nearest[0]
+  if (!first || first.meters > 800 || zones === undefined ||
+      zones?.lookup(first.station.properties.id, report.point)) return null
+  return (
+    <p role="status" className="access-warning">
+      {zones === null ? 'Zona jalan kaki gagal dimuat.' : 'Pin di luar zona jalan kaki 1.200 m.'}
+      {' '}Jarak lurus yang dekat belum menjamin jalan kaki singkat.
+    </p>
+  )
+}
+
 export function WalkingReport({ report, zones, enabled, toggle, pin }: {
   report: Report
   zones: WalkingIndex | null | undefined

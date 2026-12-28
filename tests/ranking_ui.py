@@ -18,7 +18,7 @@ with sync_playwright() as playwright, TemporaryDirectory() as folder:
             page.get_by_role('button', name=name, exact=True).click()
         def expand():
             if width < 760 and page.locator('main').get_attribute('data-sheet') != 'full':
-                click('Buka laporan')
+                click('Buka laporan lengkap')
         def place(i):
             surface = page.locator('.map')
             surface.focus()
@@ -30,7 +30,7 @@ with sync_playwright() as playwright, TemporaryDirectory() as folder:
         def check_size():
             assert page.locator('.sheet-body').evaluate('(e) => e.scrollWidth <= e.clientWidth'), width
         def check_empty():
-            page.get_by_text('Klik di mana saja di peta untuk cek skor akses lokasi.').wait_for()
+            page.get_by_text('Pilih lokasi di peta atau cari alamat untuk melihat skor aksesnya.').wait_for()
             assert not page.locator('.pin, .calculation, .ranking, .index-score').count()
             assert not page.get_by_role('button', name='Hapus semua').count()
         check_empty()

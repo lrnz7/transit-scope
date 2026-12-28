@@ -62,7 +62,7 @@ export function SheetHandle({ state, snap }: { state: SheetState; snap: (state: 
       ref={handle}
       className="grab"
       aria-expanded={state === 'full'}
-      aria-label={state === 'full' ? 'Ringkas laporan' : 'Buka laporan'}
+      aria-label={state === 'full' ? 'Ringkas laporan' : state === 'half' ? 'Buka laporan lengkap' : 'Tampilkan ringkasan'}
       onPointerDown={start}
       onPointerMove={move}
       onPointerUp={end}

@@ -92,7 +92,7 @@ export type Alternative = {
 export function sawCsv(rows: Alternative[], percent: number) {
   const w = weights(percent)
   const records = rows.map(({ index, label, point, transit, toll, arterialMeters, result }) => {
-    const safeLabel = /^\s*[=+@-]/.test(label) ? "'" + label : label
+    const safeLabel = /^\s*[=+@\t\r-]/.test(label) ? "'" + label : label
     return [
       slots[index],
       safeLabel,
