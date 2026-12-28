@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [7.8.0] - 2026-12-29
+
+### Changed
+* Skor tol memakai 280 akses masuk dari jalan umum ke ramp `motorway_link`. Penelusuran dibatasi 4.000 m dan 60 way OSM. Akses khusus keluar tidak masuk skor.
+* Nama gardu asli tetap ada di `gate_names` untuk Cimanggis dan Cikarang Barat. Sebanyak 79 akses masih memiliki `name: null` untuk kurasi v7.8.1.
+
+### Fixed
+* Penelusuran mencapai Kayu Manis 2 meski ada cabang jalan satu arah. Ruas NPEA berstatus `construction` dan akses berpagar Cakung 1 dikeluarkan. Cikarang Utara terverifikasi sebagai akses umum.
+
+## [7.7.0]
+
 ### Fixed
 * Tooltip, daftar dan ringkasan gerbang tol menampilkan “Nama belum tersedia” jika nama kosong atau berupa ID OSM.
 
