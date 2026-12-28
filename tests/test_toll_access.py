@@ -23,6 +23,34 @@ RAMP = way(102, "motorway_link", [5, 7, 2])
 
 
 class AccessTest(unittest.TestCase):
+    def test_defaults(self):
+        defaults = builder["build"].__kwdefaults__
+        self.assertEqual((defaults["max_meters"], defaults["max_ways"]), (4000, 60))
+        self.assertNotIn("living_street", builder["PUBLIC"])
+
+    def test_exclusion_blocks_access_and_through_routes(self):
+        for ref in ("node/5", "node/7"):
+            points, reasons = fixture(ROAD, RAMP, exclusions={ref: "pagar"})
+            self.assertFalse(points)
+            self.assertIn("excluded", reasons)
+
+    def test_override_preserves_booths(self):
+        tags = {i: dict(barrier="toll_booth", name=f"GT Test {i}") for i in (5, 7)}
+        override = dict(name="GT Test 5 / 7", verified=True)
+        points, _ = fixture(ROAD, RAMP, tags=tags, overrides={"node/5": override})
+        self.assertEqual(points[0]["name"], override["name"])
+        self.assertTrue(points[0]["verified"])
+        self.assertEqual(points[0]["gate_names"], ["GT Test 5", "GT Test 7"])
+
+    def test_unmatched_refs_warn(self):
+        for key in ("exclusions", "overrides"):
+            with self.assertWarnsRegex(UserWarning, "osm_ref.*node/999"):
+                fixture(ROAD, RAMP, **{key: {"node/999": {}}})
+
+    def test_production_skips_exit_only(self):
+        features = [dict(properties=dict(access_type=k)) for k in ("entry", "both", "exit")]
+        self.assertEqual(builder["scoring_features"](features), features[:2])
+
     def test_meter_limit_uses_entire_ramp_in_both_directions(self):
         for path, expected in [([5, 7, 2], "entry"), ([2, 7, 5], "exit")]:
             ramp = way(102, "motorway_link", path)

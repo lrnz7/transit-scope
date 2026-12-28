@@ -1,15 +1,18 @@
+import argparse
 import csv
 import json
 import math
 import re
+import warnings
 from collections import Counter, defaultdict
 from heapq import heappop, heappush
 from pathlib import Path
 
 TMP = Path(__file__).resolve().parents[1] / "tmp"
-PUBLIC = set("trunk primary secondary tertiary unclassified residential living_street".split())
+PUBLIC = set("trunk primary secondary tertiary unclassified residential".split())
 EXTRA = {h + "_link" for h in ("trunk", "primary", "secondary", "tertiary")}
-MAX_WAYS = 12
+MAX_WAYS = 60
+MAX_METERS = 4000
 
 
 def restricted(tags):
@@ -35,7 +38,7 @@ def meters(a, b):
 
 
 def trace(start, graph, targets, boundaries, core, sides=(), named=(), *,
-          max_ways=MAX_WAYS, max_meters=None, lengths=None):
+          max_ways=MAX_WAYS, max_meters=MAX_METERS, lengths=None):
     queue = [(0, 0, start, (), (start,), 0.0)]
     best = {}
     while queue:
@@ -87,7 +90,11 @@ def cluster(rows):
             groups[row["highway_name"]].append([row])
 
 
-def build(elements, *, max_ways=MAX_WAYS, max_meters=None, audit_trails=False):
+def build(elements, *, max_ways=MAX_WAYS, max_meters=MAX_METERS, audit_trails=False,
+          exclusions=None, overrides=None):
+    exclusions = exclusions or {}
+    overrides = overrides or {}
+    matched = set()
     nodes = {e["id"]: e for e in elements if e["type"] == "node"}
     ways = {e["id"]: e for e in elements if e["type"] == "way"}
     tags = {i: w.get("tags", {}) for i, w in ways.items()}
@@ -121,6 +128,13 @@ def build(elements, *, max_ways=MAX_WAYS, max_meters=None, audit_trails=False):
     for n in sorted(main):
         if nt[n].get("barrier") == "toll_booth":
             log("mainline_booth", n, name=nt[n].get("name"))
+
+    for n in sorted({n for i in links for n in ways[i]["nodes"]}):
+        ref = f"node/{n}"
+        if ref in exclusions:
+            matched.add(ref)
+            blocked.add(n)
+            log("excluded", n, detail=exclusions[ref])
 
     forward, reverse, road_in, road_out, toll_in, toll_out = [defaultdict(set) for _ in range(6)]
     for i in sorted(usable):
@@ -224,10 +238,18 @@ def build(elements, *, max_ways=MAX_WAYS, max_meters=None, audit_trails=False):
                      road_class="|".join(sorted({tags[i]["highway"] for i in road_ids})),
                      highway_name=unique("name"), highway_ref=unique("ref"),
                      oneway_assumed=assumed, source="osm_overpass", verified=False)
+        ref = props["osm_ref"]
+        if ref in overrides:
+            matched.add(ref)
+            props["name"] = overrides[ref]["name"]
+            props["verified"] = overrides[ref]["verified"]
         features.append(dict(type="Feature", properties=props, geometry=dict(
             type="Point", coordinates=[nodes[n]["lon"], nodes[n]["lat"]])))
         log("candidate", n, **{k: v for k, v in props.items() if k != "osm_ref"},
             paths=paths, road_ways=sorted(road_ids), motorway_ways=sorted(toll_ids))
+
+    for ref in sorted((exclusions.keys() | overrides.keys()) - matched):
+        warnings.warn(f"osm_ref tidak cocok: {ref}")
 
     candidates = [row for row in audit if row["reason"] == "candidate"]
     cluster(candidates)
@@ -266,14 +288,35 @@ def build(elements, *, max_ways=MAX_WAYS, max_meters=None, audit_trails=False):
     return features, audit
 
 
+def scoring_features(features):
+    return [f for f in features if f["properties"]["access_type"] in {"entry", "both"}]
+
+
 def main():
-    elements = json.loads((TMP / "osm-tol-raw.json").read_text(encoding="utf8"))["elements"]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--production", action="store_true")
+    args = parser.parse_args()
+    scripts = Path(__file__).resolve().parent
+    raw = json.loads((TMP / "osm-tol-raw.json").read_text(encoding="utf8"))
+    elements = raw["elements"]
     for kind in ("node", "way"):
         group = [e.get("tags", {}) for e in elements if e["type"] == kind]
         for key in ("highway", "barrier", "access"):
             print(kind, len(group), key, Counter(t.get(key) for t in group))
-    features, audit = build(elements)
+    features, audit = build(
+        elements,
+        exclusions=json.loads((scripts / "toll-exclusions.json").read_text(encoding="utf8")),
+        overrides=json.loads((scripts / "toll-name-overrides.json").read_text(encoding="utf8")),
+    )
     data = dict(type="FeatureCollection", attribution="© OpenStreetMap contributors, ODbL", features=features)
+    if args.production:
+        print(Counter(f["properties"]["access_type"] for f in features))
+        data["features"] = scoring_features(features)
+        data["snapshot"] = raw["osm3s"]["timestamp_osm_base"]
+        target = scripts.parent / "public/data/toll-gates.geojson"
+        target.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf8", newline="\n")
+        print("production", len(data["features"]))
+        return
     (TMP / "toll-access-candidate.geojson").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf8")
     with (TMP / "toll-access-audit.csv").open("w", newline="", encoding="utf-8-sig") as out:
         writer = csv.DictWriter(out, fieldnames=list(dict.fromkeys(k for row in audit for k in row)))
