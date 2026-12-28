@@ -1,5 +1,60 @@
 # Riwayat Jangkau
 
+## [7.6.0]
+
+### Added
+* S01–S02 — Indeks spasial untuk ruas arteri dan halte TJ, serta cache per koordinat dan versi data.
+* Benchmark perbandingan dengan v7.5.2 untuk satu, tiga dan lima pin.
+
+### Changed
+* S03–S04 — Peta memakai kembali ResizeObserver dan membatasi pencarian saat klik JUTPI ke kandidat di sekitar kursor.
+* S05 — Lapisan bus hanya menambah atau melepas kategori yang berubah. Rute terpilih tetap terbuka saat kategori lain selesai dimuat.
+* S06 — Generator dan aplikasi menentukan cakupan zona TJ dari data halte, lalu memeriksa anggota klaster, geometri dan kelengkapan zona.
+
+### Fixed
+* S07 — Dua hingga lima pin berdekatan ditampilkan terpisah dengan ujung tetap pada koordinat asli.
+* S08 — Proses pembuatan zona menolak koordinat di luar UTM 48S.
+
+### Notes
+* Formula skor, bobot SAW dan isi GeoJSON tetap sama. Cache perhitungan hanya berada di memori.
+
+## [7.5.2]
+
+### Added
+* Migrasi otomatis Alamat Pribadi dari `jangkau.addresses.v1` ke IndexedDB. Jika IndexedDB tidak tersedia, Jangkau menampilkan peringatan dan alamat lama tetap bisa dibaca.
+
+### Changed
+* Favorit dan Alamat Pribadi memakai database yang sama. Nama alamat pribadi tetap lokal.
+* B12 — Hotspot menjelaskan bahwa skornya mencakup semua moda rel. Laporan pin mengikuti filter moda.
+
+### Fixed
+* B05 dan B09 — Simpan dan impor memeriksa batas Jabodetabek. Daftar Favorit melewati rekaman rusak, termasuk waktu pembaruan yang tidak valid.
+* B06 — **Hapus semua** menghapus koordinat dari URL agar pin tidak muncul lagi setelah halaman dimuat ulang.
+* B07 — Peringatan peta dasar hanya memperhitungkan tile di layar pada tingkat zoom aktif.
+* B08 — Bantuan bobot dan tombol Escape tetap berfungsi di browser tanpa dukungan penuh untuk popover.
+* B10 — Jangkau memeriksa versi stasiun dan zona jalan kaki, lalu mengunduh ulang berkas yang tidak cocok.
+* B11 — **Hanya ini, Jalan dan Tol** juga mematikan titik halte TransJakarta.
+
+### Notes
+* Cadangan Favorit versi 1 tetap kompatibel dan hanya berisi Favorit. Formula skor dan dataset GeoJSON tetap sama.
+
+## [7.5.1]
+
+### Added
+* Tombol **Coba lagi** untuk data arteri dan indikator skor gabungan sementara.
+
+### Changed
+* Tautan baru mempertahankan presisi koordinat asli. Ekspor CSV menunggu koreksi arteri saat skor gabungan masih sementara.
+
+### Fixed
+* B01. Skor di dekat batas jarak tetap sama setelah tautan dibuka kembali.
+* B02. Respons rel yang terlambat tidak lagi mengganti pilihan mode terbaru.
+* B03. Pengguna dapat memuat ulang data arteri yang gagal tanpa kehilangan lokasi.
+* B04. Jangkau memeriksa koridor, moda dan tetangga sebelum menampilkan jaringan rel. Data yang tidak konsisten memunculkan pilihan pemulihan.
+
+### Notes
+* Rumus skor tetap sama. Tautan lama tetap terbaca dengan presisi yang tersimpan.
+
 ## [7.5.0] - 2026-12-27
 
 * Kolom pencarian yang kosong menampilkan **Pilih alamat di peta**, alamat tersimpan dan pilihan menyimpan titik pin. Setelah memilih titik atau hasil pencarian alamat, pengguna bisa memberi nama dan menyimpannya di browser.

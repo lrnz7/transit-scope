@@ -110,3 +110,23 @@ test('Nama bawaan tetap utuh, hanya nama manual dibatasi', () => {
   assert.equal(label(''), name)
   assert.equal(label(name), name.slice(0, 24))
 })
+
+test('Rangkasbitung mempertahankan skor dan koordinat setelah tautan dibuka', () => {
+  const roundTrip = point => {
+    const url = encodeShareUrl(base, { mode: 'rel', pins: [{ point, label: '' }] })
+    const restored = decodeShareUrl(new URL(url).search).pins[0].point
+    assert.deepEqual(restored, point)
+    const before = analyze(point, stations, modes)
+    const after = analyze(restored, stations, modes)
+    assert.equal(after.score, before.score)
+    assert.equal(after.nearest[0].meters, before.nearest[0].meters)
+    return after.score
+  }
+  assert.equal(roundTrip([106.251523, -6.339301518]), 19)
+  assert.equal(roundTrip([106.251523, -6.339302]), 45)
+  for (const radius of [400, 800, 1200, 1500]) {
+    for (const delta of [-0.01, 0, 0.01, 0.49, 0.51]) {
+      roundTrip([106.251523, -6.352796 + (radius + delta) * 180 / (Math.PI * 6371008.8)])
+    }
+  }
+})

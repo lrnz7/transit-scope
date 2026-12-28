@@ -173,12 +173,12 @@ export function Calculation({
                   result.correction.toLocaleString('id-ID') +
                   '% karena lokasi agak masuk ke dalam)')}
           </div>
-          <strong>Skor akhir: {result?.score ?? '–'}</strong>
+          <strong>{result?.provisional ? 'Skor sementara' : 'Skor akhir'}: {result?.score ?? '–'}</strong>
           {result && <span> · {result.label}</span>}
         </section>
       ))}
       {loading && <p role="status">Memuat data jalan…</p>}
-      <button disabled={loading} onClick={download}>
+      <button disabled={loading || rows.some(row => row.result?.provisional)} onClick={download}>
         Export CSV
       </button>
     </details>

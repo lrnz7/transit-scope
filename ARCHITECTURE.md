@@ -2,9 +2,15 @@
 
 Jangkau adalah aplikasi satu halaman yang menghitung akses rel, akses tol dan skor gabungan di browser. Vite membangun React dan TypeScript, Tailwind CSS dan CSS aplikasi mengatur antarmuka. Leaflet menampilkan peta. Turf.js menangani geometri analisis.
 
+## Integritas skor dan pemulihan
+
+Tautan memakai representasi desimal asli koordinat JavaScript. Pilihan mode memiliki nomor urut sehingga hanya permintaan terbaru yang boleh mengalihkan tab. Sebelum jaringan rel masuk ke aplikasi, `loadNetwork` memeriksa bentuk data, ID, moda, koridor dan urutan tetangga. Jika gagal, pemuatan berikutnya membaca ulang kedua berkas.
+
+`useRoadData` membedakan idle, loading, ready dan error. Permintaan dibatalkan setelah 15 detik. Pengguna dapat mencoba lagi bila data arteri tersedia dalam build. Selama jarak arteri belum tersedia, `saw` menandai skor gabungan dengan `provisional` dan panel menahan ekspor CSV.
+
 ## Komparasi dan berbagi
 
-`src/lib/compare/shareUrl.ts` membaca parameter `m=rel|tj`, filter rel opsional `f` dan hingga lima parameter `p=lat,lon,nama` sebelum inisialisasi peta. Nama maksimal 24 karakter dan koordinat memakai batas yang sama dengan zona jalan kaki. Tautan tidak menyimpan skor atau poligon. Pengguna mengaktifkan sendiri sakelar zona TJ untuk memeriksa bonus. Parameter lokasi dikeluarkan dari Analytics.
+`src/lib/compare/shareUrl.ts` membaca parameter `m=rel|tj`, filter rel opsional `f` dan hingga lima parameter `p=lat,lon,nama` sebelum inisialisasi peta. Nama maksimal 24 karakter dan koordinat memakai batas yang sama dengan zona jalan kaki. Tautan tidak menyimpan skor atau poligon. Pengguna mengaktifkan sendiri sakelar zona TJ untuk memeriksa bonus. Parameter lokasi dikeluarkan dari Analytics. Aksi Hapus semua menghapus seluruh parameter `p` melalui `history.replaceState`.
 
 `SharePanel` memilih hingga tiga pin terisi dari peta dan memberi huruf A–C sesuai urutan pilihan di peta. Hanya pilihan ini masuk tautan. `buildSummary` memakai laporan skor yang sama dengan peta. Untuk halte atau stasiun terdekat, poligon terkecil yang memuat pin menentukan zona. Di luar zona berbeda dari klaster tanpa data. Jarak dan pemenang terdekat selalu berdasarkan meter lurus, termasuk saat halte penentu skor TJ berbeda. Tabel dan `formatWhatsapp` membaca satu `ComparisonSnapshot`.
 
@@ -105,9 +111,9 @@ Skor 85–100 berarti Sangat baik, 70–84 Baik, 45–69 Cukup dan sisanya Terba
 
 ### Zona jalan kaki TJ
 
-`scripts/build-tj-isochrones.py` mendukung pilot lokal dan produksi 316 klaster. Setelah union per klaster dan radius, `scripts/tj_isochrones.py` menghapus lubang di bawah 2.500 m² dalam UTM 48S. Validator memeriksa hasil serialisasi sebelum mengganti berkas. Lihat [panduan build dan rollback](docs/tj-isochrone-plan.md).
+`scripts/build-tj-isochrones.py` mendukung pilot lokal dan produksi berdasarkan data halte aktif. Setelah union per klaster dan radius, `scripts/tj_isochrones.py` menghapus lubang di bawah 2.500 m² dalam UTM 48S. Proyeksi EPSG:32748 memakai meter, bujur 102°–108° BT dan lintang 80° LS hingga khatulistiwa. Di luar batas itu generator berhenti agar proyeksi lokal dipilih ulang. Validator memeriksa hasil serialisasi sebelum mengganti berkas. Lihat [panduan build dan rollback](docs/tj-isochrone-plan.md).
 
-Sakelar **Zona jalan kaki TJ** di laporan memuat `src/lib/tjIsochrones.ts` secara dinamis. Indeks memeriksa SHA-256 data halte dan anggota 316 klaster. Canvas `tjZones` menggambar maksimal sembilan poligon per pin. Mematikan sakelar atau keluar dari mode TJ membatalkan permintaan dan melepas Canvas. Data yang sudah valid dapat dipakai kembali selama sesi. Poin jarak tetap Euclidean. Hanya keragaman dan transit yang mendapat pemeriksaan tambahan di klaster dengan zona valid.
+Sakelar **Zona jalan kaki TJ** di laporan memuat `src/lib/tjIsochrones.ts` secara dinamis. Indeks memeriksa SHA-256 data halte dan anggota setiap klaster. Cakupan meliputi BRT terverifikasi dan klaster dengan minimal dua rute Transjabodetabek yang boleh dinaiki. Rute regional dikenali dari halte yang hanya melayani tier tersebut. Setiap klaster membutuhkan tiga radius atau alasan pengecualian eksplisit. Canvas `tjZones` menggambar maksimal sembilan poligon per pin. Mematikan sakelar atau keluar dari mode TJ membatalkan permintaan dan melepas Canvas. Data yang sudah valid dapat dipakai kembali selama sesi. Poin jarak tetap Euclidean. Hanya keragaman dan transit yang mendapat pemeriksaan tambahan di klaster dengan zona valid.
 
 ### Mode TransJakarta saja
 
@@ -135,11 +141,21 @@ Skor di stasiun disimpan sementara berdasarkan ID. `moveend` dan `resize` memicu
 
 Pada desktop tanpa layar sentuh, `edgePan.ts` memakai `requestAnimationFrame` dan `panBy` di tepi 32 px. Gerakan berhenti saat kursor meninggalkan peta, masuk panel, membuka dialog atau mulai menyeret. Fitur membutuhkan lebar minimal 760 px, kemampuan hover dan pointer presisi. Kecepatan tiap sumbu meningkat dari 60 hingga 300 px/detik saat kursor mendekati batas. Setiap frame membatasi interval waktu hingga 40 ms dan menyimpan sisa perpindahan subpiksel. Saat `data-edge-pan` aktif, `MapView` menunda pembaruan marker 80 ms untuk mengurangi render berulang.
 
+## Indeks spasial dan pengukuran peta
+
+Grid arteri mengindeks garis menurut kotak setiap segmen. Pencarian memakai jendela 0,008° lalu 0,04°. Jarak terbaik harus lebih kecil daripada batas bawah jarak ke luar jendela pada bidang lokal. Jika syarat itu gagal, aplikasi memeriksa semua garis.
+
+Grid halte TJ menyimpan klaster di setiap sel yang memuat peronnya. Aplikasi mempertahankan urutan klaster untuk jarak seri. Di sekitar Jabodetabek, kotak ±0,02° memuat lingkaran 2 km. Jika radius skor melebihi batas itu atau tiga halte terdekat belum terbukti berada di dalamnya, pencarian memakai seluruh jaringan.
+
+Cache menyimpan hingga 32 koordinat tanpa pembulatan per fungsi. Referensi data baru mengganti indeks dan cache. Perubahan filter rel, opsi skor TJ atau fungsi zona juga mengganti cache terkait. Jalankan `node scripts/benchmark-pins.mjs` dari root dengan Node 24 dan commit `90deedf` tersedia di Git untuk membandingkan median waktu per geseran setelah pemanasan.
+
+Klik JUTPI menyaring kandidat pada grid piksel dunia. Filter atau perubahan zoom memperbarui indeks. Jarak layar menentukan hasil akhir. Satu ResizeObserver per komponen marker memantau label dan panel. Untuk dua hingga lima pin, posisi huruf bergeser mengelilingi ujung pin tanpa mengubah titik analisis.
+
 ## Lapisan bus opsional
 
 1. [Konverter GTFS](docs/GTFS.md) memisahkan BRT, Non-BRT dan Transjabodetabek, melewati JAK, memeriksa batas koordinat lalu membulatkannya ke lima desimal. Tiap kategori menyimpan bentuk dan relasi halte sendiri.
 2. Setiap kategori (`brt`, `transjabo`, `nonbrt`) memiliki `bus-{kategori}-routes.geojson` berisi LineString dan `bus-{kategori}-stops.geojson` berisi Point. `route_ids` pada halte merujuk ke `route_id` pada rute atau `other_routes` untuk lintasan bersama. Vite mendeteksi setiap pasangan GeoJSON saat mulai. Sakelar awalnya mati dan hanya tersedia jika kedua berkas ada. Workbox mengecualikan bus dari precache. Setelah pengguna mengaktifkan kategori, `useFeed` memuat pasangan itu dan Workbox menyimpan respons dengan strategi NetworkFirst. Mematikan kategori membatalkan permintaan yang masih berlangsung.
-3. `BusLayer` mengelola garis dan area interaksi transparan 14 piksel. Saat zoom melintasi 13 atau 15, grup halte diperbarui dan halte bersama digabung menurut `stop_id`. Sorotan lintas kategori mengikuti `route_id`. Pilihan klik tetap disorot saat kursor melewati rute lain. Halte BRT muncul mulai zoom 13 dan Transjabodetabek mulai zoom 15.
+3. `BusLayer` mempertahankan objek per kategori dan memperbarui halte menurut ID yang berubah. Pilihan rute aktif bertahan saat feed lain masuk. Komponen ini mengelola garis dan area interaksi transparan 14 piksel. Saat zoom melintasi 13 atau 15, grup halte diperbarui dan halte bersama digabung menurut `stop_id`. Sorotan lintas kategori mengikuti `route_id`. Pilihan klik tetap disorot saat kursor melewati rute lain. Halte BRT muncul mulai zoom 13 dan Transjabodetabek mulai zoom 15.
 4. Garis, area interaksi dan halte menghentikan propagasi klik. `MapView` memakai klik kosong pertama untuk menghapus pilihan aktif. Data bus tetap di luar `loadNetwork()`, filter moda rel dan `analyze()`.
 5. Rute Non-BRT hanya tersedia saat BRT aktif. Mematikan BRT juga mematikan submenu. Garis Non-BRT muncul mulai zoom 13 dan halte mulai zoom 15. Di bawah zoom 13 hanya garis dan area klik rute terpilih yang bertahan hingga pengguna menutup pilihan.
 
@@ -193,19 +209,21 @@ Dua pin mempertahankan tampilan berdampingan. Untuk 3–5 pin, `src/Ranking.tsx`
 
 `src/lib/basemap.ts` memilih CARTO Positron jika VITE_CARTO_API_KEY terisi saat build. Selain itu OSM menjadi satu-satunya pilihan aktif. Nilai VITE_* terlihat di klien. Penyedia menerima permintaan tile sesuai area peta. Pada zoom 19, Leaflet memperbesar tile CARTO level 18 dan meminta tile OSM level 19 sesuai `maxNativeZoom` masing-masing.
 
-`attachBase` memakai satu TileLayer untuk penyedia terpilih. `keepBuffer: 4` mempertahankan tile di sekitar layar saat Leaflet memangkas tile lama. `updateWhenIdle: true` menunggu pan selesai dan `updateWhenZooming: false` menunda pembaruan selama animasi zoom. Pengaturan ini mengurangi kedipan, tetapi area baru tetap memerlukan jaringan atau cache. Pergantian penyedia melepas layer dan listener lama. Bila semua tile gagal, peta menampilkan peringatan dan mencoba menggambar ulang saat peristiwa `online`. Pemilihan otomatis OSM berlaku saat kunci CARTO kosong. Kegagalan jaringan tidak memindahkan penyedia secara otomatis.
+`attachBase` memakai satu TileLayer untuk penyedia terpilih. `keepBuffer: 4` mempertahankan tile di sekitar layar saat Leaflet memangkas tile lama. `updateWhenIdle: true` menunggu pan selesai dan `updateWhenZooming: false` menunda pembaruan selama animasi zoom. Pengaturan ini mengurangi kedipan, tetapi area baru tetap memerlukan jaringan atau cache. Pergantian penyedia melepas layer dan listener lama. Status tile mengikuti peristiwa `tileload` dan `tileerror`. Bila semua tile yang memotong layar pada zoom aktif gagal, peta menampilkan peringatan dan mencoba menggambar ulang saat peristiwa `online`. Pemilihan otomatis OSM berlaku saat kunci CARTO kosong. Kegagalan jaringan tidak memindahkan penyedia secara otomatis.
 
 ## Pencarian dan alamat pribadi
 
 Kolom kosong menampilkan alamat tersimpan dan **Pilih alamat di peta**. Pengguna bisa mengetuk peta atau memakai panah dan Enter. Tawaran simpan mengikuti titik yang baru dipilih meskipun slot aktif otomatis beralih. Memilih alamat tersimpan menaruh titik di pin aktif tanpa menyalin nama pribadi ke label berbagi.
 
-`src/lib/savedAddresses.ts` memeriksa kunci `jangkau.addresses.v1` di `localStorage`. Objek versi 1 berisi `addresses`, maksimal 50 pasangan `{ name, point }`. Nama unik tanpa membedakan kapital, maksimal 80 karakter. Setiap `point` berisi dua angka dalam urutan bujur, lintang. Keduanya harus lolos `Number.isFinite` dan berada di dalam `mapBounds`. Pembacaan mengabaikan entri rusak tanpa menulis balik. Dialog menampilkan kegagalan tulis. Data versi lebih baru tetap utuh. Perubahan di tab lain memperbarui daftar melalui peristiwa `storage`.
+Database IndexedDB `transitscope` versi 2 menyimpan Favorit dan Alamat Pribadi secara terpisah dalam satu database. Store `addresses` menyimpan daftar pada kunci `book` dengan batas 50 alamat. Setiap alamat berisi nama unik tanpa membedakan kapital (maksimal 80 karakter) dan titik [bujur, lintang]. Pengecekan `inArea` memakai cakupan Jabodetabek yang sama untuk alamat, favorit dan tautan berbagi. Nama alamat pribadi tidak disalin ke label pin atau cadangan Favorit.
+
+`src/lib/savedAddresses.ts` membaca data lama dari `localStorage` pada kunci `jangkau.addresses.v1`. Migrasi melewati entri rusak dan mengutamakan nama yang sudah ada di IndexedDB. Aplikasi menghapus kunci lama hanya setelah transaksi selesai dan isinya masih sama. JSON rusak atau versi yang lebih baru tetap utuh. Jika IndexedDB gagal, daftar lama tersedia untuk dibaca dengan peringatan. Pencarian membaca ulang daftar saat kolom atau jendela mendapat fokus.
 
 Pencocokan nama alamat tersimpan, stasiun dan kota berjalan lokal. Tombol alamat dan Enter mengirim teks ke Nominatim melalui `src/lib/geocoding.ts` dengan batas negara Indonesia, prioritas Jabodetabek dan Jawa, jeda 450 ms, pembatalan kueri lama, pembatasan laju per tab dan cache memori. VITE_NOMINATIM_URL dapat menunjuk proksi sendiri.
 
 ## Favorit di IndexedDB
 
-`src/Favorites.tsx` memanggil `src/lib/storage.ts`. Database `transitscope` versi 1 memiliki object store `favorites` dengan kunci `id` berupa UUID. Rekaman menyimpan `name`, `a`, `b`, `modes` dan `updatedAt`. Pin B bernilai null pada Single. Kolom opsional `extra` menyimpan hingga tiga koordinat tambahan dan `labels` menyimpan label setiap pin. Cadangan lama tetap valid. Daftar diurutkan dari perubahan terbaru. Saat pemulihan, aplikasi mencocokkan moda dengan jaringan saat ini dan menghitung ulang laporan. Skor, geometri gerbang, bobot dan tile tidak disalin ke favorit.
+`src/Favorites.tsx` memanggil `src/lib/storage.ts`. Database `transitscope` versi 2 memiliki object store `favorites` dengan kunci `id` berupa UUID. Rekaman menyimpan `name`, `a`, `b`, `modes` dan `updatedAt`. Pin B bernilai null pada Single. Kolom opsional `extra` menyimpan hingga tiga koordinat tambahan dan `labels` menyimpan label setiap pin. Cadangan lama tetap valid. Setiap pembacaan memvalidasi ulang struktur dan waktu pembaruan. Aplikasi melewati rekaman rusak. Daftar diurutkan dari perubahan terbaru. Saat pemulihan, aplikasi mencocokkan moda dengan jaringan saat ini dan menghitung ulang laporan. Skor, geometri gerbang, bobot dan tile tidak disalin ke favorit.
 
 Setiap operasi menunggu transaksi selesai sebelum menutup koneksi. Ekspor menghasilkan JSON berformat Jangkau versi 1. Impor juga menerima cadangan TransitScope versi 1. Impor memeriksa format, versi, isi setiap rekaman serta ID ganda sebelum menulis. Transaksi menambahkan ID baru dan melewati ID yang sudah tersimpan. Favorit bertahan antar-sesi pada profil browser dan origin yang sama selama data situs tersedia. Penghapusan data situs menghapus favorit lokal. Gunakan ekspor untuk cadangan dan perpindahan perangkat.
 
@@ -220,8 +238,10 @@ Setiap operasi menunggu transaksi selesai sebelum menutup koneksi. Ekspor mengha
 | `data/tj-isochrones.geojson` | NetworkFirst 4 detik, `transitscope-tj-isochrones-v1`, satu berkas hingga 30 hari | Skor memakai jarak lurus jika salinan valid tidak tersedia. |
 | `data/tj-stops.geojson` | Aturan NetworkFirst tersendiri di `transitscope-bus`, batas tunggu 4 detik | Memakai salinan sebelumnya jika tersedia. Aturan lapisan bus tetap tanpa batas waktu. |
 | Gerbang dan arteri | NetworkFirst di `transitscope-roads` | Hanya berkas yang sudah dimuat dan masih tersimpan dapat digunakan. |
-| Zona jalan kaki | StaleWhileRevalidate di `transitscope-walking-v2` | Pin pertama setelah pembaruan memuat data dengan metadata luas dan snap. Salinan tersimpan dapat dipakai offline. |
+| Zona jalan kaki | StaleWhileRevalidate di `transitscope-walking-<versi>` | Versi cache bergantung pada isi berkas stasiun dan zona. |
 | Tile CARTO dan OSM | CacheFirst di `transitscope-tiles`, maksimal 600 entri selama 14 hari | Detail jalan dapat kosong di lokasi atau zoom yang belum tersimpan. |
+
+Vite menyematkan pasangan hash SHA-256 untuk stasiun dan zona jalan kaki ke dalam build. Browser memeriksa setiap berkas melalui opsi `integrity` pada Fetch. Jika permintaan gagal tanpa pembatalan, aplikasi mencoba sekali lagi dengan URL baru dan `cache: reload`, tetap memakai hash yang sama. Zona yang gagal diverifikasi tidak dipakai.
 
 Cache runtime menyimpan respons HTTP 200. Data skor TJ, lapisan bus, tol, arteri dan zona jalan kaki dikecualikan dari precache. Pencarian alamat eksternal membutuhkan jaringan untuk kueri baru. Vite menghasilkan `dist/` untuk root `/`. `vercel.json` menangani rute SPA dan mencegah penggunaan salinan HTTP lama untuk `sw.js`.
 

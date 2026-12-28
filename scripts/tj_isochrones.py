@@ -17,7 +17,12 @@ MIN_HOLE_AREA = 2500
 HUBS = ("H00030P", "H00047P", "B00232P")
 RADII = (800, 1000, 1200)
 ATTRIBUTION = "© OpenStreetMap contributors, ODbL 1.0, via Geofabrik"
-TRANSJABO = set("B11 B21 B25 B41 B51 D11 D21 D41 P11 S11 S21 S22 S61 T11 T12 T31".split())
+
+
+def regional_routes(groups):
+    return {route for stops in groups.values() for stop in stops
+            if stop["properties"]["boardable_tiers"] == ["transjabodetabek"]
+            for route in stop["properties"]["boardable_routes"]}
 
 
 def load_stops():
@@ -30,10 +35,6 @@ def load_stops():
         if sid in seen or p["cluster_id"] != (p["parent_station"] or sid):
             raise ValueError(f"Invalid stop or cluster: {sid}")
         seen.add(sid)
-        for field in ("served", "boardable"):
-            has_route = bool(TRANSJABO.intersection(p[field + "_routes"]))
-            if has_route != ("transjabodetabek" in p[field + "_tiers"]):
-                raise ValueError(f"Review Transjabodetabek codes: {sid}")
         if p["is_boardable"] and p["boardable_routes"]:
             groups[p["cluster_id"]].append(f)
     return groups, hashlib.sha256(raw).hexdigest()
@@ -49,11 +50,11 @@ def covered(x, y):
     return west <= x - .0255 and x + .0255 <= east and south <= y - .0255 and y + .0255 <= north
 
 
-def classify(props):
+def classify(props, regional):
     verified = {p["facility_verified_brt"] and p["facility_weight"] == 1 for p in props}
     if len(verified) != 1:
         raise ValueError("Inconsistent BRT status")
-    board = TRANSJABO.intersection(r for p in props for r in p["boardable_routes"])
+    board = regional.intersection(r for p in props for r in p["boardable_routes"])
     return verified.pop(), board
 
 
@@ -62,23 +63,25 @@ def select_hubs(groups, mode):
         return HUBS
     if mode != "full":
         raise ValueError(f"Unknown mode: {mode}")
+    regional = regional_routes(groups)
     brt, outside = [], []
     for key, stops in groups.items():
-        verified, board = classify([f["properties"] for f in stops])
+        verified, board = classify([f["properties"] for f in stops], regional)
         if verified:
             brt.append(key)
         elif len(board) >= 2:
             outside.append(key)
-    if (len(brt), len(outside)) != (248, 68):
-        raise ValueError(f"Expected 248 BRT + 68 hubs, got {len(brt)} + {len(outside)}")
+    if not brt and not outside:
+        raise ValueError("No eligible TJ clusters")
     return sorted(brt + outside)
 
 
 def audit(groups):
+    regional = regional_routes(groups)
     counts = Counter()
     for key, stops in groups.items():
         props = [f["properties"] for f in stops]
-        verified, board = classify(props)
+        verified, board = classify(props, regional)
         counts["stops"] += len(stops)
         if verified:
             counts["brt"] += 1
@@ -87,9 +90,9 @@ def audit(groups):
             corridors = {c for p in props for c in p["brt_main_corridors"]}
             counts["multi_corridor"] += len(corridors) >= 2
             continue
-        served = TRANSJABO.intersection(r for p in props for r in p["served_routes"])
+        served = regional.intersection(r for p in props for r in p["served_routes"])
         if served:
-            counts["outside_stops"] += sum(bool(TRANSJABO.intersection(p["served_routes"])) for p in props)
+            counts["outside_stops"] += sum(bool(regional.intersection(p["served_routes"])) for p in props)
             counts["outside"] += 1
             counts["served_2+"] += len(served) >= 2
             counts["boardable_2+"] += len(board) >= 2

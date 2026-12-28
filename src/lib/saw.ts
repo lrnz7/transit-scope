@@ -63,6 +63,7 @@ export function saw(
   const rawSawScore = (transit * w.transit + toll * w.toll) / 100
   const factor = arterialFactor(arterialMeters ?? 0)
   return {
+    provisional: arterialMeters === null,
     rawSawScore,
     factor,
     correction: Number(((1 - factor) * 100).toFixed(2)),

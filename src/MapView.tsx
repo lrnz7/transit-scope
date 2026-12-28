@@ -1,3 +1,4 @@
+import { pinLayout } from './lib/pinLayout'
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ComponentProps } from 'react'
 import { createPortal } from 'react-dom'
 import { CornersOut, Crosshair, Minus, Plus } from '@phosphor-icons/react'
@@ -443,12 +444,13 @@ export function MapView(props: Props) {
   )
 }
 
-function TjPin({ map, slot, point, active, tilt, move }: {
+function TjPin({ map, slot, point, active, tilt, stem, move }: {
   map: L.Map
   slot: number
   point: L.Point
   active: boolean
   tilt: string
+  stem: number
   move: Props['moveTjPin']
 }) {
   // Track a screen offset so grabbing the letter keeps the pin tip on its anchor.
@@ -459,7 +461,7 @@ function TjPin({ map, slot, point, active, tilt, move }: {
       data-slot={slots[slot]}
       data-active={active}
       aria-label={'Pilih Pin ' + slots[slot] + ' di peta'}
-      style={{ left: point.x, top: point.y, '--tilt': tilt } as CSSProperties}
+      style={{ left: point.x, top: point.y, '--tilt': tilt, '--stem': stem + 'px' } as CSSProperties}
       onMouseDown={e => e.stopPropagation()}
       onTouchStart={e => e.stopPropagation()}
       onClick={e => {
@@ -507,13 +509,23 @@ function Markers({
   modes,
   inspect,
 }: Props & { map: L.Map }) {
+  const measure = useRef(() => {})
+  const observer = useRef<ResizeObserver | null>(null)
+  const observed = useRef(new Set<Element>())
+  useLayoutEffect(() => {
+    observer.current = new ResizeObserver(() => measure.current())
+    return () => {
+      observer.current?.disconnect()
+      observed.current.clear()
+    }
+  }, [])
   useLayoutEffect(() => {
     const labels = map.getPane('markerPane')!.querySelectorAll<HTMLElement>('.station-tag.detail')
-    if (!labels.length) return
     const panels = document.querySelectorAll(
       '.layers, .panel header, .sheet, .map-tools, .hint, .credit',
     )
     function checkEdges() {
+      if (!labels.length) return
       const obstacles = Array.from(panels, (el) => el.getBoundingClientRect())
       const bounds = Array.from(labels, (el) => el.getBoundingClientRect())
       labels.forEach((label, i) => {
@@ -535,10 +547,12 @@ function Markers({
       })
     }
     checkEdges()
-    const observer = new ResizeObserver(checkEdges)
-    panels.forEach((panel) => observer.observe(panel))
-    labels.forEach((label) => observer.observe(label))
-    return () => observer.disconnect()
+    measure.current = checkEdges
+    const current = observer.current!
+    const next = new Set<Element>(labels.length ? [...panels, ...labels] : [])
+    for (const el of observed.current) if (!next.has(el)) current.unobserve(el)
+    for (const el of next) if (!observed.current.has(el)) current.observe(el)
+    observed.current = next
   })
   const report = reports[active]
   const pos = (xy: Position) => map.latLngToLayerPoint(ll(xy))
@@ -546,7 +560,7 @@ function Markers({
   const pins = reports.flatMap((r, slot) => {
     return r ? [{ id: r.id, slot, pt: pos(r.point) }] : []
   })
-  const split = pins.length === 2 && pins[0].pt.distanceTo(pins[1].pt) < 42
+  const layout = pinLayout(pins.map(pin => pin.pt))
   const css = (p: L.Point): CSSProperties => ({ left: p.x, top: p.y })
   const zoom = map.getZoom()
   const stops = network.stations
@@ -588,8 +602,8 @@ function Markers({
     available.contains(box) &&
     !controls.some((b) => b.intersects(box)) &&
     !boxes.some((b) => b.intersects(box))
-  for (const { pt } of pins)
-    boxes.push(L.bounds(pt.subtract([split ? 48 : 21, 49]), pt.add([split ? 48 : 21, 5])))
+  for (const { center: { x, y } } of layout)
+    boxes.push(L.bounds([x - 22, y - 22], [x + 22, y + 22]))
   const ringLabel = (origin: L.Point, r: number, meters: number) => {
     const p = [2.24, 2.8, 3.6, 1.45, 0.7, 0, 5]
       .map((angle) => origin.add([r * Math.cos(angle), r * Math.sin(angle)]))
@@ -731,14 +745,12 @@ function Markers({
       })}
       {tj ? tjLabels() : !!modes.length && !walking && rings()}
       {pins.map(({ id, slot, pt }, i) => {
-        const tilt = split
-          ? pt.x < pins[1 - i].pt.x || (pt.x === pins[1 - i].pt.x && !i) ? '-51deg' : '51deg'
-          : '0deg'
+        const { tilt, stem } = layout[i]
         if (tj) return <TjPin key={id} map={map} slot={slot} point={pt}
-          active={active === slot} tilt={tilt} move={moveTjPin} />
+          active={active === slot} tilt={tilt} stem={stem} move={moveTjPin} />
         return (
           <div key={id} className="pin" data-slot={slots[slot]} data-active={active === slot}
-            style={{ ...css(pt), '--tilt': tilt } as CSSProperties}>
+            style={{ ...css(pt), '--tilt': tilt, '--stem': stem + 'px' } as CSSProperties}>
             <span>{slots[slot]}</span>
           </div>
         )

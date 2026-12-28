@@ -1,3 +1,4 @@
+import { viewportFailed } from './tileStatus'
 import L from 'leaflet'
 
 const apiKey = import.meta.env.VITE_CARTO_API_KEY?.trim()
@@ -33,19 +34,39 @@ export function attachBase(map: L.Map, base: Base, unavailable: (failed: boolean
     keepBuffer: 4,
   })
   let missing = false
-  layer.on('load', () => {
-    const tiles = layer.getContainer()?.querySelectorAll<HTMLImageElement>('img.leaflet-tile')
-    const failed = !!tiles?.length && !Array.from(tiles).some((tile) => tile.naturalWidth > 0)
+  const tiles = new Map<HTMLElement, { x: number; y: number; z: number; failed?: boolean }>()
+  function check() {
+    const zoom = Math.min(Math.round(map.getZoom()), layer.options.maxNativeZoom!)
+    const bounds = map.getBounds()
+    const start = map.project(bounds.getNorthWest(), zoom).unscaleBy(layer.getTileSize())
+    const end = map.project(bounds.getSouthEast(), zoom).unscaleBy(layer.getTileSize())
+    const failed = viewportFailed(tiles.values(), zoom, {
+      left: start.x, top: start.y, right: end.x, bottom: end.y,
+    })
     if (missing !== failed) unavailable(failed)
     missing = failed
-  })
+  }
+  function track({ type, tile, coords }: L.TileEvent) {
+    if (type === 'tileunload') tiles.delete(tile)
+    else if (type === 'tileloadstart') tiles.set(tile, { x: coords.x, y: coords.y, z: coords.z })
+    else {
+      const entry = tiles.get(tile)
+      if (!entry) return
+      entry.failed = type === 'tileerror'
+      check()
+    }
+  }
+  layer.on('tileloadstart tileload tileerror tileunload', track as L.LeafletEventHandlerFn)
   layer.addTo(map)
+  map.on('moveend resize', check)
+  check()
 
   const retry = () => layer.redraw()
   window.addEventListener('online', retry)
   return () => {
     window.removeEventListener('online', retry)
-    layer.off('load')
+    map.off('moveend resize', check)
+    layer.off('tileloadstart tileload tileerror tileunload', track as L.LeafletEventHandlerFn)
     if (missing) unavailable(false)
     layer.remove()
   }

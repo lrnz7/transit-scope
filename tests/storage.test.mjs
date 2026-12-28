@@ -94,3 +94,20 @@ test('favorit lima pin dan label bertahan saat ekspor dan impor', async () => {
   await assert.rejects(saveFavorite('Label', { ...pair, labels }))
   await deleteFavorite(item.id)
 })
+
+test('B05/B09: batas cakupan dan isolasi baris rusak', async () => {
+  const good = await saveFavorite('Valid', single)
+  const outside = [110, -6]
+  for (const change of [{ a: outside }, { b: outside }, { extra: [outside] }]) {
+    await assert.rejects(saveFavorite('Luar', { ...pair, ...change }), RangeError)
+    await assert.rejects(importBackup(JSON.stringify({
+      format: 'Jangkau', version: 1, favorites: [{ ...good, ...pair, ...change }],
+    })), RangeError)
+  }
+  const { transaction, result } = await import('../src/lib/storage.ts')
+  await transaction('readwrite', store => Promise.all(
+    [{ updatedAt: null }, { updatedAt: 'invalid' }, { modes: 1 }, { labels: [2] }, { a: outside }]
+      .map((change, i) => result(store.add({ ...good, id: String(i), ...change }))),
+  ))
+  assert.deepEqual(await listFavorites(), [good])
+})

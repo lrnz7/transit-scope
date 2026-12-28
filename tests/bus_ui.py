@@ -80,9 +80,18 @@ def check(browser, url, folder, width, available):
     brt.press("Space")
     page.wait_for_function("lines().length === 1")
     assert sorted(requests) == ["bus-brt-routes.geojson", "bus-brt-stops.geojson"]
+    page.evaluate("""() => {
+      window.originalRoute = lines()[0]
+      originalRoute.fire('click', {latlng: originalRoute.getBounds().getCenter(),
+                                   originalEvent: new MouseEvent('click')})
+    }""")
+    page.locator(".leaflet-popup-content").filter(has_text="Terminal A").wait_for()
     other.press("Space")
     page.wait_for_function("lines().length === 2")
     assert sorted(requests[2:]) == ["bus-transjabo-routes.geojson", "bus-transjabo-stops.geojson"]
+    assert page.evaluate("lines()[0] === originalRoute && originalRoute.options.opacity === 1")
+    page.locator(".leaflet-popup-content").filter(has_text="Terminal A").wait_for()
+    page.locator(".leaflet-popup-close-button").evaluate("el => el.click()")
     other.press("Escape")
     page.evaluate("window.view = lines()[0]._map; void 0")
     for zoom, count in [(12, 0), (13, 2), (14.75, 2), (15, 3), (12, 0), (15, 3)]:

@@ -1,3 +1,4 @@
+import { spatialGrid, memoPoints } from './lib/spatial.ts'
 const EARTH_M = 6371008.8
 const RAD = Math.PI / 180
 
@@ -48,9 +49,35 @@ export function indexTjStops(data) {
       }
     }
   }
+  const grid = spatialGrid(0.01)
+  const order = new Map()
+  for (const cluster of clusters.values()) {
+    order.set(cluster, order.size)
+    for (const stop of cluster.stops) grid.add(cluster, stop.lon, stop.lat)
+  }
+
+  function search([lon, lat], options) {
+    // Within 15° of the equator, a 0.02° box contains the entire 2 km disk.
+    if (Math.abs(lat) <= 15 && Math.abs(lon) < 179 && (options.maxDistanceM ?? 1200) <= 2000) {
+      const local = [...grid.near(lon, lat, 0.02)].sort((a, b) => order.get(a) - order.get(b))
+      const result = scoreTj(local, lat, lon, options)
+      if (result.nearestStops[2]?.distanceM <= 2000) return result
+    }
+    return scoreTj(clusters, lat, lon, options)
+  }
+
+  let previous, cached
   return {
     clusters,
-    score: (lat, lon, options) => scoreTj(clusters, lat, lon, options),
+    score(lat, lon, options = {}) {
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new RangeError('Koordinat pin tidak valid')
+      if (!cached || previous.bonusZone !== options.bonusZone ||
+          previous.nonBrtWeight !== options.nonBrtWeight || previous.maxDistanceM !== options.maxDistanceM) {
+        previous = { ...options }
+        cached = memoPoints(point => search(point, previous))
+      }
+      return cached([lon, lat])
+    },
   }
 }
 

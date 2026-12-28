@@ -1,3 +1,4 @@
+import { fetchRailFile } from './railSnapshot.ts'
 import type { Feature, MultiPolygon, Polygon, Position } from 'geojson'
 import type { Network } from './network.ts'
 
@@ -79,7 +80,7 @@ export function indexZones(collection: { type: string; features: Zone[] }, netwo
 export type WalkingIndex = ReturnType<typeof indexZones>
 
 export async function loadZones(network: Network, signal: AbortSignal) {
-  const response = await fetch('/data/walk-isochrones.geojson', { signal })
+  const response = await fetchRailFile('/data/walk-isochrones.geojson', 'walking', signal)
   if (!response.ok) throw new Error('Zona jalan kaki belum tersedia')
   return indexZones(await response.json(), network)
 }

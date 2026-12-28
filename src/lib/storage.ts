@@ -1,5 +1,5 @@
 import type { Position } from 'geojson'
-import { cleanLabel, labelLimit } from './compare/shareUrl.ts'
+import { cleanLabel, labelLimit, inArea } from './compare/shareUrl.ts'
 
 export type Locations = {
   a: Position
@@ -17,7 +17,7 @@ export type Favorite = Locations & {
 
 const dbName = 'transitscope'
 const storeName = 'favorites'
-const dbVersion = 1
+const dbVersion = 2
 const backupVersion = 1
 export const nameLimit = 80
 
@@ -30,33 +30,36 @@ function openDatabase() {
       reject(new RangeError('Tutup tab Jangkau lain lalu coba lagi.'))
     }
     request.onupgradeneeded = () => {
-      request.result.createObjectStore(storeName, { keyPath: 'id' })
+      const db = request.result
+      if (!db.objectStoreNames.contains(storeName)) db.createObjectStore(storeName, { keyPath: 'id' })
+      if (!db.objectStoreNames.contains('addresses')) db.createObjectStore('addresses')
     }
     request.onerror = () => reject(request.error)
     request.onsuccess = () => (blocked ? request.result.close() : resolve(request.result))
   })
 }
 
-function result<T>(request: IDBRequest<T>) {
+export function result<T>(request: IDBRequest<T>) {
   return new Promise<T>((resolve, reject) => {
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error)
   })
 }
 
-async function transaction<T>(
+export async function transaction<T>(
   mode: IDBTransactionMode,
   run: (store: IDBObjectStore) => Promise<T>,
+  target: 'favorites' | 'addresses' = storeName,
 ) {
   const db = await openDatabase()
   try {
-    const tx = db.transaction(storeName, mode)
+    const tx = db.transaction(target, mode)
     const done = new Promise<void>((resolve, reject) => {
       tx.oncomplete = () => resolve()
       tx.onabort = () => reject(tx.error)
     })
     // Wait for commit, since quota errors can follow a successful request.
-    const [value] = await Promise.all([run(tx.objectStore(storeName)), done])
+    const [value] = await Promise.all([run(tx.objectStore(target)), done])
     return value
   } finally {
     db.close()
@@ -68,8 +71,7 @@ function validPoint(p: unknown): p is Position {
     Array.isArray(p) &&
     p.length === 2 &&
     p.every(Number.isFinite) &&
-    Math.abs(p[0]) <= 180 &&
-    Math.abs(p[1]) <= 90
+    inArea(p)
   )
 }
 
@@ -89,16 +91,16 @@ function checkRecord(input: unknown): Favorite {
     !validPoint(a) ||
     !(b === null || validPoint(b)) ||
     (extra !== undefined &&
-      (!b || !Array.isArray(extra) || extra.length > 3 || !extra.every(validPoint))) ||
+      (!b || !Array.isArray(extra) || extra.length > 3 || !Array.from(extra).every(validPoint))) ||
     (labels !== undefined &&
       (!Array.isArray(labels) ||
         labels.length !== (b ? 2 : 1) + (extra?.length ?? 0) ||
-        !labels.every((label) => typeof label === 'string' && [...label].length <= labelLimit))) ||
+        !Array.from(labels).every((label) => typeof label === 'string' && [...label].length <= labelLimit))) ||
     typeof updatedAt !== 'string' ||
     !Number.isFinite(Date.parse(updatedAt)) ||
     !Array.isArray(modes) ||
     !modes.length ||
-    !modes.every((m) => typeof m === 'string' && m.trim()) ||
+    !Array.from(modes).every((m) => typeof m === 'string' && m.trim()) ||
     new Set(modes).size !== modes.length
   ) {
     throw new RangeError('Data favorit tidak lengkap atau koordinat tidak valid.')
@@ -117,7 +119,10 @@ function checkRecord(input: unknown): Favorite {
 
 export function listFavorites(): Promise<Favorite[]> {
   return transaction('readonly', async (store) => {
-    const rows: Favorite[] = await result(store.getAll())
+    const rows: Favorite[] = []
+    for (const raw of await result(store.getAll())) {
+      try { rows.push(checkRecord(raw)) } catch { continue }
+    }
     return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   })
 }
@@ -138,7 +143,7 @@ export async function renameFavorite(id: string, name: string) {
   await transaction('readwrite', async (store) => {
     const item: Favorite | undefined = await result(store.get(id))
     if (!item) throw new RangeError('Favorit ini sudah dihapus. Buka lagi daftar Favorit.')
-    await result(store.put({ ...item, name: cleanName, updatedAt: new Date().toISOString() }))
+    await result(store.put(checkRecord({ ...item, name: cleanName, updatedAt: new Date().toISOString() })))
   })
 }
 

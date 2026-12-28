@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { loadNetwork } from '../src/lib/network.ts'
 import { validate } from '../scripts/validate-geojson.mjs'
 import { colorFor } from '../src/lib/railColors.ts'
 import { analyze, distanceScore } from '../src/lib/scoring.ts'
@@ -201,4 +202,25 @@ test('Basoetta tersambung dari Bogor melalui Manggarai sampai titik berhenti ban
   assert.equal(report.nearest[0].meters, 0)
   assert.equal(report.score, 70)
   assert.equal(analyze(xy, points.features, ['MRT']).score, 0)
+})
+
+test('data rel tidak konsisten ditolak dan cache stasiun pulih saat dicoba lagi', async t => {
+  let corrupt
+  t.mock.method(globalThis, 'fetch', async url => {
+    const stations = load('stations')
+    const lines = load('lines')
+    corrupt?.(stations.features[0].properties, lines.features[0].properties)
+    return Response.json(url.includes('stations') ? stations : lines)
+  })
+  for (corrupt of [
+    s => s.corridors.push('missing'),
+    s => s.modes.push('unknown'),
+    s => delete s.neighbors,
+    s => { s.neighbors[s.corridors[0]].prev = 'missing' },
+    (_, l) => l.stations.push('missing'),
+    (_, l) => { l.mode = '' },
+  ]) await assert.rejects(loadNetwork())
+  corrupt = undefined
+  const network = await loadNetwork()
+  assert.ok(network.stationById.has('rangkasbitung'))
 })

@@ -1,3 +1,4 @@
+import { memoPoints, spatialGrid } from './spatial.ts'
 import { circle } from '@turf/circle'
 import { distance } from '@turf/distance'
 import type { Feature, LineString, MultiLineString, Position } from 'geojson'
@@ -72,7 +73,37 @@ export function arterialLines(roads?: Road[] | null) {
   })
 }
 
+function roadSearch(lines: Position[][]) {
+  const grid = spatialGrid<Position[]>(0.01)
+  for (const line of lines) {
+    if (!Array.isArray(line)) continue
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i - 1], b = line[i]
+      if (a && b) grid.add(line, a[0], a[1], b[0], b[1])
+    }
+  }
+  return memoPoints(([lon, lat]) => {
+    const scale = Math.abs(Math.cos(lat * Math.PI / 180))
+    for (const radius of [0.008, 0.04]) {
+      const best = closestSquared(lon, lat, grid.near(lon, lat, radius))
+      // Every omitted segment is at least this far away in the same tangent plane.
+      if (best < (radius * Math.min(scale, 1)) ** 2) return best
+    }
+    return closestSquared(lon, lat, lines)
+  })
+}
+
+const searches = new WeakMap<Position[][], ReturnType<typeof roadSearch>>()
+
 export function nearestArterial([lon, lat]: Position, lines: Position[][]) {
+  if (!lines.length || !Number.isFinite(lon) || !Number.isFinite(lat)) return null
+  let search = searches.get(lines)
+  if (!search) searches.set(lines, search = roadSearch(lines))
+  const best = search([lon, lat])
+  return best === Infinity ? null : (Math.sqrt(best) * Math.PI * 6371008.8) / 180
+}
+
+function closestSquared(lon: number, lat: number, lines: Iterable<Position[]>) {
   const scale = Math.cos((lat * Math.PI) / 180)
   let best = Infinity
   // Project onto each segment in the local tangent plane, clamping to its endpoints.
@@ -93,5 +124,5 @@ export function nearestArterial([lon, lat]: Position, lines: Position[][]) {
       if (squared < best) best = squared
     }
   }
-  return best === Infinity ? null : (Math.sqrt(best) * Math.PI * 6371008.8) / 180
+  return best
 }

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import L from 'leaflet'
 import type { Feature, LineString, Point } from 'geojson'
@@ -11,6 +11,7 @@ type Route = {
   route_color: string
 }
 type Stop = { stop_id: string; stop_name: string; route_ids: string[] }
+type BusLine = { line: L.Polyline; hitbox: L.Polyline; routes: Route[]; weight: number }
 type Selection = { at: L.LatLng; stop?: string; routes: Route[] }
 
 function color(route?: Route) {
@@ -88,17 +89,21 @@ export function BusLayer({ map, enabled, reset }: Props) {
   const [selection, select] = useState<Selection>()
   const [content] = useState(() => document.createElement('div'))
 
+  const sync = useRef<(feeds: Feed[]) => void>(() => {})
+
   useEffect(() => {
-    const feeds = [brt, transjabo, nonbrt].filter((feed): feed is Feed => !!feed)
+    let feeds: Feed[] = []
+    const mounted = new Map<Feed, BusLine[]>()
+    const dots = new Map<string, L.CircleMarker>()
+    const visible = new Map<Feed, Map<string, Feed['stops'][number]>>()
     const paths = L.layerGroup().addTo(map)
     const markers = L.layerGroup().addTo(map)
     const index = new Map<string, Route>()
-    const lines: { line: L.Polyline; hitbox: L.Polyline; routes: Route[]; weight: number }[] = []
     let pinned: Route[] = []
 
     function focus(active: Route[]) {
       const ids = new Set(active.map((route) => route.route_id))
-      for (const { line, hitbox, routes, weight } of lines) {
+      for (const lines of mounted.values()) for (const { line, hitbox, routes, weight } of lines) {
         const match = routes.some((r) => ids.has(r.route_id))
         if (line.options.className === 'nonbrt') {
           const visible = map.getZoom() >= 13 || (pinned.length > 0 && match)
@@ -152,7 +157,10 @@ export function BusLayer({ map, enabled, reset }: Props) {
       })
     }
 
-    for (const { category, lines: shapes } of feeds) {
+    function mount(feed: Feed) {
+      const { category, lines: shapes } = feed
+      const lines: BusLine[] = []
+      mounted.set(feed, lines)
       for (const { geometry, properties } of shapes) {
         const routes = [properties, ...(properties.other_routes ?? [])]
         for (const route of routes) index.set(route.route_id, route)
@@ -175,31 +183,32 @@ export function BusLayer({ map, enabled, reset }: Props) {
       }
     }
 
-    let visible = -1
     function updateStops() {
       const current = feeds.filter(({ category }) => map.getZoom() >= category.minZoom)
       focus(pinned)
-      if (visible === current.length) return
-      visible = current.length
-      markers.clearLayers()
-      const stops = new Map<string, Selection>()
-      for (const feed of current) {
-        for (const { geometry, properties } of feed.stops) {
-          const [lon, lat] = geometry.coordinates
-          const key = properties.stop_id
-          const entry = stops.get(key) ?? {
-            at: L.latLng(lat, lon),
-            stop: properties.stop_name,
-            routes: [] as Route[],
-          }
-          for (const id of properties.route_ids) {
-            const route = index.get(id)
-            if (route) entry.routes.push(route)
-          }
-          stops.set(key, entry)
-        }
+      const changed = new Set<string>()
+      for (const [feed, stops] of visible) {
+        if (current.includes(feed)) continue
+        for (const id of stops.keys()) changed.add(id)
+        visible.delete(feed)
       }
-      for (const { at, routes, stop } of stops.values()) {
+      for (const feed of current) {
+        if (visible.has(feed)) continue
+        const stops = new Map(feed.stops.map(stop => [stop.properties.stop_id, stop]))
+        visible.set(feed, stops)
+        for (const id of stops.keys()) changed.add(id)
+      }
+      for (const id of changed) {
+        const dot = dots.get(id)
+        if (dot) markers.removeLayer(dot)
+        dots.delete(id)
+        const members = current.flatMap(feed => visible.get(feed)?.get(id) ?? [])
+        if (!members.length) continue
+        const [lon, lat] = members[0].geometry.coordinates
+        const at = L.latLng(lat, lon)
+        const stop = members[0].properties.stop_name
+        const routes = members.flatMap(member =>
+          member.properties.route_ids.flatMap(key => index.get(key) ?? []))
         const marker = L.circleMarker(at, {
           radius: 5,
           color: color(routes[0]),
@@ -208,10 +217,24 @@ export function BusLayer({ map, enabled, reset }: Props) {
           fillOpacity: 1,
           bubblingMouseEvents: false,
         }).addTo(markers)
+        dots.set(id, marker)
         bind(marker, routes, stop)
       }
     }
-    updateStops()
+    sync.current = next => {
+      for (const [feed, lines] of mounted) {
+        if (next.includes(feed)) continue
+        for (const { hitbox, line, routes } of lines) {
+          paths.removeLayer(hitbox).removeLayer(line)
+          for (const route of routes) index.delete(route.route_id)
+        }
+        mounted.delete(feed)
+      }
+      for (const feed of next) if (!mounted.has(feed)) mount(feed)
+      feeds = next
+      if (pinned.some(route => !index.has(route.route_id))) clear()
+      updateStops()
+    }
     map.on('zoomend', updateStops)
     return () => {
       map.off('zoomend', updateStops)
@@ -220,6 +243,10 @@ export function BusLayer({ map, enabled, reset }: Props) {
       reset.current = null
       select(undefined)
     }
+  }, [map, reset])
+
+  useEffect(() => {
+    sync.current([brt, transjabo, nonbrt].filter((feed): feed is Feed => !!feed))
   }, [map, brt, transjabo, nonbrt, reset])
 
   useLayoutEffect(() => {

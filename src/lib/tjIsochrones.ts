@@ -20,20 +20,26 @@ type Collection = FeatureCollection<Area, Properties> & {
   skipped_euclidean?: Record<string, string>
 }
 
-const regional = new Set('B11 B21 B25 B41 B51 D11 D21 D41 P11 S11 S21 S22 S61 T11 T12 T31'.split(' '))
-
 export function productionClusters(index: TjIndex) {
+  const regional = new Set<string>()
+  for (const { stops } of index.clusters.values()) {
+    for (const { properties: p } of stops) {
+      if (p.boardable_tiers.length === 1 && p.boardable_tiers[0] === 'transjabodetabek')
+        for (const route of p.boardable_routes) regional.add(route)
+    }
+  }
   const expected = new Map<string, string[]>()
-  let brt = 0
   for (const { id, verified, stops } of index.clusters.values()) {
-    if (verified) brt++
-    else {
+    if (!id.trim() || expected.has(id) || !stops.length ||
+        stops.some(s => s.properties.cluster_id !== id || !s.properties.stop_id.trim()))
+      throw new Error('Referensi klaster TJ tidak valid')
+    if (!verified) {
       const routes = new Set(stops.flatMap(s => s.properties.boardable_routes.filter(r => regional.has(r))))
       if (routes.size < 2) continue
     }
     expected.set(id, stops.map(s => s.properties.stop_id).sort())
   }
-  if (brt !== 248 || expected.size !== 316) throw new Error('Cakupan halte TJ berubah')
+  if (!expected.size) throw new Error('Cakupan halte TJ kosong')
   return expected
 }
 

@@ -66,7 +66,7 @@ export function Hotspot({ map, network, enabled }: Props) {
         return hide()
       const { score, nearest: [first] } = analyze([latlng.lng, latlng.lat], stations, modes)
       if (!score) return hide()
-      label.textContent = `Skor ${score}/100 · Stasiun terdekat: ${first.station.properties.name} (${first.meters} m)`
+      label.textContent = `Skor ${score}/100 (semua moda rel) · Stasiun terdekat: ${first.station.properties.name} (${first.meters} m)`
       tip.setLatLng(latlng).setContent(label).addTo(map)
     }
 
