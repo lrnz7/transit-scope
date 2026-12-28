@@ -99,7 +99,7 @@ def verify(browser):
     page.close()
 
     for raw, name, expected in [
-        ('-6.2035,106.8225,Kost+Galunggung', 'tj-osm', 'Masuk zona jalan kaki ≤800 m (OSM)'),
+        ('-6.2035,106.8225,Kost+Galunggung', 'tj-osm', 'Masuk zona jalan kaki ≤800 m'),
         ('-6.2567,106.9417,Rumah+Jatibening', 'tj-lurus', 'Garis lurus saja'),
     ]:
         page, requests, errors = start(browser, '?m=tj&p=' + raw)

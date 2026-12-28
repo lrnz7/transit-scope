@@ -40,6 +40,7 @@ function download(file: File) {
 export function SharePanel({ source, points, labels, gates, loadTj, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [other, setOther] = useState<ReturnType<typeof partnerFacts> | null>()
+  const road = 'rows' in source
   const [message, setMessage] = useState('')
   const [manual, setManual] = useState('')
   const [card, setCard] = useState<{ snapshot: ReturnType<typeof buildSummary>; file: File | null }>()
@@ -51,6 +52,7 @@ export function SharePanel({ source, points, labels, gates, loadTj, close }: Pro
     dialog.current?.showModal()
   }, [])
   useEffect(() => {
+    if (road) return
     let current = true
     const timer = setTimeout(() => {
       current = false
@@ -63,7 +65,7 @@ export function SharePanel({ source, points, labels, gates, loadTj, close }: Pro
       if (current) setOther(null)
     }).finally(() => clearTimeout(timer))
     return () => { current = false; clearTimeout(timer) }
-  }, [source.mode, locations, loadTj])
+  }, [road, source.mode, locations, loadTj])
 
   const selected = useMemo(() => locations.map(({ point, index }, i) => ({
     point, index, label: labels[index] ?? '', other: other?.[i],
@@ -73,12 +75,13 @@ export function SharePanel({ source, points, labels, gates, loadTj, close }: Pro
   const url = pins.every(pin => inArea(pin.point)) ? encodeShareUrl(location.href, {
     mode: source.mode, pins: selected,
     w: source.mode === 'tj' ? (source.zones ? 'network' : 'direct') : undefined,
-    filters: source.mode === 'rel' ? source.filters : undefined,
+    filters: source.mode !== 'tj' ? source.filters : undefined,
+    percent: road ? source.percent : undefined,
   }) : ''
 
   // Web Share needs a fresh user gesture. Finish the asynchronous work before the tap.
   useEffect(() => {
-    if (other === undefined) return
+    if (!road && other === undefined) return
     let current = true
     import('./lib/compare/receipt/renderPng')
       .then(module => module.renderPng(snapshot, gates ?? []))
@@ -87,7 +90,7 @@ export function SharePanel({ source, points, labels, gates, loadTj, close }: Pro
       })
       .catch(() => { if (current) setCard({ snapshot, file: null }) })
     return () => { current = false }
-  }, [snapshot, gates, attempt, other])
+  }, [snapshot, gates, attempt, other, road])
   const file = card?.snapshot === snapshot ? card.file : undefined
 
   function downloadPng() {
@@ -165,7 +168,7 @@ export function SharePanel({ source, points, labels, gates, loadTj, close }: Pro
             </tr>
           })}</tbody>
         </table>
-        {other === undefined && <p role="status">Mencari {source.mode === 'tj' ? 'stasiun' : 'halte'} terdekat…</p>}
+        {!road && other === undefined && <p role="status">Mencari {source.mode === 'tj' ? 'stasiun' : 'halte'} terdekat…</p>}
         {other === null && <p>Data {source.mode === 'tj' ? 'rel' : 'TJ'} belum tersedia. Buka lagi panel ini untuk mencoba ulang.</p>}
         <p className="share-notes">{caveats.join(' ')}</p>
         {!url && <p role="alert">Pilih lokasi di Jabodetabek untuk menyalin tautan atau teks WA.</p>}

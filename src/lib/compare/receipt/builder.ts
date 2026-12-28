@@ -4,12 +4,6 @@ import { colors as c } from './themes.ts'
 import { content, layout, margin, right, type Layout } from './layout.ts'
 import { diagram, diagramHeight } from './diagram.ts'
 
-function walkStatus(pin: ComparisonSnapshot['pins'][number]) {
-  if (pin.zone === null) return 'Di luar zona jalan kaki'
-  if (!pin.zone) return 'Garis lurus saja'
-  return 'Masuk zona jalan kaki ≤' + pin.zone.properties.ringMeters.toLocaleString('id-ID') + ' m'
-}
-
 function single(doc: Layout, snapshot: ComparisonSnapshot, gates: Gate[], y: number) {
   const { mode, pins: [pin] } = snapshot
   const tj = mode === 'tj'
@@ -29,7 +23,7 @@ function single(doc: Layout, snapshot: ComparisonSnapshot, gates: Gate[], y: num
   })
   y += diagramHeight + 14
   y = text('Radius dari A · ' + radii.map(r => r.toLocaleString('id-ID')).join(' / ') + ' m', margin, y, content, 20, 500, c.body)
-  y = text(walkStatus(pin),
+  y = text(pin.walk,
     margin, y + 14, content, 26, 700, pin.zone ? c.green : c.amber)
   y += 28
   rule(y)
@@ -72,7 +66,7 @@ function comparison(doc: Layout, snapshot: ComparisonSnapshot, y: number) {
     const values = row.values.map((value, i) => {
       const win = best && best.length < pins.length && best.includes(i)
       const color = row.key === 'walk' ? (pins[i].zone ? c.green : c.amber) : win ? c.blue : c.ink
-      const end = text(row.key === 'walk' ? walkStatus(pins[i]) : value, edge(i), y + (numeric ? 28 : 34), col - 32,
+      const end = text(value, edge(i), y + (numeric ? 28 : 34), col - 32,
         numeric ? 32 : 22, win ? 800 : 600, color, 'right')
       if (win) rect(edge(i) - 34, end + 6, 34, 3, c.blue)
       return end
@@ -96,7 +90,8 @@ export function buildReceipt(ctx: CanvasRenderingContext2D, snapshot: Comparison
   const modeBottom = text(heading + snapshot.title, right, 54, content - 532, 24, 650, c.body, 'right')
   let y = Math.max(120, subtitleBottom + 28, modeBottom + 28)
   rule(y)
-  y = count === 1 ? single(doc, snapshot, gates, y + 36) : comparison(doc, snapshot, y + 40)
+  y = count === 1 && (snapshot.mode === 'rel' || snapshot.mode === 'tj')
+    ? single(doc, snapshot, gates, y + 36) : comparison(doc, snapshot, y + 40)
   y = Math.max(1160, y + 38)
   rule(y)
   y += 22

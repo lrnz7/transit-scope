@@ -98,7 +98,7 @@ def verify(page, mobile):
         drop(page)
         expect(panel).to_contain_text("Lebak Bulus")
         expect(panel).to_contain_text("Ruas terdekat terputus")
-        expect(panel).to_contain_text("Koneksi jalan di OSM terbatas")
+        expect(panel).to_contain_text("Jalan yang terhubung di peta terbatas")
         page.evaluate("void walkMap.setView([-6.245877,106.887297],16,{animate:false})")
         drop(page)
         expect(panel).to_contain_text("Halim")

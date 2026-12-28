@@ -41,20 +41,20 @@ export function WalkingReport({ report, zones, enabled, toggle, pin }: {
       <h2>Pin {pin} ke {name}</h2>
       <dl aria-live="polite">
         <div><dt>Jarak garis lurus (Euclidean)</dt><dd>{meters.toLocaleString('id-ID')} m</dd></div>
-        <div><dt>Zona jalan kaki (jaringan OSM)</dt><dd>{estimate}</dd></div>
+        <div><dt>Zona jalan kaki</dt><dd>{estimate}</dd></div>
       </dl>
-      {outer?.fallbackSnap && <p>Ruas terdekat terputus di peta OSM. Zona dihitung dari ruas lain
+      {outer?.fallbackSnap && <p>Ruas terdekat terputus di peta. Zona dihitung dari ruas lain
         yang berjarak {Math.round(outer.snapMeters)} m dari titik stasiun.</p>}
-      {nearGap && !outer.fallbackSnap && <p>Titik stasiun berjarak {Math.round(outer.snapMeters)} m dari jalan terdekat di OSM.
+      {nearGap && !outer.fallbackSnap && <p>Titik stasiun berjarak {Math.round(outer.snapMeters)} m dari jalan terdekat di peta.
         Jarak jalan kaki dari pin ini belum bisa dipastikan.</p>}
-      {limited ? <p><b>Periksa akses stasiun.</b> Koneksi jalan di OSM terbatas. Zona ini bisa terlalu kecil.</p>
+      {limited ? <p><b>Periksa akses stasiun.</b> Jalan yang terhubung di peta terbatas. Zona ini bisa terlalu kecil.</p>
         : !nearGap && farther && <p><b>Jalan kaki bisa lebih jauh.</b> Sungai, tol, atau tembok mungkin membuat Anda harus memutar.</p>}
       {zones && <>
         <button role="switch" aria-checked={enabled} onClick={toggle}>
           Zona 3 stasiun terdekat
           <span className="switch" aria-hidden><i /></span>
         </button>
-        <p>Zona dihitung dari jalan yang terpetakan. Portal atau tembok bisa menutup akses. Gang dan JPO kecil mungkin belum tercatat di OSM.</p>
+        <p>Zona dihitung dari jalan yang terpetakan. Portal atau tembok bisa menutup akses. Gang dan JPO kecil mungkin belum tercatat di peta.</p>
       </>}
     </section>
   )

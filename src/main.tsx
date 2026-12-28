@@ -53,6 +53,7 @@ import { Comparison } from './Comparison'
 import { SharePanel } from './SharePanel'
 import { cleanLabel, decodeShareUrl, labelLimit } from './lib/compare/shareUrl'
 import { SheetHandle, type SheetState } from './SheetHandle'
+import { IndexTabs } from './IndexTabs'
 import { PillSwitch } from './PillSwitch'
 import type { Favorite } from './lib/storage'
 import '@fontsource-variable/dm-sans'
@@ -700,7 +701,7 @@ function Method({ save, tj }: { save?: () => void; tj: boolean }) {
           </p>
           <h3>Zona jalan kaki</h3>
           <p>
-            Zona mengikuti jalan yang terhubung di OpenStreetMap hingga 400, 800, dan 1.200 m
+            Zona mengikuti jalan yang terhubung di peta hingga 400, 800, dan 1.200 m
             dari titik akses yang dipilih di dekat stasiun. Batasnya mencakup sekitar 28 m di sisi
             jalan. Zona ini memberi perkiraan akses dan tidak mengubah skor.
           </p>
@@ -809,12 +810,12 @@ function App({ initial }: { initial: Network }) {
     const filters = network.modes.filter(mode => shared?.filters?.includes(mode))
     return filters.length ? filters : network.modes
   })
-  const [tab, setTab] = useState<IndexTab>('Transit')
+  const [tab, setTab] = useState<IndexTab>(shared?.mode === 'tol' ? 'Tol' : shared?.mode === 'gabungan' ? 'Gabungan' : 'Transit')
   const [tj, setTj] = useState(shared?.mode === 'tj')
   const [showStops, setShowStops] = useState(false)
   const { index: tjIndex, retry: retryTj, load: loadTj } = useTjData(tj)
   const tjLayer = useTjZones(tj, tjIndex, shared?.w === 'network')
-  const [percent, setPercent] = useState(50)
+  const [percent, setPercent] = useState(shared?.percent ?? 50)
   const [focus, setFocus] = useState(false)
   const [hideRail, setHideRail] = useState(false)
   const [visibility, setVisibility] = useState({ gates: false, roads: false })
@@ -900,10 +901,14 @@ function App({ initial }: { initial: Network }) {
   const adding = active === pins.length
   const loading = gates === undefined || roads === undefined
   const canSave = points.every(Boolean) && !!modes.length && !selected && !adding
-  const shareSource = tj
-    ? tjIndex && tjResults && { mode: 'tj' as const, index: tjIndex, results: tjResults, zones: tjZones }
-    : modes.length ? { mode: 'rel' as const, reports, zones,
-        filters: modes.length < network.modes.length ? modes : undefined } : null
+  const filters = modes.length < network.modes.length ? modes : undefined
+  const shareSource = tab !== 'Transit'
+    ? rows.every(row => row.score !== null && (tab === 'Tol' || !row.result?.provisional)) && {
+        mode: tab === 'Tol' ? 'tol' as const : 'gabungan' as const, rows, nearest, percent, filters,
+      }
+    : tj
+      ? tjIndex && tjResults && { mode: 'tj' as const, index: tjIndex, results: tjResults, zones: tjZones }
+      : modes.length ? { mode: 'rel' as const, reports, zones, filters } : null
 
   const modeRequest = useRef(0)
   function chooseMode(tab: IndexTab, useTj: boolean) {
@@ -1143,21 +1148,11 @@ function App({ initial }: { initial: Network }) {
               />
             )}
             {!selected && (
-              <div className="index-tabs" role="group" aria-label="Indeks akses">
-                {(['Transit', 'Tol', 'Gabungan'] as const).map((name) => (
-                  <button
-                    key={name}
-                    aria-pressed={tab === name}
-                    onClick={() => {
-                      chooseMode(name, name === 'Transit' && tj)
-                      setFocus(false)
-                      expand(true)
-                    }}
-                  >
-                    {name}
-                  </button>
-                ))}
-              </div>
+              <IndexTabs value={tab} onChange={name => {
+                chooseMode(name, name === 'Transit' && tj)
+                setFocus(false)
+                expand(true)
+              }} />
             )}
             {!selected && tab === 'Transit' && (
               <PillSwitch
@@ -1175,7 +1170,7 @@ function App({ initial }: { initial: Network }) {
             {!selected && comparing && rows.length > 0 && (
               <div className="pin-header">
                 <b>{rows.length} lokasi</b>
-                {tab === 'Transit' && shareSource &&
+                {shareSource &&
                   <button className="share-open" onClick={() => setSharing(true)}>Bagikan</button>}
                 {rows.length >= 2 && <button onClick={clearPins}>Hapus semua</button>}
               </div>
@@ -1202,7 +1197,7 @@ function App({ initial }: { initial: Network }) {
                 showGates={tab !== 'Transit'}
               />
             )}
-            {!selected && (comparing || tab === 'Transit') && rows.length > 0 && !adding && (
+            {!selected && rows.length > 0 && !adding && (
               <div className="pin-tools">
                 <label>
                   {slots[active]}

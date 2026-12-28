@@ -2,9 +2,9 @@ import type { Position } from 'geojson'
 import { slots } from '../saw.ts'
 
 export const labelLimit = 24
-export type Mode = 'rel' | 'tj'
+export type Mode = 'rel' | 'tj' | 'tol' | 'gabungan'
 export type SharedPin = { point: Position; label: string }
-export type SharedView = { mode: Mode; pins: SharedPin[]; filters?: string[]; w?: 'direct' | 'network' }
+export type SharedView = { mode: Mode; pins: SharedPin[]; filters?: string[]; w?: 'direct' | 'network'; percent?: number }
 
 export function cleanLabel(value: string, editing = false) {
   const text = value.normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Cs}\s]+/gu, ' ').trimStart()
@@ -16,12 +16,13 @@ export function inArea([lon, lat]: Position) {
   return lon >= 106.2 && lon <= 107.35 && lat >= -6.95 && lat <= -5.85
 }
 
-export function encodeShareUrl(base: string, { mode, pins, filters, w }: SharedView) {
+export function encodeShareUrl(base: string, { mode, pins, filters, w, percent }: SharedView) {
   const url = new URL(base)
   url.hash = ''
   url.search = '?m=' + mode
   if (mode === 'tj' && (w === 'direct' || w === 'network')) url.searchParams.set('w', w)
-  if (mode === 'rel' && filters?.length) url.searchParams.set('f', filters.join(','))
+  if (mode === 'gabungan') url.searchParams.set('t', String(percent ?? 50))
+  if ((mode === 'rel' || mode === 'gabungan') && filters?.length) url.searchParams.set('f', filters.join(','))
   for (const { point, label } of pins.slice(0, slots.length)) {
     if (!inArea(point)) throw new RangeError('Lokasi di luar Jabodetabek')
     const [lon, lat] = point
@@ -35,7 +36,7 @@ export function decodeShareUrl(search: string): SharedView | undefined {
   if (search.length > 4096 || /%(?![0-9a-f]{2})/i.test(search)) return
   const params = new URLSearchParams(search)
   const mode = params.get('m')
-  if ((mode !== 'rel' && mode !== 'tj') || params.getAll('m').length !== 1) return
+  if ((mode !== 'rel' && mode !== 'tj' && mode !== 'tol' && mode !== 'gabungan') || params.getAll('m').length !== 1) return
   const pins: SharedPin[] = []
   for (const raw of params.getAll('p').slice(0, slots.length)) {
     const parts = /^(-?\d{1,2}(?:\.\d{1,16})?),(\d{1,3}(?:\.\d{1,16})?)(?:,([\s\S]*))?$/.exec(raw)
@@ -48,6 +49,11 @@ export function decodeShareUrl(search: string): SharedView | undefined {
   const w = methods[0]
   if (mode === 'tj' && methods.length === 1 && (w === 'direct' || w === 'network'))
     return { mode, pins, w }
-  const filters = mode === 'rel' && params.get('f')?.split(',')
+  const filters = (mode === 'rel' || mode === 'gabungan') && params.get('f')?.split(',')
+  if (mode === 'gabungan') {
+    const t = params.getAll('t')
+    const percent = t.length === 1 && /^(100|[0-9]{1,2})$/.test(t[0]) ? Number(t[0]) : 50
+    return { mode, pins, percent, ...(filters && { filters }) }
+  }
   return filters ? { mode, pins, filters } : { mode, pins }
 }

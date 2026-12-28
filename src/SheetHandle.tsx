@@ -5,7 +5,7 @@ export type SheetState = (typeof stops)[number]
 
 export function SheetHandle({ state, snap }: { state: SheetState; snap: (state: SheetState) => void }) {
   const handle = useRef<HTMLButtonElement>(null)
-  const gesture = useRef({ start: 0, initial: 0, half: 0, closed: 0, moved: false })
+  const gesture = useRef({ id: -1, start: 0, initial: 0, half: 0, closed: 0, moved: false })
   const index = stops.indexOf(state)
 
   useLayoutEffect(() => {
@@ -13,13 +13,28 @@ export function SheetHandle({ state, snap }: { state: SheetState; snap: (state: 
     if (body && state !== 'full') body.scrollTop = 0
   }, [state])
 
+  useLayoutEffect(() => {
+    const sheet = handle.current!.parentElement!
+    function abort() {
+      if (gesture.current.id === -1) return
+      gesture.current.id = -1
+      gesture.current.moved = true
+      sheet.classList.remove('dragging')
+      sheet.style.removeProperty('transform')
+    }
+    window.addEventListener('blur', abort)
+    return () => window.removeEventListener('blur', abort)
+  }, [])
+
   function start(e: PointerEvent<HTMLButtonElement>) {
     if (!e.isPrimary || e.button !== 0) return
+    try { e.currentTarget.setPointerCapture(e.pointerId) } catch { return }
     const sheet = e.currentTarget.parentElement!
     const style = getComputedStyle(sheet)
     const height = sheet.offsetHeight - parseFloat(style.paddingBottom)
     const initial = new DOMMatrix(style.transform).m42
     gesture.current = {
+      id: e.pointerId,
       start: e.clientY,
       initial,
       half: height - parseFloat(style.getPropertyValue('--peek')) -
@@ -27,11 +42,10 @@ export function SheetHandle({ state, snap }: { state: SheetState; snap: (state: 
       closed: height - 44,
       moved: false,
     }
-    e.currentTarget.setPointerCapture(e.pointerId)
   }
 
   function move(e: PointerEvent<HTMLButtonElement>) {
-    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+    if (gesture.current.id !== e.pointerId) return
     const drag = gesture.current
     const delta = e.clientY - drag.start
     if (!drag.moved && Math.abs(delta) < 4) return
@@ -43,10 +57,12 @@ export function SheetHandle({ state, snap }: { state: SheetState; snap: (state: 
   }
 
   function end(e: PointerEvent<HTMLButtonElement>) {
-    if (!e.isPrimary) return
+    if (gesture.current.id !== e.pointerId) return
     const sheet = e.currentTarget.parentElement!
     const drag = gesture.current
-    if (!sheet.classList.contains('dragging')) return
+    drag.id = -1
+    if (e.type !== 'pointerup') drag.moved = true
+    if (!drag.moved) return
     sheet.classList.remove('dragging')
     sheet.style.removeProperty('transform')
     if (e.type !== 'pointerup') return
