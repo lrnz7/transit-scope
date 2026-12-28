@@ -777,25 +777,13 @@ article p {
   width: min(328px, calc(100vw - 24px));
 }
 .base-picker {
-  display: flex;
   flex: none;
-  gap: 4px;
-  background: #edf1f6;
-  padding: 4px;
-  border-radius: 12px;
   margin: 4px 0;
 }
 .base-picker button {
   justify-content: center;
-  padding: 0 3px;
-  font-size: 12.5px;
-  white-space: nowrap;
-}
-.base-picker button[aria-pressed='true'] {
-  color: var(--blue);
-  font-weight: 700;
-  background: white;
-  box-shadow: 0 1px 4px #25354926;
+  padding: 0;
+  font: inherit;
 }
 .map-tools {
   display: grid;

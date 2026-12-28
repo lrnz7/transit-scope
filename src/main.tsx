@@ -398,19 +398,20 @@ function Filters({
       </button>
       {open && (
         <div className="layer-list">
-          <div className="base-picker" role="group" aria-label="Peta dasar">
-            {(Object.keys(basemaps) as Base[]).map((id) => (
-              <button
-                key={id}
-                disabled={!basemaps[id].url}
-                title={!basemaps[id].url ? 'Kunci CARTO belum disetel' : undefined}
-                aria-pressed={base === id}
-                onClick={() => setBase(id)}
-              >
-                {basemaps[id].label}
-              </button>
-            ))}
-          </div>
+          <PillSwitch
+            className="base-picker"
+            label="Peta dasar"
+            value={base === 'osm'}
+            onChange={osm => setBase(osm ? 'osm' : 'carto')}
+            options={[
+              {
+                label: basemaps.carto.label,
+                disabled: !basemaps.carto.url,
+                title: !basemaps.carto.url ? 'Kunci CARTO belum disetel' : undefined,
+              },
+              { label: basemaps.osm.label },
+            ]}
+          />
           <div className="layer-scroll">
             <h3>Angkutan Umum</h3>
             {tj ? (

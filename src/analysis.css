@@ -553,7 +553,7 @@ footer:has(.save) > .save {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  main .sheet, .sheet * {
+  main .sheet, .sheet *, .pill-thumb, .pill-overlay {
     transition: none !important;
   }
 }
@@ -576,6 +576,12 @@ footer:has(.save) > .save {
   font-weight: 650;
   color: var(--muted);
   border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.index-tabs button:focus:not(:focus-visible) {
+  outline: none;
 }
 .index-tabs button[aria-pressed='true'] {
   color: var(--blue);

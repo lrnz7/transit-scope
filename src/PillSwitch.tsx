@@ -1,10 +1,10 @@
 import type { Icon } from '@phosphor-icons/react'
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 
-type Option = { label: string; icon: Icon; ariaLabel?: string }
+type Option = { label: string; icon?: Icon; ariaLabel?: string; disabled?: boolean; title?: string }
 type Gesture = { id: number; start: number; initial: number; travel: number }
 type Props = {
-  className: 'mode-picker' | 'score-mode'
+  className: 'mode-picker' | 'score-mode' | 'base-picker'
   label: string
   options: [Option, Option]
   value: boolean
@@ -19,7 +19,7 @@ export function PillSwitch({ className, label, options, value, onChange }: Props
   const clip = `inset(0 ${(1 - p) * 50}% 0 ${p * 50}% round 9999px)`
 
   function start(e: PointerEvent<HTMLButtonElement>, active: boolean) {
-    if (!e.isPrimary || e.button !== 0 || gesture.current) return
+    if (!e.isPrimary || e.button !== 0 || gesture.current || options.some(option => option.disabled)) return
     const { left, width } = e.currentTarget.parentElement!.getBoundingClientRect()
     const travel = width / 2
     // Keep the grab offset on the active pill. Elsewhere, centre it under the pointer.
@@ -63,13 +63,14 @@ export function PillSwitch({ className, label, options, value, onChange }: Props
     const right = e.key === 'ArrowRight' || e.key === 'End'
     if (!right && e.key !== 'ArrowLeft' && e.key !== 'Home') return
     e.preventDefault()
+    if (options[Number(right)].disabled) return
     e.currentTarget.querySelectorAll('button')[Number(right)].focus()
     onChange(right)
   }
 
   const labels = options.map(({ icon: Icon, label }) => (
     <span key={label} className="pill-label">
-      <Icon weight="bold" size={18} aria-hidden />
+      {Icon && <Icon weight="bold" size={18} aria-hidden />}
       {label}
     </span>
   ))
@@ -89,6 +90,8 @@ export function PillSwitch({ className, label, options, value, onChange }: Props
           <button
             key={option.label}
             type="button"
+            disabled={option.disabled}
+            title={option.title}
             aria-label={option.ariaLabel}
             aria-pressed={i === Number(value)}
             onPointerDown={e => start(e, i === Number(value))}
