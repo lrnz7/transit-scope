@@ -71,7 +71,9 @@ export function SharePanel({ source, points, labels, gates, loadTj, close }: Pro
   const snapshot = useMemo(() => buildSummary(source, selected), [source, selected])
   const { title, verdict, rows, winners, pins, caveats } = snapshot
   const url = pins.every(pin => inArea(pin.point)) ? encodeShareUrl(location.href, {
-    mode: source.mode, pins: selected, filters: source.mode === 'rel' ? source.filters : undefined,
+    mode: source.mode, pins: selected,
+    w: source.mode === 'tj' ? (source.zones ? 'network' : 'direct') : undefined,
+    filters: source.mode === 'rel' ? source.filters : undefined,
   }) : ''
 
   // Web Share needs a fresh user gesture. Finish the asynchronous work before the tap.

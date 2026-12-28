@@ -89,7 +89,10 @@ export function Ranking({
               <tr data-active={index === active} onClick={toggle}>
                 <td>{rank + 1}</td>
                 <td>
-                  <button aria-expanded={open}>{pinLabel(index, label)}</button>
+                  <button aria-expanded={open}>
+                    <span className="rank-label">{pinLabel(index, label)}</span>
+                    <span className="rank-summary">Pin {slots[index]} · Peringkat {rank + 1} dari {rows.length}</span>
+                  </button>
                 </td>
                 <td>{score ?? '–'}</td>
                 <td>

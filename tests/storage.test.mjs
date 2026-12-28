@@ -109,5 +109,25 @@ test('B05/B09: batas cakupan dan isolasi baris rusak', async () => {
     [{ updatedAt: null }, { updatedAt: 'invalid' }, { modes: 1 }, { labels: [2] }, { a: outside }]
       .map((change, i) => result(store.add({ ...good, id: String(i), ...change }))),
   ))
-  assert.deepEqual(await listFavorites(), [good])
+  const counts = []
+  assert.deepEqual(await listFavorites(n => counts.push(n)), [good])
+  const backup = JSON.parse(await exportBackup(n => counts.push(n)))
+  assert.deepEqual(backup.favorites, [good])
+  assert.deepEqual(counts, [5, 5])
+})
+
+test('Impor memeriksa properti terlarang di semua tingkat dan batas berkas', async () => {
+  const { maxBackupBytes, maxBackupEntries } = await import('../src/lib/storage.ts')
+  const backup = { format: 'Jangkau', version: 1, favorites: [] }
+  for (const key of ['__proto__', 'constructor', 'prototype']) {
+    for (const extra of [{ [key]: 1 }, { metadata: [{ [key]: 1 }] }]) {
+      await assert.rejects(importBackup(JSON.stringify({ ...backup, ...extra })), /properti/)
+    }
+  }
+  await assert.rejects(importBackup(JSON.stringify({
+    ...backup, favorites: Array(maxBackupEntries + 1).fill(null),
+  })), /5.000/)
+  await assert.rejects(importBackup(JSON.stringify({
+    ...backup, description: 'é'.repeat(maxBackupBytes / 2),
+  })), /5 MiB/)
 })

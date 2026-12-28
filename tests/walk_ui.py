@@ -5,7 +5,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 URL = os.getenv("TEST_URL", "http://127.0.0.1:4173")
-ZONES = "**/data/walk-isochrones.geojson"
+ZONES = "**/data/walk-isochrones.geojson*"
 OVERLAY = ".leaflet-walking-pane canvas"
 
 

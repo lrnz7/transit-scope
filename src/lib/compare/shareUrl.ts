@@ -4,7 +4,7 @@ import { slots } from '../saw.ts'
 export const labelLimit = 24
 export type Mode = 'rel' | 'tj'
 export type SharedPin = { point: Position; label: string }
-export type SharedView = { mode: Mode; pins: SharedPin[]; filters?: string[] }
+export type SharedView = { mode: Mode; pins: SharedPin[]; filters?: string[]; w?: 'direct' | 'network' }
 
 export function cleanLabel(value: string, editing = false) {
   const text = value.normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Cs}\s]+/gu, ' ').trimStart()
@@ -16,10 +16,11 @@ export function inArea([lon, lat]: Position) {
   return lon >= 106.2 && lon <= 107.35 && lat >= -6.95 && lat <= -5.85
 }
 
-export function encodeShareUrl(base: string, { mode, pins, filters }: SharedView) {
+export function encodeShareUrl(base: string, { mode, pins, filters, w }: SharedView) {
   const url = new URL(base)
   url.hash = ''
   url.search = '?m=' + mode
+  if (mode === 'tj' && (w === 'direct' || w === 'network')) url.searchParams.set('w', w)
   if (mode === 'rel' && filters?.length) url.searchParams.set('f', filters.join(','))
   for (const { point, label } of pins.slice(0, slots.length)) {
     if (!inArea(point)) throw new RangeError('Lokasi di luar Jabodetabek')
@@ -43,6 +44,10 @@ export function decodeShareUrl(search: string): SharedView | undefined {
     if (inArea(point)) pins.push({ point, label: cleanLabel(parts[3] ?? '') })
   }
   if (!pins.length) return
+  const methods = params.getAll('w')
+  const w = methods[0]
+  if (mode === 'tj' && methods.length === 1 && (w === 'direct' || w === 'network'))
+    return { mode, pins, w }
   const filters = mode === 'rel' && params.get('f')?.split(',')
   return filters ? { mode, pins, filters } : { mode, pins }
 }

@@ -9,6 +9,7 @@ import {
   X,
 } from '@phosphor-icons/react'
 import {
+  checkBackupSize,
   deleteFavorite,
   exportBackup,
   importBackup,
@@ -45,6 +46,7 @@ export function Favorites({ initial, close, restore }: Props) {
   const file = useRef<HTMLInputElement>(null)
   const [view, setView] = useState(initial)
   const [items, setItems] = useState<Favorite[] | null>(null)
+  const [skipped, setSkipped] = useState(0)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -66,7 +68,7 @@ export function Favorites({ initial, close, restore }: Props) {
   }, [view])
   useEffect(() => {
     if (initial.page === 'list') {
-      listFavorites()
+      listFavorites(setSkipped)
         .then(setItems)
         .catch((err) => setError(message(err)))
     }
@@ -85,7 +87,7 @@ export function Favorites({ initial, close, restore }: Props) {
     setNotice('')
     try {
       const status = await action()
-      setItems(await listFavorites())
+      setItems(await listFavorites(setSkipped))
       setNotice(status)
       setView({ page: 'list' })
     } catch (err) {
@@ -96,7 +98,14 @@ export function Favorites({ initial, close, restore }: Props) {
   }
 
   async function download() {
-    const url = URL.createObjectURL(new Blob([await exportBackup()], { type: 'application/json' }))
+    let invalid = 0
+    const json = await exportBackup(count => {
+      invalid = count
+      setSkipped(count)
+    })
+    if (invalid && !window.confirm(invalid + ' favorit tidak valid akan dilewati. Lanjutkan ekspor?'))
+      return 'Ekspor dibatalkan.'
+    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
     const link = document.createElement('a')
     link.download = 'jangkau-favorit.json'
     link.href = url
@@ -141,6 +150,7 @@ export function Favorites({ initial, close, restore }: Props) {
               Favorit tersimpan di browser ini. Ekspor backup sebelum menghapus data situs atau
               berpindah perangkat.
             </p>
+            {skipped > 0 && <p role="alert">{skipped} favorit tidak valid dan tidak disertakan dalam backup.</p>}
             <div className="backup-actions">
               <button disabled={busy || !items?.length} onClick={() => run(download)}>
                 <DownloadSimple />
@@ -161,6 +171,7 @@ export function Favorites({ initial, close, restore }: Props) {
                   e.target.value = ''
                   if (backup)
                     run(async () => {
+                      checkBackupSize(backup.size)
                       const { added, skipped } = await importBackup(await backup.text())
                       return (
                         added + ' favorit ditambahkan. ' + skipped + ' ID sudah ada dan dilewati.'

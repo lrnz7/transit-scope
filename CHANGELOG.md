@@ -1,5 +1,15 @@
 # Riwayat Jangkau
 
+## [7.6.1]
+
+### Fixed
+* Tautan TJ menyimpan metode jarak lurus atau zona jaringan. Skor menunggu data zona dan menjelaskan jika pemuatan gagal.
+* Ringkasan perbandingan di ponsel menampilkan pin aktif dan peringkatnya.
+* Skor Kedekatan Transit memberi peringatan saat stasiun dekat tetapi akses jalan kaki belum terverifikasi. Formula dan dataset tetap sama.
+* Label panel mengikuti posisi panel. Petunjuk awal mencakup peta dan pencarian alamat.
+* Favorit yang tidak valid dilaporkan sebelum ekspor. Impor dibatasi 5 MiB dan 5.000 entri serta menolak properti terlarang.
+* Ekspor CSV melindungi label berawalan karakter formula, tab atau carriage return. Vercel mengirim header keamanan tambahan.
+
 ## [7.6.0]
 
 ### Added

@@ -49,7 +49,7 @@ def verify(browser, width, height):
     assert page.locator(".sheet-body").evaluate("e=>e.scrollWidth<=e.clientWidth")
     if width < 760:
         page.wait_for_function("document.querySelector('.tj-score').getBoundingClientRect().bottom<=innerHeight")
-        button(page, "Buka laporan").click()
+        button(page, "Buka laporan lengkap").click()
         expect(page.locator(".tj-note")).to_be_visible()
     else:
         if page.locator(".layer-title").get_attribute("aria-expanded") == "false":

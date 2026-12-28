@@ -126,8 +126,12 @@ export function buildSummary(source: Source, input: (SharedPin & { index: number
   if (pins.some(p => p.other)) rows.push({ key: 'other', name: (tj ? 'Rel' : 'TJ') + ' terdekat (lurus)',
     values: pins.map(p => p.other ? p.other.name + '\n' + p.other.distance : 'Tidak tersedia') })
   const caveats = [
-    'Jarak lurus belum memperhitungkan penghalang jalan.',
-    ...(source.mode === 'tj' && source.zones ? ['Pastikan toggle Zona jalan kaki TJ aktif di tautan.'] : []),
+    tj ? 'Jarak lurus belum memperhitungkan penghalang jalan.'
+      : 'Skor Kedekatan Transit memakai jarak lurus tanpa memperhitungkan penghalang jalan.',
+    ...(!tj && pins.some(p => p.nearest.meters <= 800 && !p.zone) ?
+      [source.zones ? 'Ada pin dekat stasiun di luar zona jalan kaki 1.200 m.'
+        : 'Akses jalan kaki belum terverifikasi.'] : []),
+    ...(source.mode === 'tj' && source.zones ? ['Bonus TJ menggunakan zona jalan kaki jika tersedia.'] : []),
     ...(pins.some(p => p.zone) ? ['Zona jalan kaki mengikuti jalan di peta. Periksa akses di lokasi.'] : []),
     'Skor tidak mencakup Mikrotrans, BisKita, banjir, atau kebisingan.',
   ]

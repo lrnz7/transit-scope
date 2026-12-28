@@ -27,7 +27,7 @@ import { readAddresses, type Book, type AddressAction } from './lib/savedAddress
 import { AddressDialog } from './AddressDialog'
 import { changePlan, type PlanFilters, type PlanState } from './lib/planned'
 import JutpiOptions from './JutpiOptions'
-import { WalkingReport } from './WalkingReport'
+import { WalkingReport, WalkingWarning } from './WalkingReport'
 import { ScoreGauge } from './ScoreGauge'
 import { TjMethod, TjReport, useTjData, useTjZones } from './TjReport'
 import type { WalkingIndex } from './lib/isochrones'
@@ -543,11 +543,13 @@ function Filters({
 }
 
 function Score({
+  zones,
   report,
   inspect,
   network,
   modes,
 }: {
+  zones?: WalkingIndex | null
   report: Report
   inspect: Inspect
   network: Network
@@ -559,10 +561,11 @@ function Score({
       <section className="score">
         <ScoreGauge score={score} />
         <div>
-          <h2>Skor Akses Transit</h2>
+          <h2>Skor Kedekatan Transit</h2>
           <strong>{rating}</strong>
         </div>
       </section>
+      <WalkingWarning report={report} zones={zones} />
       <dl className="breakdown">
         {(
           [
@@ -703,7 +706,7 @@ function Method({ save, tj }: { save?: () => void; tj: boolean }) {
             dari titik akses yang dipilih di dekat stasiun. Batasnya mencakup sekitar 28 m di sisi
             jalan. Zona ini memberi perkiraan akses dan tidak mengubah skor.
           </p>
-          <h3>Skor Akses Transit</h3>
+          <h3>Skor Kedekatan Transit</h3>
           <p>
             Hanya moda aktif yang masuk hitungan. Lingkaran menunjukkan radius 400 m, 800 m, dan
             1.500 m.
@@ -812,7 +815,7 @@ function App({ initial }: { initial: Network }) {
   const [tj, setTj] = useState(shared?.mode === 'tj')
   const [showStops, setShowStops] = useState(false)
   const { index: tjIndex, retry: retryTj, load: loadTj } = useTjData(tj)
-  const tjLayer = useTjZones(tj, tjIndex)
+  const tjLayer = useTjZones(tj, tjIndex, shared?.w === 'network')
   const [percent, setPercent] = useState(50)
   const [focus, setFocus] = useState(false)
   const [hideRail, setHideRail] = useState(false)
@@ -843,8 +846,8 @@ function App({ initial }: { initial: Network }) {
     [nearbyAt, points])
   // Keep the map and panel on the same score snapshot, including empty comparison slots.
   const tjResults = useMemo(
-    () => tj && tjIndex ? points.map(p => p && tjIndex.score(p[1], p[0], { bonusZone: tjZones?.bonusZone })) : null,
-    [tj, tjIndex, points, tjZones],
+    () => tj && tjIndex && !tjLayer.loading ? points.map(p => p && tjIndex.score(p[1], p[0], { bonusZone: tjZones?.bonusZone })) : null,
+    [tj, tjIndex, points, tjZones, tjLayer.loading],
   )
   const reportAt = useMemo(() => memoPoints(point => analyze(point, network.stations, modes)), [network, modes])
   const gatesAt = useMemo(() => memoPoints(point => nearestGates(point, gates)), [gates])
@@ -1227,7 +1230,7 @@ function App({ initial }: { initial: Network }) {
               <TjReport layer={tjLayer} nearby={nearbyTj?.[walkSlot]} index={tjIndex} retry={retryTj} results={tjResults} pins={points} active={active} labels={labels}
                 choose={choose} remove={removePin} />
             ) : !rows.length ? (
-              <p className="empty">Klik di mana saja di peta untuk cek skor akses lokasi.</p>
+              <p className="empty">Pilih lokasi di peta atau cari alamat untuk melihat skor aksesnya.</p>
             ) : tab !== 'Transit' ? (
               <AccessIndex
                 percent={percent}
@@ -1277,7 +1280,7 @@ function App({ initial }: { initial: Network }) {
                       <X />
                     </button>
                   </div>
-                  <Score modes={modes} report={report} inspect={inspect} network={network} />
+                  <Score zones={zones} modes={modes} report={report} inspect={inspect} network={network} />
                 </>
               )
             )}
