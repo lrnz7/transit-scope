@@ -17,6 +17,15 @@ export function tollScore(meters: number) {
   return Math.round(100 * Math.max(0, 1 - Math.max(0, meters) / 5000))
 }
 
+export function gateName(name: string | null) {
+  const label = name?.trim()
+  return !label || /^(node|way|relation)\/\d+$/i.test(label) ? null : label
+}
+
+export function gateLabel(name: string | null) {
+  return gateName(name) ?? 'Nama belum tersedia'
+}
+
 export function nearestGates([lon, lat]: Position, gates?: Gate[] | null) {
   const scale = (Math.PI * 6371008.8) / 180
   return (gates ?? [])
@@ -24,7 +33,7 @@ export function nearestGates([lon, lat]: Position, gates?: Gate[] | null) {
       const [x, y] = geometry.coordinates
       const dx = (x - lon) * Math.cos(((y + lat) * Math.PI) / 360)
       return {
-        name: properties.name ?? properties.id,
+        name: gateLabel(properties.name),
         coordinates: geometry.coordinates,
         meters: scale * Math.hypot(dx, y - lat),
       }

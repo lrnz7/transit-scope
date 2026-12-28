@@ -5,7 +5,7 @@ import type { TjZoneIndex } from '../tjIsochrones.ts'
 import type { WalkingIndex } from '../isochrones.ts'
 import type { Report } from '../scoring.ts'
 import type { Station } from '../network.ts'
-import { slots, weights, type Alternative, type NearestGates } from '../saw.ts'
+import { gateLabel, slots, weights, type Alternative, type NearestGates } from '../saw.ts'
 import { cleanLabel, type Mode, type SharedPin } from './shareUrl.ts'
 
 export type Source = {
@@ -105,7 +105,7 @@ export function buildSummary(source: Source, input: (SharedPin & { index: number
     const pins = selected.map((row, i) => {
       const gate = source.nearest[row.index]?.[0]
       if (row.score === null || !gate) throw new Error('Skor belum tersedia')
-      const name = /^(node|way|relation)\/\d+$/.test(gate.name) ? 'Nama belum tersedia' : gate.name
+      const name = gateLabel(gate.name)
       return { slot: slots[i], point: row.point, label: cleanLabel(input[i].label) || 'Pin ' + slots[i],
         score: row.score, nearest: place(name, gate.coordinates, gate.meters), walk: '', options: 0 }
     })

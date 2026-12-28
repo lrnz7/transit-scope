@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import L from 'leaflet'
 import { arterialLines, type Road } from './lib/scoring'
-import type { Gate } from './lib/saw'
+import { gateLabel, type Gate } from './lib/saw'
 
 type Files = { 'toll-gates': Gate; 'arterial-roads': Road }
 
@@ -75,7 +75,7 @@ export function RoadLayer({ map, gates, roads }: RoadLayers & { map: L.Map }) {
     const group = L.layerGroup().addTo(map)
     for (const gate of gates) {
       const name = document.createElement('span')
-      name.textContent = gate.properties.name ?? gate.properties.id
+      name.textContent = gateLabel(gate.properties.name)
       const [lon, lat] = gate.geometry.coordinates
       L.circleMarker([lat, lon], {
         radius: 6,

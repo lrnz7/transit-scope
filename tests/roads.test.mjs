@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { nearestGate } from '../src/lib/saw.ts'
 import assert from 'node:assert/strict'
 import { validateRoads } from '../scripts/validate-geojson.mjs'
 
@@ -26,4 +27,19 @@ test('arteri menerima garis tunggal atau jamak dan memeriksa setiap ruas', () =>
   assert.throws(() => check('MultiLineString', [line, []]))
   assert.throws(() => check('LineString', [point, point]))
   assert.throws(() => check('Point', point))
+})
+
+test('nama gerbang kosong atau berupa ID tidak bocor ke label dan tidak mengubah hasil', () => {
+  const origin = [106.802, -6.201]
+  const gate = collection('Point', point, { id: 'node/123', name: 'Tol Uji' }).features[0]
+  const reference = nearestGate(origin, [gate])
+  assert.equal(reference.name, 'Tol Uji')
+  for (const id of ['node/123', 'way/456']) {
+    for (const name of [null, '', '   ', id, ' relation/789 ']) {
+      const properties = { id, name }
+      const result = nearestGate(origin, [{ ...gate, properties }])
+      assert.deepEqual(result, { ...reference, name: 'Nama belum tersedia' })
+      assert.deepEqual(properties, { id, name })
+    }
+  }
 })

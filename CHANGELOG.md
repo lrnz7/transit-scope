@@ -2,7 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+* Tooltip, daftar dan ringkasan gerbang tol menampilkan “Nama belum tersedia” jika nama kosong atau berupa ID OSM.
+
 ### Added
+* Vercel mengirim CSP Report-Only. Skrip `scripts/verify.ps1` menjalankan validator, tes dan build lokal dengan opsi `-WithUi` untuk Playwright.
 * F06 mencatat 16 GeoJSON produksi dalam satu manifest. Validator memeriksa enam berkas bus dan menolak perubahan pada dua peringatan JUTPI di Rangkasbitung.
 * CI memeriksa data halte TJ dan seluruh zona jalan kaki TJ.
 

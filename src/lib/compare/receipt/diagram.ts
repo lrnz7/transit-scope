@@ -1,5 +1,5 @@
 import type { Position } from 'geojson'
-import type { Gate } from '../../saw.ts'
+import { gateName, type Gate } from '../../saw.ts'
 import { polygons } from '../../isochrones.ts'
 import type { Candidate } from '../buildSummary.ts'
 import { colors as c, font } from './themes.ts'
@@ -73,7 +73,7 @@ export function diagram(pin: Candidate, radii: number[], gates: Gate[]): Paint {
       { point: pin.nearest.point, name: pin.nearest.name, color: c.blue },
       ...(pin.other ? [{ point: pin.other.point, name: pin.other.name, color: c.body }] : []),
       ...gates.flatMap(g => {
-        const name = g.properties.name?.trim()
+        const name = gateName(g.properties.name)
         return name && !/^gerbang tol$/i.test(name) ? [{ point: g.geometry.coordinates, name, color: c.muted }] : []
       }),
     ].map(marker => {

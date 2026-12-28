@@ -176,6 +176,7 @@ Klik JUTPI menyaring kandidat pada grid piksel dunia. Filter atau perubahan zoom
 
 Vite membentuk `ROAD_FILES` dari keberadaan `public/data/toll-gates.geojson` dan `public/data/arterial-roads.geojson` saat server mulai atau saat build. Setelah perubahan ketersediaan berkas, mulai ulang Vite atau buat build baru. Lihat [panduan persiapan data](docs/TOLL_AND_ARTERIAL.md) untuk skema, kueri dan pemeriksaan QGIS.
 
+* `gateLabel` di `src/lib/saw.ts` memberi label “Nama belum tersedia” untuk nama kosong atau ID OSM di tooltip, daftar gerbang dan ringkasan berbagi. Diagram PNG melewati penanda tambahan tanpa nama. ID asli tetap tersimpan di GeoJSON.
 * Kedua sakelar awalnya mati. `useRoadData` di `src/Roads.tsx` memuat data saat ada pin atau sakelar terkait aktif. Visibilitas garis arteri terpisah dari koreksi skor.
 * Berkas yang absen tidak memicu permintaan. Permintaan yang tidak diperlukan lagi dibatalkan dengan AbortController. Hasil yang berhasil dimuat tetap tersedia dalam memori komponen. Selama pemuatan, panel menampilkan status. Data kosong atau gagal dimuat menghasilkan pemberitahuan dan nilai kosong, sehingga ketiadaan data tidak berubah menjadi skor nol.
 * `src/main.tsx` mengurutkan tiga gerbang terdekat per pin. Hanya gerbang pertama menentukan skor. Tombol × di Tol dan Gabungan menghapus pin beserta laporannya. Single memakai pin A. Bandingkan memakai dua sampai lima pin. `src/AccessIndex.tsx` dan `src/MapView.tsx` menerima hasil yang sama, termasuk nama, koordinat, jarak dan skor. Perubahan bobot tidak memicu pencarian ulang.
@@ -219,7 +220,9 @@ Database IndexedDB `transitscope` versi 2 menyimpan Favorit dan Alamat Pribadi s
 
 `src/lib/savedAddresses.ts` membaca data lama dari `localStorage` pada kunci `jangkau.addresses.v1`. Migrasi melewati entri rusak dan mengutamakan nama yang sudah ada di IndexedDB. Aplikasi menghapus kunci lama hanya setelah transaksi selesai dan isinya masih sama. JSON rusak atau versi yang lebih baru tetap utuh. Jika IndexedDB gagal, daftar lama tersedia untuk dibaca dengan peringatan. Pencarian membaca ulang daftar saat kolom atau jendela mendapat fokus.
 
-Pencocokan nama alamat tersimpan, stasiun dan kota berjalan lokal. Tombol alamat dan Enter mengirim teks ke Nominatim melalui `src/lib/geocoding.ts` dengan batas negara Indonesia, prioritas Jabodetabek dan Jawa, jeda 450 ms, pembatalan kueri lama, pembatasan laju per tab dan cache memori. VITE_NOMINATIM_URL dapat menunjuk proksi sendiri.
+Pencocokan nama alamat tersimpan, stasiun dan kota berjalan lokal. Tombol alamat dan Enter mengirim teks ke Nominatim melalui `src/lib/geocoding.ts` dengan batas negara Indonesia, prioritas Jabodetabek dan Jawa, jeda 450 ms, pembatalan kueri lama, pembatasan laju per tab dan cache memori. Jika `VITE_NOMINATIM_URL` memakai proksi di origin lain, tambahkan origin tersebut secara manual ke `connect-src` di `vercel.json`.
+
+Header global `Content-Security-Policy-Report-Only` memberi peringatan tanpa memblokir permintaan. Belum ada endpoint penerima laporan. Setelah deployment, periksa header respons dan Console saat memuat peta, mencari alamat, membuka aplikasi secara offline dan mengekspor PNG.
 
 ## Favorit di IndexedDB
 
@@ -248,6 +251,8 @@ Precache juga memuat `planned-lines.geojson` (5.690 byte) dan `planned-stations.
 Cache runtime menyimpan respons HTTP 200. Data skor TJ, lapisan bus, tol, arteri dan zona jalan kaki dikecualikan dari precache. Pencarian alamat eksternal membutuhkan jaringan untuk kueri baru. Vite menghasilkan `dist/` untuk root `/`. `vercel.json` menangani rute SPA dan mencegah penggunaan salinan HTTP lama untuk `sw.js`.
 
 ## Verifikasi
+
+Dengan Node 24 dan lingkungan Python aktif yang memuat dependensi `scripts/requirements-osm.txt`, jalankan `pwsh -File scripts/verify.ps1` dari direktori proyek setelah `npm ci`. Skrip berhenti saat perintah gagal dan membersihkan build sementara. Tambahkan `-WithUi` untuk enam tes browser di CI. Siapkan Playwright dan Chromium serta kosongkan port 4173.
 
 `scripts/dataset-manifest.json` mencatat 16 GeoJSON yang wajib ada dalam rilis produksi. Vite tetap bisa mendeteksi lapisan opsional saat pengembangan. Manifest berada di luar `public/`. Saat memperbarui data, tinjau sumber, tanggal, jumlah fitur, jenis geometri, dependensi dan SHA-256 berkas sebelum memperbarui entri secara manual. Nilai `null` berarti sumber atau tanggal belum terkonfirmasi. Radius, batas koordinat, skema dan batas ukuran tetap diperiksa oleh validator masing-masing.
 
