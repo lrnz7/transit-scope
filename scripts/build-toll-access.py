@@ -27,12 +27,13 @@ def directions(way):
             yield b, a
 
 
-def trace(start, graph, targets, boundaries, core):
+def trace(start, graph, targets, boundaries, core, sides=(), named=()):
     queue = [(0, 0, start, (), (start,))]
     seen = set()
     while queue:
         hops, steps, n, path, trail = heappop(queue)
-        state = n, path[-1:], bool(core.intersection(path)), bool(set(path) - core)
+        booth_ids = tuple(j for j in trail if j in named)
+        state = n, path[-1:], bool(core.intersection(path)), bool(set(path) - core), booth_ids
         if state in seen:
             continue
         seen.add(state)
@@ -40,7 +41,10 @@ def trace(start, graph, targets, boundaries, core):
             if targets.get(n) and state[2]:
                 yield path, trail
             continue
+        passing_branch = steps and n in sides
         for dest, w in graph.get(n, ()):
+            if passing_branch and (path[-1] not in core or w not in core):
+                continue
             if dest in trail:
                 continue
             new = path if path and path[-1] == w else path + (w,)
@@ -121,7 +125,24 @@ def build(elements):
                 outgoing[a].add(i)
 
     roads = road_in.keys() | road_out.keys()
-    boundaries = roads | main
+    boundaries = main | (road_in.keys() & road_out.keys())
+    sides = {n: "road_in" if n in road_in else "road_out" for n in roads - boundaries}
+    named = {n for n, t in nt.items() if t.get("barrier") == "toll_booth" and t.get("name")}
+    service_nodes = {n for i in service for n in ways[i]["nodes"]}
+    open_service_nodes = {n for i in service - denied for n in ways[i]["nodes"]} - blocked
+
+    def service_info(i, branch=False):
+        contacts = sorted(service_nodes.intersection(ways[i]["nodes"]))
+        terminals = [n for n in contacts if n not in roads and n not in main
+                     and (not forward.get(n) or not reverse.get(n))]
+        role = "none"
+        if contacts:
+            role = "side_branch_route" if branch else "incidental"
+        if terminals:
+            role = "terminal" if open_service_nodes.intersection(terminals) else "restricted_terminal"
+        return dict(service_nodes=contacts, touches_service=bool(contacts), service_role=role)
+
+    branch_routes = defaultdict(set)
     used = set()
     for n in sorted((roads - main) & (forward.keys() | reverse.keys())):
         paths, road_ids, toll_ids, booths, hints = {}, set(), set(), set(), {}
@@ -135,9 +156,14 @@ def build(elements):
                                         ("exit", reverse, road_out, toll_in)):
             if not road.get(n):
                 continue
-            for path, trail in trace(n, graph, toll, boundaries, core):
+            for path, trail in trace(n, graph, toll, boundaries, core, sides, named):
                 end = trail[-1]
-                paths.setdefault(kind, []).append(dict(links=path, motorway_node=end))
+                branches = {j: sides[j] for j in trail[1:-1] if j in sides}
+                route = dict(links=path, motorway_node=end, side_branches=branches)
+                paths.setdefault(kind, []).append(route)
+                if branches:
+                    for i in path:
+                        branch_routes[i].update(branches)
                 used.update(path)
                 road_ids.update(road[n])
                 toll_ids.update(toll[end])
@@ -146,8 +172,9 @@ def build(elements):
                 if nt[end].get("highway") == "motorway_junction":
                     hint("node", end, nt[end])
                 for j in trail[:-1]:
-                    if nt[j].get("barrier") == "toll_booth" and nt[j].get("name"):
-                        booths.add(nt[j]["name"].strip())
+                    if j in named:
+                        if nt[j]["name"].strip():
+                            booths.add(nt[j]["name"].strip())
                         hint("node", j, nt[j])
         if not paths:
             log("no_directed_access", n)
@@ -159,7 +186,8 @@ def build(elements):
             values = {tags[i][field] for i in toll_ids if tags[i].get(field)}
             return next(iter(values)) if len(values) == 1 else None
 
-        name = next(iter(booths)) if len(booths) == 1 else None
+        gate_names = sorted(booths)
+        name = gate_names[0] if len(gate_names) == 1 else None
         if name is not None and (re.search(r"(node|way|relation)/", name, re.I)
                      or not re.search(r"[a-zA-Z]{3,}", name)
                      or re.fullmatch(r"[A-Z]{1,5}[- ]*\d*", name)):
@@ -167,7 +195,7 @@ def build(elements):
         key = f"toll-access-{n}"
         assumed = any(i in core and "oneway" not in tags[i] for group in paths.values()
                       for route in group for i in route["links"])
-        props = dict(id=key, cluster_id=key, osm_ref=f"node/{n}", name=name, osm_hint=hints,
+        props = dict(id=key, cluster_id=key, osm_ref=f"node/{n}", name=name, gate_names=gate_names, osm_hint=hints,
                      access_type="both" if len(paths) == 2 else next(iter(paths)),
                      road_class="|".join(sorted({tags[i]["highway"] for i in road_ids})),
                      highway_name=unique("name"), highway_ref=unique("ref"),
@@ -183,8 +211,9 @@ def build(elements):
         feature["properties"]["cluster_id"] = row["cluster_id"]
 
     internal = set()
+    main_and_roads = main | roads
     for n in sorted(toll_in.keys() & forward.keys()):
-        for path, trail in trace(n, forward, toll_out, boundaries, core):
+        for path, trail in trace(n, forward, toll_out, main_and_roads, core):
             internal.update(path)
             log("motorway_to_motorway", n, links=path, end_node=trail[-1])
     pending = forward.keys() | reverse.keys()
@@ -202,11 +231,14 @@ def build(elements):
         if not component.intersection(roads) and ids.intersection(internal):
             log("internal_component", min(component), links=sorted(ids))
 
-    service_nodes = {n for i in service for n in ways[i]["nodes"]}
+    for i in sorted(branch_routes):
+        log("side_branch_route", ways[i]["nodes"][0], i,
+            side_branches={j: sides[j] for j in sorted(branch_routes[i])},
+            **service_info(i, branch=True))
     for i in sorted(links - used):
         reason = "internal_link" if i in internal else "unresolved_link"
         log(reason, ways[i]["nodes"][0], i, road_class=tags[i]["highway"],
-            touches_service=bool(service_nodes.intersection(ways[i]["nodes"])))
+            **service_info(i))
     return features, audit
 
 

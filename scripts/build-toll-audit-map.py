@@ -34,7 +34,8 @@ def read_data():
             continue
         target = ramps if row["reason"] == "unresolved_link" else restricted
         target.append(dict(osm_ref=ref, name=tags.get("name"), road_class=tags["highway"],
-                           osm_hint=tags, line=geometry(way), service=row["touches_service"] == "True",
+                           osm_hint=tags, line=geometry(way), service_role=row["service_role"],
+                           service=row["touches_service"] == "True",
                            reason="Belum terklasifikasi" if target is ramps else "access=" + tags["access"]))
 
     attached = {}
@@ -80,8 +81,8 @@ def read_data():
     exits = [p for p in points.values() if p["access_type"] == "exit"]
     layers = [old, entry, exits, ramps, restricted, deltas]
     counts = [len(group) for group in layers] + [sum(r["service"] for r in ramps)]
-    if counts != [187, 274, 274, 394, 61, 23, 50]:
-        raise ValueError(f"Jumlah fitur berbeda dari snapshot Tahap B: {counts}")
+    if counts != [187, 278, 275, 346, 61, 22, 48]:
+        raise ValueError(f"Jumlah fitur berbeda dari snapshot Tahap D: {counts}")
     print("Old, entry/both, exit, unresolved, restricted, delta, service:", counts)
     roads = [geometry(w) for w in ways.values() if w["tags"].get("highway") in ("motorway", "motorway_link")]
     return dict(layers=layers, roads=roads)
@@ -159,13 +160,13 @@ aside.closed section{display:none}
 .tools{top:8px;left:8px;font-size:13px}main{min-height:0}
 }
 </style></head><body>
-<aside class="closed"><header><div><h1>Audit akses tol</h1><small>Jabodetabek · v7.8.0 · Tahap C</small></div>
+<aside class="closed"><header><div><h1>Audit akses tol</h1><small>Jabodetabek · v7.8.0 · Tahap D</small></div>
 <button id="toggle" aria-expanded="false" aria-controls="panel">Filter &amp; kasus</button></header>
 <section id="panel"><div id="filters"></div>
 <h2>Layer peta</h2><div id="layers"></div>
-<div class="note">Lingkaran kosong menandai kandidat tanpa nama. Garis ungu menandai 50 ramp yang bersentuhan dengan jalan service.</div>
+<div class="note">Lingkaran kosong menandai kandidat tanpa nama. Garis ungu menandai 48 ramp yang bersentuhan dengan jalan service.</div>
 <h2>Kasus prioritas</h2><div id="cases"></div>
-<details><summary style="cursor:pointer;padding:14px 0">14 sampel lainnya</summary><div id="rest"></div></details>
+<details><summary style="cursor:pointer;padding:14px 0">Sampel lainnya</summary><div id="rest"></div></details>
 <div class="note">Garis putus-putus menunjukkan jarak lurus ke gardu lama (abu-abu) dan akses baru (hijau jika skor naik, merah jika turun).</div>
 </section></aside>
 <main><div id="map" aria-label="Peta audit akses tol Jabodetabek"></div>
@@ -241,7 +242,8 @@ function inspect(p,xy=p.xy){
  popup(xy,'<h3>'+esc(title(p))+'</h3><div>'+esc(p.osm_ref)+'</div>'+
  '<b>access_type</b> '+esc(p.access_type||'ramp')+'<br><b>road_class</b> '+esc(p.road_class||'—')+
  '<br><b>cluster_id</b> '+esc(p.cluster_id)+
- (p.reason?'<br>'+esc(p.reason):'')+(p.service?'<br>touches_service = true':'')+
+ (p.gate_names?.length?'<br><b>gate_names</b> '+p.gate_names.map(esc).join(' · '):'')+
+ (p.reason?'<br>'+esc(p.reason):'')+(p.service?'<br>touches_service · '+esc(p.service_role):'')+
  (cases?'<br>Jarak sampel '+cases:'')+
  '<details><summary>osm_hint</summary><pre>'+esc(JSON.stringify(p.osm_hint,null,2))+'</pre></details>'+
  xy.join(', ')+'<br>'+links(xy,p.osm_ref));
@@ -345,11 +347,16 @@ function jump(label,n,d,point){
   shapes[5][n-1].getLayers()[2].setZIndexOffset(1000);
   showDelta(d,true);
  };
- $(n>9?'rest':'cases').append(b);
+ $(d&&!priority.has(d.xy.join(','))?'rest':'cases').append(b);
 }
-const priority=['Kayu Manis','Lingkar Luar Bogor','node/13617975185','Gerbang Tol Industri',
- 'Serpong / BSD','GT Ciawi','Cililitan 2','GT Bogor','Kayu Manis'];
-deltas.forEach((d,i)=>jump(priority[i]||points.get(d.old).name||d.old,i+1,d));
+const priority=new Map([
+ ['-6.55,106.802','Lingkar Luar Bogor'],['-6.11,106.954','node/13617975185'],
+ ['-6.35,106.612','Gerbang Tol Industri'],['-6.31,106.688','Serpong / BSD'],
+ ['-6.63,106.84','GT Ciawi'],['-6.27,106.878','Cililitan 2'],
+ ['-6.59,106.802','GT Bogor'],['-6.55,106.764','Kayu Manis 1']
+]);
+jump('Kayu Manis 2 · entry',0,null,points.get('toll-access-7689987604'));
+deltas.forEach((d,i)=>jump(priority.get(d.xy.join(','))||points.get(d.old).name||d.old,i+1,d));
 jump('Cakung 1 · living_street',0,null,points.get('toll-access-13882124461'));
 $('reset').onclick=()=>{if(mobile.matches)panel(false);select(0)};
 select(0);

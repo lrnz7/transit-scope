@@ -42,6 +42,48 @@ class AccessTest(unittest.TestCase):
             self.assertEqual(points[0]["access_type"], expected)
             self.assertFalse(points[0]["oneway_assumed"])
 
+    def test_entry_past_outgoing_residential(self):
+        points, _ = fixture(ROAD, RAMP, way(103, "residential", [7, 8], oneway="yes"),
+                            tags={7: dict(barrier="toll_booth", name="Gerbang Tol Kayu Manis 2")})
+        self.assertEqual([(p["osm_ref"], p["access_type"]) for p in points], [("node/5", "entry")])
+        self.assertEqual(points[0]["gate_names"], ["Gerbang Tol Kayu Manis 2"])
+
+    def test_exit_past_incoming_residential(self):
+        points, _ = fixture(ROAD, way(102, "motorway_link", [2, 7, 5]),
+                            way(103, "residential", [8, 7], oneway="yes"))
+        self.assertEqual([(p["osm_ref"], p["access_type"]) for p in points], [("node/5", "exit")])
+
+    def test_direct_merge(self):
+        points, _ = fixture(ROAD, RAMP, way(103, "primary", [8, 7], oneway="yes"))
+        self.assertEqual([p["osm_ref"] for p in points], ["node/5", "node/7"])
+
+    def test_surface_crossing_stops_both_directions(self):
+        points, reasons = fixture(ROAD, way(102, "motorway_link", [2, 5]),
+                                  way(103, "motorway_link", [5, 9]), way(104, "motorway", [8, 9, 10]))
+        self.assertNotIn("motorway_to_motorway", reasons)
+        self.assertEqual(len(points), 1)
+        self.assertEqual(points[0]["access_type"], "both")
+        for route in ([5, 7, 2], [2, 7, 5]):
+            points, _ = fixture(ROAD, way(102, "motorway_link", route), way(103, "trunk", [8, 7, 9]))
+            self.assertEqual([p["osm_ref"] for p in points], ["node/7"])
+
+    def test_surface_link_is_not_a_bridge_between_ramps(self):
+        points, _ = fixture(ROAD, way(102, "motorway_link", [5, 7]),
+                            way(103, "primary_link", [7, 8], oneway="yes"),
+                            way(104, "motorway_link", [8, 2]),
+                            way(105, "primary", [7, 9], oneway="yes"),
+                            way(106, "primary", [10, 8], oneway="yes"))
+        self.assertEqual([p["osm_ref"] for p in points], ["node/8"])
+
+    def test_gate_names_survive_rejoining_ramps(self):
+        booths = {i: dict(barrier="toll_booth", name=name)
+                  for i, name in [(7, "GT B"), (8, "GT A"), (9, "GT A")]}
+        points, _ = fixture(ROAD, way(102, "motorway_link", [5, 7, 10]),
+                            way(103, "motorway_link", [5, 8, 9, 10]),
+                            way(104, "motorway_link", [10, 2]), tags=booths)
+        self.assertIsNone(points[0]["name"])
+        self.assertEqual(points[0]["gate_names"], ["GT A", "GT B"])
+
     def test_internal(self):
         points, reasons = fixture(way(103, "motorway", [8, 9, 10]),
                                   way(104, "motorway_link", [2, 7, 9]))
