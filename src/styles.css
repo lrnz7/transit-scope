@@ -645,7 +645,9 @@ article p {
 }
 .sample-corridors {
   width: 28px;
-  border-top: 3px solid #506e87;
+  height: 5px;
+  background: linear-gradient(#66615b 0 2px, #fff 2px 3px, #66615b 3px);
+  border-radius: 2px;
 }
 .sample-roads {
   width: 28px;

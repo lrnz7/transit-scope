@@ -28,6 +28,12 @@ class TollRoads(unittest.TestCase):
         isolated = (identity, ((107, -6), (107.01, -6)))
         self.assertEqual(builder["connected"]([(identity, (a, b))], links + [isolated]), links)
 
+    def test_plaza_on_disconnected_ramp(self):
+        gate = dict(geometry=dict(coordinates=(106.015, -6.000004)))
+        links = [(identity, ((106.0104, -6), c)), (identity, (c, d))]
+        tail = (identity, ((107, -6), (107.01, -6)))
+        self.assertEqual(builder["connected"]([(identity, (a, b))], links + [tail], [gate]), links)
+
     def test_junction(self):
         roads = [(identity, (a, b)), (identity, (c, b))]
         self.assertEqual(len(builder["build"](roads, set(), "main")), 1)
@@ -41,6 +47,8 @@ class TollRoads(unittest.TestCase):
         validate = builder["validate"]
         with contextlib.redirect_stdout(io.StringIO()):
             validate([feature(a, b)], gates)
+            with self.assertRaisesRegex(ValueError, "regressed"):
+                validate([feature((106.0004, -6), b)], gates, [feature(a, b)])
             for geom in [None, {"type": "Point"}, {"type": "Polygon"}]:
                 with self.assertRaises(ValueError):
                     validate([dict(geometry=geom)], gates)

@@ -1,7 +1,11 @@
 import type { Position } from 'geojson'
 
-export function arterialLabel([lon, lat]: Position, meters: number) {
-  if (lon < 106.43198 || lon > 107.29891 || lat < -6.72026 || lat > -6.017)
+function outsideArterial([lon, lat]: Position) {
+  return lon < 106.43198 || lon > 107.29891 || lat < -6.72026 || lat > -6.017
+}
+
+export function arterialLabel(point: Position, meters: number) {
+  if (outsideArterial(point))
     return 'Di luar cakupan jalan utama'
   return 'Jalan utama ' + roadDistanceText(meters)
 }
@@ -23,4 +27,15 @@ export function roadDistanceText(meters: number) {
 export function correctionText({ factor, correction }: { factor: number; correction: number }) {
   if (factor < 1 && correction === 0) return '<0,01%'
   return correction.toLocaleString('id-ID') + '%'
+}
+
+export function arterialDetail(point: Position, meters: number, result: Parameters<typeof correctionText>[0]) {
+  const label = arterialLabel(point, meters)
+  if (outsideArterial(point)) {
+    const deduction = meters >= 2000 ? 'potongan maks. 25%' : 'potongan ' + correctionText(result)
+    return label + ' (sementara pakai ' + deduction + ')'
+  }
+  if (meters <= 250) return label + ' (tanpa potongan hingga 250 m)'
+  if (meters >= 2000) return label + ' (potongan maks. 25% mulai 2.000 m)'
+  return label + ' (potongan ' + correctionText(result) + ', naik linear dari 0% di 250 m hingga 25% di 2.000 m)'
 }

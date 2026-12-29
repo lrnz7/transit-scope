@@ -52,3 +52,15 @@ test('cakupan jalan utama membatasi label tanpa mengubah jarak untuk SAW', async
   for (const pin of [point, [106.43198, -6.72026], [107.29891, -6.017]])
     assert.equal(arterialLabel(pin, 200), 'Jalan utama 200 m')
 })
+
+test('rincian potongan jalan utama mengikuti batas dan koreksi SAW', async () => {
+  const { arterialDetail } = await import('../src/lib/distance.ts')
+  const { saw } = await import('../src/lib/saw.ts')
+  const label = (meters, pin = point) => arterialDetail(pin, meters, saw(0, 52, 50, meters))
+  assert.match(label(250), /tanpa potongan hingga 250 m/)
+  assert.match(label(1125), /potongan 12,5%, naik linear dari 0% di 250 m hingga 25% di 2.000 m/)
+  assert.match(label(2000), /potongan maks. 25% mulai 2.000 m/)
+  assert.equal(label(18237, [106.7883, -6.8584]),
+    'Di luar cakupan jalan utama (sementara pakai potongan maks. 25%)')
+  assert.doesNotMatch(label(1125, [106.43197, -6.2]), /maks/)
+})

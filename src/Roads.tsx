@@ -70,6 +70,7 @@ export function useRoadData<K extends keyof Files>(file: K, enabled: boolean) {
 }
 
 export type RoadLayers = {
+  tollOnly: boolean
   gates?: Gate[] | null
   roads?: Road[] | null
   motorway?: Corridor[] | null
@@ -78,11 +79,20 @@ export type RoadLayers = {
 
 type Hit = { current: ((e: L.LeafletMouseEvent) => boolean) | null }
 
-function tollRenderer(map: L.Map, pane: string, order: string) {
+function tollStroke(map: L.Map, pane: string, order: string, data: Corridor[], style: L.PathOptions) {
   const element = map.getPane(pane) ?? map.createPane(pane)
   element.style.zIndex = order
   element.style.pointerEvents = 'none'
-  return L.canvas({ pane }).addTo(map)
+  const renderer = L.canvas({ pane }).addTo(map)
+  const options = { pane, renderer, interactive: false, smoothFactor: 0.3, style }
+  const layer = L.geoJSON(data, options).addTo(map)
+  return {
+    layer,
+    remove() {
+      layer.remove()
+      renderer.remove()
+    },
+  }
 }
 
 function showCorridor(map: L.Map, lines: L.Polyline[], popup: L.Popup, e: L.LeafletMouseEvent) {
@@ -109,14 +119,24 @@ function showCorridor(map: L.Map, lines: L.Polyline[], popup: L.Popup, e: L.Leaf
   return true
 }
 
-export function RoadLayer({ map, gates, roads, motorway, ramps, hit }: RoadLayers & { map: L.Map; hit: Hit }) {
+export function RoadLayer({
+  map, gates, roads, motorway, ramps, hit, zoom, tollOnly,
+}: RoadLayers & { map: L.Map; hit: Hit; zoom: number }) {
+  const detailed = zoom >= 13
+  const overview = zoom <= 10
+  const weight = detailed ? (tollOnly ? 5 : 4.6) : overview ? (tollOnly ? 2.4 : 1.8) : (tollOnly ? 3 : 2.4)
+  const opacity = tollOnly ? 0.92 : detailed ? 0.86 : 0.72
+
   useEffect(() => {
     if (!motorway) return
-    const renderer = tollRenderer(map, 'tollMain', '390')
-    const options = { interactive: false, renderer, smoothFactor: 0.3 }
-    const casing = L.geoJSON(motorway, { ...options, style: { color: '#fff', weight: 5 } }).addTo(map)
-    const main = L.geoJSON(motorway, { ...options, style: { color: '#506e87', weight: 3 } }).addTo(map)
-    const lines = main.getLayers() as L.Polyline[]
+    const casing = tollStroke(map, 'toll-main-casing', '391', motorway, {
+      color: '#ffffff', weight: weight + (overview ? 1.6 : 2),
+    })
+    const main = tollStroke(map, 'toll-main-fill', '392', motorway, { color: '#66615b', weight, opacity })
+    const median = detailed && tollStroke(map, 'toll-main-median', '393', motorway, {
+      color: '#ffffff', weight: 1,
+    })
+    const lines = main.layer.getLayers() as L.Polyline[]
     const popup = L.popup()
     const close = () => popup.remove()
     map.on('zoomstart', close)
@@ -127,22 +147,14 @@ export function RoadLayer({ map, gates, roads, motorway, ramps, hit }: RoadLayer
       hit.current = null
       main.remove()
       casing.remove()
-      renderer.remove()
+      if (median) median.remove()
     }
-  }, [map, motorway, hit])
+  }, [map, motorway, hit, detailed, overview, weight, opacity])
   useEffect(() => {
-    if (!ramps) return
-    const renderer = tollRenderer(map, 'tollLinks', '391')
-    const options = {
-      interactive: false, renderer, smoothFactor: 0.3,
-      style: { color: '#506e87', weight: 1.8, opacity: 0.8 },
-    }
-    const links = L.geoJSON(ramps, options).addTo(map)
-    return () => {
-      links.remove()
-      renderer.remove()
-    }
-  }, [map, ramps])
+    if (!ramps || !detailed) return
+    const links = tollStroke(map, 'toll-links', '390', ramps, { color: '#78716c', weight: 1.7 })
+    return links.remove
+  }, [map, ramps, detailed])
   useEffect(() => {
     if (!roads) return
     const layer = L.geoJSON(roads, {

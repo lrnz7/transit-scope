@@ -392,6 +392,7 @@ export function MapView(props: Props) {
           makeSpace={props.makeSpace} filters={props.planned} hit={planHit} />
       )}
       {map && <RoadLayer map={map} gates={props.gates} roads={props.roads}
+        zoom={map.getZoom()} tollOnly={props.tollOnly}
         motorway={props.motorway} ramps={detailed ? props.ramps : undefined} hit={tollHit} />}
       {map && props.bus.length > 0 && <BusLayer map={map} enabled={props.bus} reset={resetBus} />}
       {map && createPortal(<Markers {...props} map={map} />, map.getPane('markerPane')!)}

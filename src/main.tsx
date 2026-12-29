@@ -1454,6 +1454,7 @@ function App() {
         allZones={allZones}
         nearest={tab !== 'Transit' && !selected ? nearest : noGates}
         onDetailChange={setDetailed}
+        tollOnly={tab === 'Tol'}
         motorway={corridors ? motorway.data : undefined}
         ramps={corridors && detailed ? ramps.data : undefined}
         gates={focus || visibility.gates ? gates : undefined}

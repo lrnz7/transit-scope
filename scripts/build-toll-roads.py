@@ -50,14 +50,15 @@ def clean(features):
     return [(identity, path) for path, identity in unique.items()]
 
 
-def connected(main, links):
+def connected(main, links, gates=()):
+    plazas = STRtree([Point(meters(g["geometry"]["coordinates"])) for g in gates])
     roads = STRtree([line(path) for _, path in main])
     by_node = defaultdict(list)
     pending = []
     for i, (_, path) in enumerate(links):
         for p in path:
             by_node[p].append(i)
-        if any(roads.query(Point(meters(p)), predicate="dwithin", distance=28).size
+        if plazas.query(line(path), predicate="dwithin", distance=1).size or any(roads.query(Point(meters(p)), predicate="dwithin", distance=28).size
                for p in (path[0], path[-1])):
             pending.append(i)
     kept = set()
@@ -136,7 +137,8 @@ def build(paths, protected, role):
     return features
 
 
-def validate(features, gates):
+def validate(features, gates, raw=()):
+    source = STRtree([line(f["geometry"]["coordinates"]) for f in raw])
     lines = []
     for feature in features:
         geom = feature.get("geometry") or {}
@@ -150,6 +152,10 @@ def validate(features, gates):
     for gate in gates:
         point = Point(meters(gate["geometry"]["coordinates"]))
         distance = point.distance(lines[index.nearest(point)])
+        if len(source):
+            original = point.distance(source.geometries[source.nearest(point)])
+            if distance - original > 5:
+                raise ValueError(f"{gate['properties']['name']} regressed from {original:.2f} to {distance:.2f} m")
         distances[gate["properties"]["name"]].append(distance)
     for name in CHECKS:
         if not distances[name]:
@@ -170,19 +176,20 @@ def read(source):
     content = (ROOT / "tmp" / f"toll-roads-{source}-raw.geojson").read_bytes()
     features = json.loads(content.decode("utf-8-sig"))["features"]
     stats(source, content, features)
-    return clean(features)
+    return features
 
 
 def main():
-    roads = read("active")
-    links = connected(roads, read("links"))
+    active, ramps = read("active"), read("links")
+    gates = json.loads((DATA / "toll-gates.geojson").read_bytes())["features"]
+    roads = clean(active)
+    links = connected(roads, clean(ramps), gates)
     protected = junctions(roads + links)
     outputs = {"toll-roads": build(roads, protected, "main"),
                "toll-road-links": build(links, protected, "link")}
     if not all(outputs.values()):
         raise ValueError("Empty toll network")
-    gates = json.loads((DATA / "toll-gates.geojson").read_bytes())["features"]
-    validate(outputs["toll-roads"] + outputs["toll-road-links"], gates)
+    validate(outputs["toll-roads"] + outputs["toll-road-links"], gates, active + ramps)
     for name, features in outputs.items():
         obj = dict(type="FeatureCollection", attribution="© OpenStreetMap contributors, ODbL",
                    features=features)

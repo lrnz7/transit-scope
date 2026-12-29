@@ -7,7 +7,7 @@ import {
   type Alternative,
   type NearestGates,
 } from './lib/saw'
-import { correctionText, metersText, arterialLabel } from './lib/distance'
+import { arterialDetail, metersText, arterialLabel } from './lib/distance'
 import { rating } from './lib/scoring'
 import type { IndexTab } from './AccessIndex'
 
@@ -153,12 +153,7 @@ export function Calculation({
           <div>
             {arterialMeters == null
               ? 'Jalan utama tidak tersedia (tidak dipotong)'
-              : arterialLabel(point, arterialMeters)}
-            {arterialMeters !== null &&
-              result &&
-              (arterialMeters <= 250
-                ? ' (hingga 250 m tanpa potongan)'
-                : ' (potongan ' + correctionText(result) + ' di atas 250 m)')}
+              : result ? arterialDetail(point, arterialMeters, result) : arterialLabel(point, arterialMeters)}
           </div>
           <strong>{result?.provisional ? 'Skor sementara' : 'Skor akhir'}: {result?.score ?? '–'}</strong>
           {result && <div>{result.label}</div>}

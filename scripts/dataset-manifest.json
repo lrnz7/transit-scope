@@ -211,10 +211,10 @@
     "file": "toll-road-links.geojson",
     "geometry": ["LineString"],
     "required": true,
-    "expectedFeatures": 1195,
+    "expectedFeatures": 1197,
     "source": "OpenStreetMap contributors (ODbL)",
     "snapshot": "2026-12-29T15:14:06Z",
-    "sha256": "d908b30231f356dcc7be5b61ed35c8ed23b9c0d8c58c193671ebe2f3a466f022",
+    "sha256": "952485c19cc9313784bea2d8f5c43c2135a56e4574352a67cf4326f78ce8db88",
     "dependsOn": ["toll-roads"],
     "knownWarnings": []
   }
