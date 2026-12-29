@@ -3,7 +3,7 @@ import { supportsPopover } from './lib/popover'
 import { useRef, useState, type CSSProperties } from 'react'
 import { presets, slots, weights, type Alternative, type NearestGates } from './lib/saw'
 import { GateList } from './Ranking'
-import { metersText, roadDistanceText } from './lib/distance'
+import { metersText, arterialLabel } from './lib/distance'
 import { rating } from './lib/scoring'
 
 export type IndexTab = 'Transit' | 'Tol' | 'Gabungan'
@@ -81,7 +81,7 @@ function Distances({ row, gate, loading }: {
   return (
     <div className="access-distances">
       {!loading && <span className="arterial">
-        {row.arterialMeters == null ? 'Data jalan belum tersedia' : 'Jalan utama ' + roadDistanceText(row.arterialMeters)}
+        {row.arterialMeters == null ? 'Data jalan belum tersedia' : arterialLabel(row.point, row.arterialMeters)}
       </span>}
       {gate && <span>Akses tol {metersText(gate.meters)}</span>}
     </div>

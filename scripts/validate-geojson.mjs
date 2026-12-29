@@ -132,6 +132,8 @@ export function validatePlanned(points, paths) {
 
 export function validateRoads(collection, name) {
   const gates = name === 'toll-gates'
+  const main = name === 'toll-roads'
+  const corridor = main || name === 'toll-road-links'
   assert(
     collection?.type === 'FeatureCollection' &&
       Array.isArray(collection.features) &&
@@ -141,6 +143,22 @@ export function validateRoads(collection, name) {
   const ids = new Set()
   for (const feature of collection.features) {
     const p = feature?.properties
+    if (corridor) {
+      const coords = feature.geometry?.coordinates
+      assert(feature.type === 'Feature' && feature.geometry?.type === 'LineString' &&
+        Array.isArray(coords) && coords.length >= 2, name + ' perlu LineString')
+      assert(p?.layer_role === (main ? 'main' : 'link') &&
+        p.highway === (main ? 'motorway' : 'motorway_link') &&
+        (main ? p.status === 'aktif' : !('status' in p)), name + ' atribut ruas')
+      assert([p.name, p.ref].every(v => v === null || text(v)) &&
+        Object.keys(p).length === (main ? 5 : 4), name + ' atribut tidak valid')
+      for (const point of coords) coordinate(point, name)
+      assert(coords.some(point => !same(point, coords[0])), name + ' garis degenerat')
+      const key = [JSON.stringify(coords), JSON.stringify([...coords].reverse())].sort()[0]
+      assert(!ids.has(key), name + ' garis duplikat')
+      ids.add(key)
+      continue
+    }
     assert(feature?.type === 'Feature' && text(p?.id), name + ' perlu Feature dengan id')
     assert(!ids.has(p.id), 'ID duplikat ' + p.id)
     ids.add(p.id)
@@ -222,7 +240,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     )
     console.log(`${prefix} valid. ${shapes} lintasan, ${routes} rute, ${stops} halte.`)
   }
-  for (const name of ['toll-gates', 'arterial-roads']) {
+  for (const name of ['toll-gates', 'arterial-roads', 'toll-roads', 'toll-road-links']) {
     console.log(name + ' valid. ' + validateRoads(data.get(name), name) + ' fitur.')
   }
   const { stations, lines } = validate(data.get('stations'), data.get('lines'))

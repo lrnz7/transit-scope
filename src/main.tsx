@@ -308,7 +308,7 @@ function Search({
   )
 }
 
-const roadLabels = { gates: 'Akses masuk tol', roads: 'Jalan utama' }
+const roadLabels = { gates: 'Akses masuk tol', corridors: 'Jalur tol', roads: 'Jalan utama' }
 type RoadKey = keyof typeof roadLabels
 const noModes: string[] = []
 const noGates: ReturnType<typeof nearestGates>[] = []
@@ -321,6 +321,7 @@ function Filters({
   toggleStops,
   visibility,
   unavailable,
+  retryCorridors,
   toggleRoad,
   roadsOnly,
   network,
@@ -342,6 +343,7 @@ function Filters({
   toggleStops: () => void
   visibility: Record<RoadKey, boolean>
   unavailable: Record<RoadKey, boolean>
+  retryCorridors?: () => void
   toggleRoad: (key: RoadKey) => void
   roadsOnly: () => void
   network: Network
@@ -520,6 +522,7 @@ function Filters({
                 {visibility[key] && unavailable[key] && (
                   <p role="status" className="bus-note">
                     Data {roadLabels[key].toLowerCase()} belum tersedia.
+                    {key === 'corridors' && retryCorridors && <button onClick={retryCorridors}>Coba lagi</button>}
                   </p>
                 )}
               </div>
@@ -824,7 +827,14 @@ function App() {
   const [focus, setFocus] = useState(false)
   const [hideRail, setHideRail] = useState(false)
   const [visibility, setVisibility] = useState({ gates: false, roads: false })
-  const { data: gates, retry: retryGates } = useRoadData('toll-gates', visibility.gates || tab !== 'Transit')
+  const [manualCorridors, setManualCorridors] = useState<boolean>()
+  const [detailed, setDetailed] = useState(false)
+  const corridors = manualCorridors ?? (tab !== 'Transit')
+  const needGates = focus || visibility.gates || tab !== 'Transit'
+  const { data: gates, retry: retryGates } = useRoadData('toll-gates', needGates)
+  const motorway = useRoadData('toll-roads', needGates || corridors)
+  const ramps = useRoadData('toll-road-links', corridors && detailed)
+  const failedCorridors = motorway.data === null ? motorway : detailed && ramps.data === null ? ramps : null
   const arterial = useRoadData('arterial-roads', visibility.roads || tab === 'Gabungan')
   const roads = arterial.data
   // Hide rail overlays without mutating the user's rail filters or SAW inputs.
@@ -1385,15 +1395,18 @@ function App() {
         network={network}
         modes={visibleModes}
         toggle={toggle}
-        visibility={focus ? { gates: true, roads: false } : visibility}
-        unavailable={{ gates: gates === null, roads: roads === null }}
+        visibility={focus ? { gates: true, roads: false, corridors } : { ...visibility, corridors }}
+        unavailable={{ gates: gates === null, roads: roads === null, corridors: !!failedCorridors }}
+        retryCorridors={failedCorridors?.retry}
         toggleRoad={(key) => {
+          if (key === 'corridors') return setManualCorridors(!corridors)
           setFocus(false)
           setVisibility({ ...visibility, [key]: !(focus ? key === 'gates' : visibility[key]) })
         }}
         roadsOnly={() => {
           setFocus(false)
           setVisibility({ gates: true, roads: true })
+          setManualCorridors(true)
           setHideRail(true)
           setBus([])
           setShowStops(false)
@@ -1440,6 +1453,10 @@ function App() {
         walking={tab !== 'Tol' && !tj && showWalk && !focus && !selected ? zones : null}
         allZones={allZones}
         nearest={tab !== 'Transit' && !selected ? nearest : noGates}
+        onDetailChange={setDetailed}
+        tollOnly={tab === 'Tol'}
+        motorway={corridors ? motorway.data : undefined}
+        ramps={corridors && detailed ? ramps.data : undefined}
         gates={focus || visibility.gates ? gates : undefined}
         roads={!focus && visibility.roads ? roads : undefined}
         hotspot={!tj && !focus && hotspot}

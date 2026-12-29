@@ -193,5 +193,29 @@
     "sha256": "1210804b73aaf806db2f26ba46f2d21bbb91e35e2445b854a25f9c673d776f55",
     "dependsOn": ["tj-stops", "stations"],
     "knownWarnings": []
+  },
+  {
+    "id": "toll-roads",
+    "file": "toll-roads.geojson",
+    "geometry": ["LineString"],
+    "required": true,
+    "expectedFeatures": 460,
+    "source": "OpenStreetMap contributors (ODbL)",
+    "snapshot": null,
+    "sha256": "f5b3cecad640e688ec7ad7186c345ab5a9d27e2bdf26cd46d9ad3b23c2defc5a",
+    "dependsOn": ["toll-gates"],
+    "knownWarnings": []
+  },
+  {
+    "id": "toll-road-links",
+    "file": "toll-road-links.geojson",
+    "geometry": ["LineString"],
+    "required": true,
+    "expectedFeatures": 1197,
+    "source": "OpenStreetMap contributors (ODbL)",
+    "snapshot": "2026-12-29T15:14:06Z",
+    "sha256": "952485c19cc9313784bea2d8f5c43c2135a56e4574352a67cf4326f78ce8db88",
+    "dependsOn": ["toll-roads"],
+    "knownWarnings": []
   }
 ]

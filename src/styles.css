@@ -643,6 +643,12 @@ article p {
   background: var(--blue);
   border-radius: 50%;
 }
+.sample-corridors {
+  width: 28px;
+  height: 5px;
+  background: linear-gradient(#66615b 0 2px, #fff 2px 3px, #66615b 3px);
+  border-radius: 2px;
+}
 .sample-roads {
   width: 28px;
   border-top: 2px solid #805525;

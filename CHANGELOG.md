@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [7.10.0] - 2026-12-29
+
+### Added
+* Lapisan Jalur tol menampilkan ruas aktif di mode Tol dan Kereta + Tol. Mulai zoom 13, peta juga menampilkan jalur masuk dan keluar. Ketuk ruas utama untuk melihat nama dan status operasinya.
+* Builder offline memeriksa jarak seluruh 280 titik akses ke jaringan tol. PWA memuat garis sesuai kebutuhan.
+
+### Changed
+* Jalur tol memakai warna grafit hangat dan menyesuaikan ketebalan dengan zoom dan mode. Median putih solid muncul mulai zoom 13.
+* Dua ruas ramp plaza Rangkasbitung kembali terlihat. Builder memeriksa perubahan jarak tiap akses terhadap data mentah.
+* Rincian hitungan menjelaskan potongan jalan utama bertahap dari 250 m hingga 2 km.
+* Di luar cakupan data jalan utama, panel memberi peringatan dan menyembunyikan angka jarak. Skor Tol, koreksi SAW dan ekspor CSV tetap sama.
+
 ## [7.9.0] - 2026-12-29
 
 ### Changed
