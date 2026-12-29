@@ -1,6 +1,6 @@
 # Data gerbang tol dan jalan arteri
 
-Kedua berkas bersifat opsional. Simpan sebagai GeoJSON FeatureCollection berisi sedikitnya satu Feature di `public/data/`. Gunakan WGS 84 (EPSG:4326) dengan urutan [bujur, lintang]. Validator menerima bujur 106,2–107,35 dan lintang −6,95 sampai −5,85.
+Kedua berkas bersifat opsional. Simpan sebagai GeoJSON FeatureCollection berisi sedikitnya satu Feature di `public/data/`. Gunakan WGS 84 (EPSG:4326) dengan urutan [bujur, lintang]. Untuk gerbang, validator menerima bujur 106,2–107,35 dan lintang −6,95 sampai −5,85.
 
 | Berkas | Geometri | properties |
 | --- | --- | --- |
@@ -11,7 +11,7 @@ ID harus unik dalam satu berkas dan stabil setelah pembaruan. Setiap ruas garis 
 
 ## Ekstraksi di Overpass Turbo
 
-Jalankan setiap kueri di [Overpass Turbo](https://overpass-turbo.eu/) dan ekspor hasil sebagai GeoJSON. Kotak pencarian meliputi Jabodetabek daratan dan sebagian wilayah sekitar. Potong hasil mengikuti batas administrasi Jabodetabek sebelum publikasi. Jika server kehabisan waktu, bagi kotak menjadi beberapa bagian dan hapus duplikat berdasarkan ID OSM.
+Gunakan [Overpass Turbo](https://overpass-turbo.eu/). Ekspor gerbang sebagai GeoJSON dan simpan respons arteri sebagai JSON OSM mentah.
 
 ### Gerbang tol
 
@@ -25,19 +25,32 @@ Periksa posisi hasil `center` untuk way dan relation. Titik gardu belum tentu me
 
 ### Jalan arteri
 
+Ambil nilai `bbox` dari entri `arterial-roads` di `scripts/dataset-manifest.json`. Ganti `S,W,N,E` dengan angka dalam urutan yang sama.
+
 ```overpass
 [out:json][timeout:300];
-way["highway"~"^(trunk|primary)$"](-6.95,106.2,-5.85,107.35);
+way["highway"~"^(trunk|primary)$"](S,W,N,E);
 out geom;
 ```
 
-Kelas OSM ini memberi pendekatan visual jaringan arteri. Klasifikasi resmi bisa berbeda.
+Kotak mencakup seluruh GT dengan tambahan minimal 0,03° di setiap sisi dan mempertahankan batas utara lama. Validator mengizinkan ujung ruas hingga 0,08° melewati batas karena Overpass mengembalikan ruas utuh. Batas label tetap mengikuti manifest.
 
-## Pemeriksaan di QGIS
+Gunakan Shapely dari `scripts/requirements-osm.txt` dan Node 24. Builder menerima JSON atau gzip. Saat memperbarui sumber, sinkronkan timestamp OSM, jumlah way, SHA-256 JSON mentah dan SHA-256 GeoJSON hasil di manifest.
+
+```sh
+python scripts/build-arterial.py arterial-overpass.json public/data/arterial-roads.geojson
+node scripts/check-arterial-drift.mjs arterial-overpass.json /workspace/v8-baselines/v7.10.0.json
+node scripts/validate-geojson.mjs
+```
+
+Builder menyambung ruas sekelas yang bertemu di ujung tanpa percabangan, lalu menyederhanakan garis dengan toleransi 1,3 m yang dikonversi ke derajat memakai radius bumi 6.371.008,8 m. Pembulatan lima desimal dilakukan setelah penyambungan agar ruas pendek tetap terwakili. Setiap kelas menjadi satu MultiLineString dengan ID sesuai kelas. Pemeriksaan jarak membandingkan 198 titik dengan geometri mentah dan menolak selisih di atas 5 m.
+
+Kelas OSM ini memberi pendekatan visual jaringan arteri. Klasifikasi resmi bisa berbeda. Evaluasi kelas jalan sekitar Kosambi 2 setelah v8.0.0.
+
+## Pemeriksaan gerbang di QGIS
 
 - [ ] Potong cakupan dan periksa hasil di tepi batas. Singkirkan fitur yang tidak relevan.
 - [ ] Kelompokkan gardu dobel menurut nama gerbang yang sudah diverifikasi. Pilih satu titik representatif per nama gerbang dan periksa letaknya pada jalur akses.
-- [ ] Sederhanakan geometri jalan dengan Simplify di proyeksi meter seperti EPSG:32748. Periksa simpang dan buang ruas yang runtuh.
 - [ ] Gunakan Refactor Fields untuk membentuk properti sesuai tabel. Ekspor ke EPSG:4326 dengan presisi lima desimal dan periksa kembali titik ganda.
 - [ ] Jalankan `node scripts/validate-geojson.mjs`. Mulai ulang server Vite atau jalankan ulang build setelah menambah atau menghapus berkas.
 

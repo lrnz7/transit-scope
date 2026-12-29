@@ -1,7 +1,10 @@
 import type { Position } from 'geojson'
+import manifest from '../../scripts/dataset-manifest.json' with { type: 'json' }
+
+const [south, west, north, east] = manifest.find(entry => entry.id === 'arterial-roads')!.bbox!
 
 function outsideArterial([lon, lat]: Position) {
-  return lon < 106.43198 || lon > 107.29891 || lat < -6.72026 || lat > -6.017
+  return lon < west || lon > east || lat < south || lat > north
 }
 
 export function arterialLabel(point: Position, meters: number) {

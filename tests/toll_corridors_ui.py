@@ -130,13 +130,13 @@ def verify(browser, width, height):
         if mode == 'gabungan':
             if width < 760:
                 button('Buka laporan lengkap').click()
-            expect(page.locator('.arterial')).to_have_text('Di luar cakupan jalan utama')
+            expect(page.locator('.arterial')).to_have_text('Jalan utama 2,1 km')
             expect(page.locator('.index-score strong')).to_have_text('20/100')
             expect(page.locator('.component-scores')).to_contain_text('Tol52')
             page.locator('.calculation summary').click()
             details = page.locator('.calculation section')
             expect(details).to_contain_text('Kereta 0 · Tol 52')
-            expect(details).to_contain_text('Di luar cakupan jalan utama (sementara pakai potongan maks. 25%)')
+            expect(details).to_contain_text('Jalan utama 2,1 km (potongan maks. 25% mulai 2.000 m)')
             expect(details).to_contain_text('Skor akhir: 20')
             details.scroll_into_view_if_needed()
             snapshot(name)

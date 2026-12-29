@@ -7,15 +7,16 @@ const text = (v) => typeof v === 'string' && v.trim().length > 0
 const list = (v) => Array.isArray(v) && v.length && v.every(text) && new Set(v).size === v.length
 const same = (a, b) => a[0] === b[0] && a[1] === b[1]
 
-function coordinate(pair, id) {
+const [south, west, north, east] = manifest.find(entry => entry.id === 'arterial-roads').bbox
+const arterialBounds = [south - 0.08, west - 0.08, north + 0.08, east + 0.08]
+
+function coordinate(pair, id, [s, w, n, e] = [-6.95, 106.2, -5.85, 107.35]) {
   assert(
     Array.isArray(pair) &&
       pair.length === 2 &&
       pair.every(Number.isFinite) &&
-      pair[0] >= 106.2 &&
-      pair[0] <= 107.35 &&
-      pair[1] >= -6.95 &&
-      pair[1] <= -5.85,
+      pair[0] >= w && pair[0] <= e &&
+      pair[1] >= s && pair[1] <= n,
     id + ' perlu [lon, lat] di Jabodetabek hingga Rangkasbitung, ditemukan ' + JSON.stringify(pair),
   )
 }
@@ -173,7 +174,7 @@ export function validateRoads(collection, name) {
       assert(Array.isArray(parts) && parts.length, p.id + ' perlu ruas jalan')
       for (const part of parts) {
         assert(Array.isArray(part) && part.length >= 2, p.id + ' perlu minimal dua titik')
-        for (const point of part) coordinate(point, p.id)
+        for (const point of part) coordinate(point, p.id, name === 'arterial-roads' ? arterialBounds : undefined)
         assert(
           part.some((point) => !same(point, part[0])),
           p.id + ' perlu titik berbeda',

@@ -283,7 +283,7 @@ Jalankan `npm test` untuk tes Node termasuk konverter GTFS, lalu `npm run build`
 
 Layer ini memberi konteks visual. Skor Tol tetap memakai jarak garis lurus ke titik akses terdekat di `toll-gates.geojson`. SAW menggabungkan skor kereta dan Tol sesuai bobot pengguna, lalu mengalikan hasilnya dengan faktor jalan utama. Faktor 1 berlaku hingga 250 m, turun linear menjadi 0,75 pada 2 km dan tetap 0,75 setelahnya. Pembulatan skor dilakukan di akhir.
 
-Batas data jalan utama dalam urutan barat, selatan, timur, utara adalah `[106.43198, -6.72026, 107.29891, -6.01700]`. Di luar kotak itu, panel dan rincian menampilkan peringatan cakupan. Rincian menampilkan koreksi yang berlaku. Di luar cakupan, label potongan maksimum hanya muncul jika jarak terukur mencapai 2 km. Potongan SAW dan jarak mentah di CSV tetap mengikuti v7.9.0. Perbarui batas di `src/lib/distance.ts` saat mengganti data arteri. Batas ini tidak mendeteksi kekosongan data di dalam kotak.
+Entri `arterial-roads` di `scripts/dataset-manifest.json` menentukan batas cakupan dalam urutan selatan, barat, utara, timur. Vite menyertakan nilainya saat build. Ekor ruas Overpass di luar kotak tetap dipakai untuk menghitung jarak. Peringatan cakupan hanya mengikuti batas kotak sehingga tidak mendeteksi area kosong di dalamnya. Jarak mentah menentukan potongan SAW, termasuk di luar cakupan.
 
 ### Membangun ulang data
 
