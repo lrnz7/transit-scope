@@ -1,3 +1,4 @@
+import { inBounds } from './coverage.ts'
 import { fetchRailFile } from './railSnapshot.ts'
 import type { Feature, MultiPolygon, Polygon, Position } from 'geojson'
 import type { Network } from './network.ts'
@@ -17,7 +18,7 @@ export type Zone = Feature<Polygon | MultiPolygon, {
 export function validRing(ring: Position[]) {
   return Array.isArray(ring) && ring.length >= 4 &&
     ring.every(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) &&
-      p[0] >= 106.2 && p[0] <= 107.35 && p[1] >= -6.95 && p[1] <= -5.85) &&
+      inBounds(p)) &&
     ring[0][0] === ring.at(-1)![0] && ring[0][1] === ring.at(-1)![1] &&
     new Set(ring.map(p => p.join(','))).size >= 3
 }

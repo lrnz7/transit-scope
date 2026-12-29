@@ -7,7 +7,7 @@ export const defaultBase = apiKey ? 'carto' : 'osm'
 export const basemaps = {
   carto: {
     maxNativeZoom: 18,
-    label: 'Bersih (CARTO)',
+    label: 'Peta sederhana',
     url: apiKey
       ? 'https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key=' +
         encodeURIComponent(apiKey)
@@ -15,7 +15,7 @@ export const basemaps = {
   },
   osm: {
     maxNativeZoom: 19,
-    label: 'OSM (Standar)',
+    label: 'Peta detail',
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   },
 }

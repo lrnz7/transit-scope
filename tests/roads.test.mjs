@@ -38,7 +38,7 @@ test('nama gerbang kosong atau berupa ID tidak bocor ke label dan tidak mengubah
     for (const name of [null, '', '   ', id, ' relation/789 ']) {
       const properties = { id, name }
       const result = nearestGate(origin, [{ ...gate, properties }])
-      assert.deepEqual(result, { ...reference, name: 'Nama belum tersedia' })
+      assert.deepEqual(result, { ...reference, name: 'Akses masuk tol tanpa nama' })
       assert.deepEqual(properties, { id, name })
     }
   }

@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [7.8.1] - 2026-12-29
+
+### Fixed
+* Lokasi di luar cakupan tidak menghasilkan skor, peringkat, simpan, tautan atau kartu PNG. Peta tetap bisa digunakan saat data kereta atau tol gagal dimuat.
+* Validasi tiap titik tol dan tombol coba lagi untuk data kereta, akses tol, zona TransJakarta dan rute bus yang gagal.
+* Rincian skor gabungan, koreksi jalan utama dan CSV hanya muncul di Kereta + Tol. Badge dekat jalan utama mengikuti ambang 250 m. Laporan jalan kaki tidak lagi muncul di Tol.
+
+### Changed
+* Tab mempertahankan posisi panel. Ringkasan gabungan menampilkan predikat skor dan menyediakan tombol untuk mengaktifkan kembali kereta.
+* Nama akses masuk tol memakai nama jalan bila tersedia. Akses bernama sama diberi nomor dalam daftar terdekat. Layar, WhatsApp dan PNG memakai format jarak yang sama.
+* Label pencarian, lapisan, cadangan dan perkiraan jalan kaki diperjelas. Fokus keyboard, label perbandingan dan ruang badge pada layar kecil diperbaiki.
+* Berkas GeoJSON, manifest data, bobot dan rumus skor tetap sama.
+
 ## [7.8.0] - 2026-12-29
 
 ### Changed

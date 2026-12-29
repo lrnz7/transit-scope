@@ -1,3 +1,4 @@
+import { inArea, outsideMessage } from './lib/coverage'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { X } from '@phosphor-icons/react'
 import type { Position } from 'geojson'
@@ -5,7 +6,7 @@ import type { TjIndex } from './tj-scoring.js'
 import { loadStations } from './lib/network'
 import { slots, type Gate } from './lib/saw'
 import { buildSummary, partnerFacts, type Source } from './lib/compare/buildSummary'
-import { encodeShareUrl, inArea } from './lib/compare/shareUrl'
+import { encodeShareUrl } from './lib/compare/shareUrl'
 import { formatWhatsapp } from './lib/compare/formatWhatsapp'
 import './share.css'
 
@@ -37,7 +38,12 @@ function download(file: File) {
   setTimeout(() => URL.revokeObjectURL(link.href), 60000)
 }
 
-export function SharePanel({ source, points, labels, gates, loadTj, close }: Props) {
+export function SharePanel(props: Props) {
+  if (props.points.some(point => point && !inArea(point))) return <p role="alert">{outsideMessage}</p>
+  return <ShareDialog {...props} />
+}
+
+function ShareDialog({ source, points, labels, gates, loadTj, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [other, setOther] = useState<ReturnType<typeof partnerFacts> | null>()
   const road = 'rows' in source
@@ -72,12 +78,12 @@ export function SharePanel({ source, points, labels, gates, loadTj, close }: Pro
   })).filter(l => picked.includes(l.index)), [locations, labels, other, picked])
   const snapshot = useMemo(() => buildSummary(source, selected), [source, selected])
   const { title, verdict, rows, winners, pins, caveats } = snapshot
-  const url = pins.every(pin => inArea(pin.point)) ? encodeShareUrl(location.href, {
+  const url = encodeShareUrl(location.href, {
     mode: source.mode, pins: selected,
     w: source.mode === 'tj' ? (source.zones ? 'network' : 'direct') : undefined,
     filters: source.mode !== 'tj' ? source.filters : undefined,
     percent: road ? source.percent : undefined,
-  }) : ''
+  })
 
   // Web Share needs a fresh user gesture. Finish the asynchronous work before the tap.
   useEffect(() => {
@@ -171,7 +177,6 @@ export function SharePanel({ source, points, labels, gates, loadTj, close }: Pro
         {!road && other === undefined && <p role="status">Mencari {source.mode === 'tj' ? 'stasiun' : 'halte'} terdekat…</p>}
         {other === null && <p>Data {source.mode === 'tj' ? 'rel' : 'TJ'} belum tersedia. Buka lagi panel ini untuk mencoba ulang.</p>}
         <p className="share-notes">{caveats.join(' ')}</p>
-        {!url && <p role="alert">Pilih lokasi di Jabodetabek untuk menyalin tautan atau teks WA.</p>}
         <p className="share-privacy">Tautan memuat koordinat dan nama pin.</p>
         {manual && <label className="share-manual">Salin manual
           <textarea autoFocus readOnly value={manual} onFocus={event => event.target.select()} />
@@ -179,8 +184,8 @@ export function SharePanel({ source, points, labels, gates, loadTj, close }: Pro
       </div>
       <p role="status" className="share-feedback">{message}</p>
       <div className="share-actions">
-        <button disabled={!url} onClick={() => copy(url, 'Link')}>Salin Link</button>
-        <button disabled={!url} onClick={() => copy(formatWhatsapp(snapshot, url), 'Teks WA')}>Salin Teks WA</button>
+        <button onClick={() => copy(url, 'Link')}>Salin Link</button>
+        <button onClick={() => copy(formatWhatsapp(snapshot, url), 'Teks WA')}>Salin Teks WA</button>
         <button disabled={file === undefined} onClick={downloadPng}>
           {file === undefined ? 'Menyiapkan kartu…' : file === null ? 'Gagal membuat kartu. Coba lagi' : 'Unduh PNG'}
         </button>

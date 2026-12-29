@@ -34,7 +34,7 @@ interface Props {
 
 function message(error: unknown) {
   if (error instanceof SyntaxError)
-    return 'JSON tidak terbaca. Pilih berkas backup Jangkau yang utuh.'
+    return 'Cadangan tidak terbaca. Pilih berkas Jangkau yang utuh.'
   if (error instanceof RangeError) return error.message
   if (error instanceof DOMException && error.name === 'QuotaExceededError')
     return 'Ruang penyimpanan penuh. Kosongkan ruang lalu coba lagi.'
@@ -147,24 +147,24 @@ export function Favorites({ initial, close, restore }: Props) {
         {view.page === 'list' ? (
           <>
             <p>
-              Favorit tersimpan di browser ini. Ekspor backup sebelum menghapus data situs atau
+              Favorit tersimpan di browser ini. Unduh cadangan sebelum menghapus data situs atau
               berpindah perangkat.
             </p>
-            {skipped > 0 && <p role="alert">{skipped} favorit tidak valid dan tidak disertakan dalam backup.</p>}
+            {skipped > 0 && <p role="alert">{skipped} favorit tidak valid dan tidak disertakan dalam cadangan.</p>}
             <div className="backup-actions">
               <button disabled={busy || !items?.length} onClick={() => run(download)}>
                 <DownloadSimple />
-                Export .json
+                Unduh cadangan
               </button>
               <button disabled={busy} onClick={() => file.current?.click()}>
                 <UploadSimple />
-                Import .json
+                Pulihkan cadangan
               </button>
               <input
                 hidden
                 ref={file}
                 type="file"
-                aria-label="Pilih backup JSON"
+                aria-label="Pilih berkas cadangan"
                 accept=".json,application/json"
                 onChange={(e) => {
                   const backup = e.target.files?.[0]

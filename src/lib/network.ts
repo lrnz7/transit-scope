@@ -1,3 +1,4 @@
+import { inBounds } from './coverage.ts'
 import { fetchRailFile } from './railSnapshot.ts'
 import type { Feature, LineString, Point } from 'geojson'
 
@@ -41,7 +42,7 @@ const text = (v: unknown) => typeof v === 'string' && !!v.trim()
 const names = (v: unknown) => Array.isArray(v) && v.length > 0 && v.every(text) &&
   new Set(v).size === v.length
 const coordinate = (v: unknown) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) &&
-  v[0] >= 106.2 && v[0] <= 107.35 && v[1] >= -6.95 && v[1] <= -5.85
+  inBounds(v)
 
 function validStation(s: Station) {
   const p = s?.properties

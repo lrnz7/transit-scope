@@ -1,3 +1,4 @@
+import { metersText } from './lib/distance'
 import { pinLayout } from './lib/pinLayout'
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ComponentProps } from 'react'
 import { createPortal } from 'react-dom'
@@ -5,7 +6,7 @@ import { CornersOut, Crosshair, Minus, Plus } from '@phosphor-icons/react'
 import L from 'leaflet'
 import type { Position } from 'geojson'
 import { attachBase, type Base } from './lib/basemap'
-import { mapBounds } from './lib/geocoding'
+import { MAP_BOUNDS } from './lib/geocoding'
 import { BusLayer, type BusCategory } from './BusLayer'
 import { slots } from './lib/saw'
 import { RoadLayer, type RoadLayers } from './Roads'
@@ -36,7 +37,6 @@ function resetView(map: L.Map) {
   map.setView(monas, 11, { animate: false })
 }
 const ll = ([x, y]: Position) => L.latLng(y, x)
-export const metersText = (n: number) => n.toLocaleString('id-ID') + ' m'
 
 const mobile = () => window.innerWidth < 760
 const homeZoom = () => (mobile() ? 14 : window.innerHeight < 700 ? 14 : 14.5)
@@ -156,7 +156,7 @@ export function MapView(props: Props) {
       }
       clearTimeout(timeout)
       label.textContent = `Pin ${slots[hit.slot]} · ${hit.stop.stop_name} · ${metersText(Math.round(hit.stop.distanceM))}` +
-        (hit.outside ? ' · Di luar 1.200 m' : '')
+        (hit.outside ? ' · Di luar 1,2 km' : '')
       tip.setLatLng(event.latlng).setContent(label).addTo(map)
       if (tap) timeout = window.setTimeout(hide, 2400)
       return true
@@ -218,7 +218,7 @@ export function MapView(props: Props) {
       markerZoomAnimation: true,
       wheelDebounceTime: 55,
       wheelPxPerZoomLevel: 110,
-      maxBounds: mapBounds,
+      maxBounds: MAP_BOUNDS,
       maxBoundsViscosity: 1,
     })
     resetView(view)
@@ -734,8 +734,8 @@ function Markers({
               >
                 {(!compact || !detail) && <b>{p.name}</b>}
                 {detail && (
-                  <span>
-                    Lurus {metersText(near.meters)} · ~{near.minutes} mnt
+                  <span title={'Sekitar ' + near.minutes + ' menit jika jalurnya langsung'}>
+                    {metersText(near.meters)} garis lurus
                   </span>
                 )}
               </span>

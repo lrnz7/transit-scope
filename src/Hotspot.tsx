@@ -1,3 +1,5 @@
+import { inArea } from './lib/coverage'
+import { metersText } from './lib/distance'
 import { useLayoutEffect } from 'react'
 import L from 'leaflet'
 import type { Network } from './lib/network'
@@ -64,9 +66,10 @@ export function Hotspot({ map, network, enabled }: Props) {
     function hover({ latlng, originalEvent }: L.LeafletMouseEvent) {
       if (originalEvent.buttons || map.getContainer().querySelector('.bus-tooltip, .leaflet-popup'))
         return hide()
+      if (!inArea([latlng.lng, latlng.lat])) return hide()
       const { score, nearest: [first] } = analyze([latlng.lng, latlng.lat], stations, modes)
       if (!score) return hide()
-      label.textContent = `Skor ${score}/100 (semua moda rel) · Stasiun terdekat: ${first.station.properties.name} (${first.meters} m)`
+      label.textContent = `Skor ${score}/100 (semua moda rel) · Stasiun terdekat: ${first.station.properties.name} (${metersText(first.meters)} garis lurus)`
       tip.setLatLng(latlng).setContent(label).addTo(map)
     }
 

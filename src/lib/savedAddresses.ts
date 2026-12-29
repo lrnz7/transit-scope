@@ -1,5 +1,5 @@
 import type { Address } from './geocoding.ts'
-import { inArea } from './compare/shareUrl.ts'
+import { inBounds, inArea, outsideMessage } from './coverage.ts'
 import { transaction, result } from './storage.ts'
 
 export const addressKey = 'jangkau.addresses.v1'
@@ -15,8 +15,7 @@ function checkedAddress(value: unknown): Address | undefined {
       /[\p{Cc}\p{Cf}\p{Cs}]/u.test(name) ||
       !Array.isArray(point) || point.length !== 2) return
   const [lon, lat] = point
-  if (!Number.isFinite(lon) || !Number.isFinite(lat) ||
-      !inArea(point)) return
+  if (!Number.isFinite(lon) || !Number.isFinite(lat)) return
   return { name: name.trim().normalize('NFC'), point: [lon, lat] }
 }
 
@@ -28,7 +27,7 @@ function merge(rows: unknown[]): Book {
   const names = new Set<string>()
   for (const row of rows) {
     const item = checkedAddress(row)
-    if (!item || names.has(item.name.toLowerCase())) continue
+    if (!item || !inBounds(item.point) || names.has(item.name.toLowerCase())) continue
     names.add(item.name.toLowerCase())
     items.push(item)
     if (items.length > maxAddresses)
@@ -86,6 +85,8 @@ export async function readAddresses(): Promise<Book> {
 export async function updateAddresses(action: AddressAction) {
   const address = checkedAddress(action.address)
   if (!address) throw new RangeError('Periksa nama dan koordinat alamat di Jabodetabek.')
+  const covered = action.type === 'save' ? inArea : inBounds
+  if (!covered(address.point)) throw new RangeError(outsideMessage)
   const book = await readAddresses()
   if (book.readOnly) throw new Error(book.warning)
   try {

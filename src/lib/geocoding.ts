@@ -1,25 +1,26 @@
+import { COVERAGE_BOUNDS, inBounds } from './coverage.ts'
 import type { Position } from 'geojson'
 
-export const mapBounds: [[number, number], [number, number]] = [
+export const MAP_BOUNDS: [[number, number], [number, number]] = [
   [-12, 93],
   [8, 120],
 ]
 export type Address = { name: string; point: Position }
 
 const endpoint = import.meta.env?.VITE_NOMINATIM_URL || 'https://nominatim.openstreetmap.org/search'
-const preferred = [106.2, -5.85, 107.35, -6.95]
+const { west, north, east, south } = COVERAGE_BOUNDS
+const preferred = [west, north, east, south]
 const cache = new Map<string, Address[]>()
 let nextRequest = 0
 
 function priority([x, y]: Position) {
-  const [west, north, east, south] = preferred
-  if (x >= west && x <= east && y >= south && y <= north) return 0
+  if (inBounds([x, y])) return 0
   return x >= 105 && x <= 114.7 && y >= -8.9 && y <= -5.8 ? 1 : 2
 }
 
 export function parseAddresses(data: unknown): Address[] {
   if (!Array.isArray(data)) throw new Error('Respons Nominatim tidak valid')
-  const [[south, west], [north, east]] = mapBounds
+  const [[south, west], [north, east]] = MAP_BOUNDS
   const results: Address[] = []
   for (const row of data) {
     if (

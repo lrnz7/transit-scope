@@ -46,8 +46,9 @@ button:disabled {
   cursor: not-allowed;
 }
 :is(button, input, dialog, .map):focus-visible {
-  outline: 3px solid #124bc0;
-  outline-offset: -3px;
+  outline: 2px solid #142137;
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 4px white;
 }
 .surface {
   background: rgb(255 255 255 / 96%);
@@ -462,11 +463,17 @@ small {
   margin-bottom: 6px;
 }
 .nearest button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   width: calc(100% + 16px);
   margin: 0 -8px;
   padding: 8px;
   text-align: left;
-  gap: 10px;
+  gap: 0 10px;
+}
+.nearest .walk-time {
+  grid-column: 2 / -1;
+  color: var(--muted);
 }
 .nearest button > svg {
   color: var(--muted);

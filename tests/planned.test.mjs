@@ -209,7 +209,7 @@ test('Tujuh pasang lintasan berimpit bergeser simetris sesuai arah, tanpa mengub
   assert.deepEqual(all,snapshot)
 })
 
-test('Popup menulis nama, sumber, catatan dan flag sebagai teks biasa', async t => {
+test('Popup menulis nama dan catatan sebagai teks biasa tanpa metadata mentah', async t => {
   const {proposalPopup} = await import('../src/lib/proposalDetails.ts')
   const payload = '<img src=x onerror=alert(1)>'
   const text = []
@@ -217,7 +217,7 @@ test('Popup menulis nama, sumber, catatan dan flag sebagai teks biasa', async t 
   t.mock.method(globalThis,'fetch',async()=>Response.json({type:'FeatureCollection',features:[point]}))
   const point = read('/data/jutpi3.geojson').features[0]
   point.properties.stops[0].nama = payload
-  Object.assign(point.properties,{source:payload,notes:[payload],flags:[payload]})
+  Object.assign(point.properties,{source:payload,notes:[payload],flags:[payload, 'C-08 simpul_aktif null']})
   const items = await loadPlanned(new AbortController().signal)
   globalThis.document = {
     createElement(tag) {
@@ -227,7 +227,9 @@ test('Popup menulis nama, sumber, catatan dan flag sebagai teks biasa', async t 
   }
   t.after(()=>{delete globalThis.document})
   proposalPopup(items)
-  assert.equal(text.filter(v=>v.includes(payload)).length,4)
+  assert.equal(text.filter(v=>v.includes(payload)).length,2)
+  assert(text.includes('Hubungan dengan stasiun aktif belum dikonfirmasi.'))
+  assert.doesNotMatch(text.join(' '), /source_type|simpul_aktif|indicative_pdf/)
   assert(!tags.includes('img'))
 })
 

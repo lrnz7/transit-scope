@@ -16,7 +16,7 @@ import {
 test('preset SAW dan hasil untuk transit 80, tol 20', () => {
   assert.deepEqual(
     presets.map((p) => p.name),
-    ['Naik transportasi umum', 'Seimbang', 'Prioritas akses tol'],
+    ['Fokus kereta', 'Seimbang', 'Fokus mobil'],
   )
   assert.deepEqual(
     presets.map((p) => [p.transit, p.toll]),
@@ -44,12 +44,12 @@ test('slider membulatkan dan membatasi bobot', () => {
 test('klasifikasi mengutamakan isolasi sebelum selisih', () => {
   assert.equal(classify(39, 0), 'Akses terbatas')
   assert.equal(classify(40, 21), 'Akses seimbang')
-  assert.equal(classify(60, 40), 'Ramah transportasi umum')
-  assert.equal(classify(40, 60), 'Lebih enak bawa mobil')
+  assert.equal(classify(60, 40), 'Akses kereta lebih unggul')
+  assert.equal(classify(40, 60), 'Akses tol lebih unggul')
 })
 
 test('jarak Euclidean lokal dan penurunan skor tol', () => {
-  const gate = (name, coordinates) => ({ properties: { name }, geometry: { coordinates } })
+  const gate = (name, coordinates) => ({ type: 'Feature', properties: { name }, geometry: { type: 'Point', coordinates } })
   const nearest = nearestGate([0, 0], [gate('A', [0.08, 0]), gate('B', [0.003, 0.004])])
   assert.deepEqual(nearest, { name: 'B', coordinates: [0.003, 0.004], meters: 556, score: 89 })
   assert.deepEqual([0, 1000, 2500, 5000, 8000].map(tollScore), [100, 80, 50, 0, 0])

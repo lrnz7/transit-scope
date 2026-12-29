@@ -108,7 +108,7 @@ def layers(browser):
     snapshot('tjZones', 9)
     snapshot('tjAccess', 31)
     toggle.click()
-    button(page, 'Rel Saja').click()
+    button(page, 'Kereta').click()
     snapshot('tjAccess', 0)
     snapshot('tjZones', 0)
     before = snapshot('pinAccess', 15)
@@ -126,7 +126,7 @@ def layers(browser):
     swapped = snapshot('pinAccess', 6)
     assert ids(first) == ids(swapped)
     assert {r[0] for r in first if r[1] == COLORS[0]} == {r[0] for r in swapped if r[1] == COLORS[1]}
-    button(page, 'Single').click()
+    button(page, 'Satu lokasi').click()
     snapshot('walking', 9)
     button(page, 'Bandingkan').click()
     snapshot('walking', 18)
@@ -186,7 +186,8 @@ def addresses(browser, width, height):
     # Load the report dependencies online. This test disables the service worker.
     page.goto(URL + '/?m=rel&p=-6.2035,106.8225')
     page.locator('.walk-report button').wait_for(state='attached')
-    page.wait_for_function("!document.querySelector('.calculation').textContent.includes('Memuat data jalan')")
+    page.wait_for_load_state('networkidle')
+    expect(page.locator('.calculation')).to_have_count(0)
     search.click()
     expect(saved).to_contain_text('Rumah / kos')
     page.context.set_offline(True)

@@ -1,10 +1,11 @@
+import { metersText } from './lib/distance'
 import type { Report } from './lib/scoring'
 import type { WalkingIndex } from './lib/isochrones'
 
 const labels = {
-  400: '≤ 400 m (~5 mnt)',
-  800: '401–800 m (~10 mnt)',
-  1200: '801–1.200 m (~15 mnt)',
+  400: '≤ 400 m (~5 menit)',
+  800: '401–800 m (~10 menit)',
+  1200: '801 m–1,2 km (~15 menit)',
 }
 
 export function WalkingWarning({ report, zones }: { report: Report; zones?: WalkingIndex | null }) {
@@ -13,7 +14,7 @@ export function WalkingWarning({ report, zones }: { report: Report; zones?: Walk
       zones?.lookup(first.station.properties.id, report.point)) return null
   return (
     <p role="status" className="access-warning">
-      {zones === null ? 'Zona jalan kaki gagal dimuat.' : 'Pin di luar zona jalan kaki 1.200 m.'}
+      {zones === null ? 'Zona jalan kaki gagal dimuat.' : 'Pin di luar zona jalan kaki 1,2 km.'}
       {' '}Jarak lurus yang dekat belum menjamin jalan kaki singkat.
     </p>
   )
@@ -35,17 +36,17 @@ export function WalkingReport({ report, zones, enabled, toggle, pin }: {
   const limited = outer && (outer.snapMeters > 150 || outer.reachableNodes < 250 || outer.areaM2 < 400_000)
   const farther = zones && meters <= 1200 && (!radius || (radius > 400 && meters <= radius - 400))
   const estimate = zones === undefined ? 'Memuat zona…' : zones === null ? 'Belum tersedia'
-    : radius ? labels[radius] : nearGap || limited ? 'Di luar zona terpetakan' : '> 1.200 m (di luar zona 15 mnt)'
+    : radius ? labels[radius] : nearGap || limited ? 'Di luar zona terpetakan' : '> 1,2 km (di luar zona 15 menit)'
   return (
     <section className="walk-report" aria-label="Perbandingan jarak jalan kaki">
       <h2>Pin {pin} ke {name}</h2>
       <dl aria-live="polite">
-        <div><dt>Jarak garis lurus (Euclidean)</dt><dd>{meters.toLocaleString('id-ID')} m</dd></div>
+        <div><dt>Jarak garis lurus</dt><dd>{metersText(meters)}</dd></div>
         <div><dt>Zona jalan kaki</dt><dd>{estimate}</dd></div>
       </dl>
       {outer?.fallbackSnap && <p>Ruas terdekat terputus di peta. Zona dihitung dari ruas lain
-        yang berjarak {Math.round(outer.snapMeters)} m dari titik stasiun.</p>}
-      {nearGap && !outer.fallbackSnap && <p>Titik stasiun berjarak {Math.round(outer.snapMeters)} m dari jalan terdekat di peta.
+        yang berjarak {metersText(outer.snapMeters)} dari titik stasiun.</p>}
+      {nearGap && !outer.fallbackSnap && <p>Titik stasiun berjarak {metersText(outer.snapMeters)} dari jalan terdekat di peta.
         Jarak jalan kaki dari pin ini belum bisa dipastikan.</p>}
       {limited ? <p><b>Periksa akses stasiun.</b> Jalan yang terhubung di peta terbatas. Zona ini bisa terlalu kecil.</p>
         : !nearGap && farther && <p><b>Jalan kaki bisa lebih jauh.</b> Sungai, tol, atau tembok mungkin membuat Anda harus memutar.</p>}

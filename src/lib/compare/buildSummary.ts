@@ -1,3 +1,5 @@
+import { rating } from '../scoring.ts'
+import { metersText as meters } from '../distance.ts'
 import { distance } from '@turf/distance'
 import type { MultiPolygon, Polygon, Position } from 'geojson'
 import type { TjIndex, TjResult } from '../../tj-scoring.js'
@@ -48,7 +50,6 @@ export type ComparisonSnapshot = {
   caveats: string[]
 }
 
-export const meters = (n: number) => Math.round(n).toLocaleString('id-ID') + ' m'
 function place(name: string, point: Position, value: number): Place {
   return { name, point, meters: Math.round(value), distance: meters(value) }
 }
@@ -95,7 +96,7 @@ function access(source: Exclude<Source, { rows: Alternative[] }>, i: number, poi
 export function buildSummary(source: Source, input: (SharedPin & { index: number; other?: Place })[]): ComparisonSnapshot {
   if ('rows' in source) {
     const combined = source.mode === 'gabungan'
-    const title = combined ? 'Gabungan' : 'Tol'
+    const title = combined ? 'Kereta + Tol' : 'Tol'
     if (!input.length) throw new Error('Pilih lokasi')
     const selected = input.slice(0, 3).map(({ index }) => {
       const row = source.rows.find(item => item.index === index)
@@ -110,13 +111,14 @@ export function buildSummary(source: Source, input: (SharedPin & { index: number
         score: row.score, nearest: place(name, gate.coordinates, gate.meters), walk: '', options: 0 }
     })
     const rows: ComparisonSnapshot['rows'] = [
-      { key: 'score', name: 'Skor / 100', values: pins.map(p => String(p.score)) },
-      { key: 'nearest', name: 'Gerbang tol terdekat', values: pins.map(p => p.nearest.name) },
-      { key: 'distance', name: 'Jarak lurus', values: pins.map(p => p.nearest.distance) },
+      { key: 'score', name: 'Skor / 100', values: pins.map(p =>
+        combined ? p.score + ' · ' + rating(p.score) : String(p.score)) },
+      { key: 'nearest', name: 'Akses masuk tol terdekat', values: pins.map(p => p.nearest.name) },
+      { key: 'distance', name: 'Jarak garis lurus', values: pins.map(p => p.nearest.distance) },
     ]
     const w = weights(source.percent)
     if (combined) rows.push(
-      { key: 'transit', name: 'Transit ' + w.transit + '%', values: selected.map(r => String(r.transit)) },
+      { key: 'transit', name: 'Kereta ' + w.transit + '%', values: selected.map(r => String(r.transit)) },
       { key: 'toll', name: 'Tol ' + w.toll + '%', values: selected.map(r => String(r.toll)) },
       { key: 'correction', name: 'Pengurangan karena jarak ke jalan utama',
         values: selected.map(r => r.result!.correction.toLocaleString('id-ID') + '%') },
@@ -125,12 +127,12 @@ export function buildSummary(source: Source, input: (SharedPin & { index: number
     const score = pins.flatMap((p, i) => p.score === high ? [i] : [])
     const verdict = pins.length === 1 ? title + ' · ' + high + '/100'
       : score.length === pins.length ? 'Semua skor sama.' : 'Skor tertinggi di ' + score.map(i => slots[i]).join(' dan ') + '.'
-    const caveats = ['Jarak lurus ke gerbang tol bisa berbeda dari jarak berkendara.']
+    const caveats = ['Jarak garis lurus dihitung ke awal akses masuk tol dari jalan umum, yang bisa berada sebelum gardu pembayaran. Jarak berkendara bisa lebih jauh.']
     if (combined && source.filters?.length) caveats.push('Moda terpilih · ' + source.filters.join(', '))
     return { mode: source.mode, title, pins, rows, winners: { score }, verdict, caveats }
   }
   const tj = source.mode === 'tj'
-  const title = tj ? 'TransJakarta' : source.filters?.join(' + ') || 'Rel'
+  const title = tj ? 'TransJakarta' : source.filters?.join(' + ') || 'Kereta'
   const pins = input.slice(0, 3).map(({ point, label, index, other }, i) => {
     const data = access(source, index, point)
     if (!data) throw new Error('Data akses belum tersedia')
@@ -154,7 +156,7 @@ export function buildSummary(source: Source, input: (SharedPin & { index: number
   const names = (indices: number[]) => indices.map(i => pins[i].slot).join(' dan ')
   const nearest = winners.distance.length === pins.length ? 'Semua lokasi sama dekat dengan ' + stop + '.'
     : names(winners.distance) + ' paling dekat dengan ' + stop + '.'
-  const options = tj ? 'koridor BRT' : 'moda rel'
+  const options = tj ? 'koridor utama' : 'jenis kereta'
   const extra = winners.options.length < pins.length ? ' ' + names(winners.options) + ' punya pilihan ' + options + ' terbanyak.'
     : winners.score.length < pins.length ? ' Skor tertinggi di ' + names(winners.score) + '.' : ''
   const verdict = pins.length === 1 ? first.nearest.distance + ' garis lurus ke ' + first.nearest.name
@@ -162,17 +164,17 @@ export function buildSummary(source: Source, input: (SharedPin & { index: number
   const rows: ComparisonSnapshot['rows'] = [
     { key: 'score', name: 'Skor / 100', values: pins.map(p => String(p.score)) },
     { key: 'nearest', name: tj ? 'Halte terdekat' : 'Stasiun terdekat', values: pins.map(p => p.nearest.name) },
-    { key: 'distance', name: 'Jarak lurus', values: pins.map(p => p.nearest.distance) },
+    { key: 'distance', name: 'Jarak garis lurus', values: pins.map(p => p.nearest.distance) },
     { key: 'walk', name: 'Akses jalan kaki', values: pins.map(p => p.walk) },
-    { key: 'options', name: tj ? 'Koridor BRT' : 'Moda rel', values: pins.map(p => String(p.options)) },
+    { key: 'options', name: tj ? 'Koridor utama' : 'Jenis kereta', values: pins.map(p => String(p.options)) },
   ]
-  if (pins.some(p => p.other)) rows.push({ key: 'other', name: (tj ? 'Rel' : 'TJ') + ' terdekat (lurus)',
+  if (pins.some(p => p.other)) rows.push({ key: 'other', name: (tj ? 'Kereta' : 'TransJakarta') + ' terdekat (lurus)',
     values: pins.map(p => p.other ? p.other.name + '\n' + p.other.distance : 'Tidak tersedia') })
   const caveats = [
-    tj ? 'Jarak lurus belum memperhitungkan penghalang jalan.'
+    tj ? 'Jarak garis lurus belum memperhitungkan penghalang jalan.'
       : 'Skor Kedekatan Transit memakai jarak lurus tanpa memperhitungkan penghalang jalan.',
     ...(!tj && pins.some(p => p.nearest.meters <= 800 && p.zone === null)
-      ? ['Ada pin dekat stasiun di luar zona jalan kaki 1.200 m.'] : []),
+      ? ['Ada pin dekat stasiun di luar zona jalan kaki 1,2 km.'] : []),
     ...(!tj && pins.some(p => p.nearest.meters <= 800 && p.zone === undefined)
       ? ['Akses jalan kaki belum terverifikasi.'] : []),
     ...(source.mode === 'tj' && source.zones ? ['Bonus TJ menggunakan zona jalan kaki jika tersedia.'] : []),

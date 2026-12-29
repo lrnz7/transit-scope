@@ -14,6 +14,10 @@ export function distanceScore(meters: number) {
   return Math.max(0, 19 - Math.round((19 * (meters - 1501)) / 1499))
 }
 
+export function rating(score: number) {
+  return score >= 85 ? 'Sangat baik' : score >= 70 ? 'Baik' : score >= 45 ? 'Cukup' : 'Terbatas'
+}
+
 export function analyze(point: Position, stations: Station[], enabled: string[]) {
   const ranked = stations
     .filter((s) => s.properties.modes.some((m) => enabled.includes(m)))
@@ -42,7 +46,7 @@ export function analyze(point: Position, stations: Station[], enabled: string[])
     reachableModes: [...modes],
     nearest: ranked.slice(0, 3),
     buffers: radii.map((radius) => circle(point, radius, { steps: 96, units: 'meters' })),
-    rating: score >= 85 ? 'Sangat baik' : score >= 70 ? 'Baik' : score >= 45 ? 'Cukup' : 'Terbatas',
+    rating: rating(score),
   }
 }
 

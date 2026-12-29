@@ -1,3 +1,4 @@
+import { metersText } from '../../distance.ts'
 import type { Gate } from '../../saw.ts'
 import type { ComparisonSnapshot } from '../buildSummary.ts'
 import { colors as c } from './themes.ts'
@@ -22,7 +23,7 @@ function single(doc: Layout, snapshot: ComparisonSnapshot, gates: Gate[], y: num
     ctx.restore()
   })
   y += diagramHeight + 14
-  y = text('Radius dari A · ' + radii.map(r => r.toLocaleString('id-ID')).join(' / ') + ' m', margin, y, content, 20, 500, c.body)
+  y = text('Jarak garis lurus dari A · ' + radii.map(metersText).join(' / '), margin, y, content, 20, 500, c.body)
   y = text(pin.walk,
     margin, y + 14, content, 26, 700, pin.zone ? c.green : c.amber)
   y += 28
@@ -31,7 +32,7 @@ function single(doc: Layout, snapshot: ComparisonSnapshot, gates: Gate[], y: num
   return Math.max(...places.map((place, i) => {
     const x = margin + i * (content / 2 + 14)
     const w = content / 2 - 28
-    text((i ? 'Rel' : 'TJ') + ' terdekat', x, y + 24, w, 22, 600, c.body)
+    text((i ? 'Kereta' : 'TransJakarta') + ' terdekat', x, y + 24, w, 22, 600, c.body)
     let bottom = text(place?.name ?? 'Data belum tersedia', x, y + 60, w, 26, 700)
     if (place) bottom = text(place.distance + ' garis lurus', x, bottom + 6, w, 24, 600, c.body)
     return bottom
@@ -95,7 +96,6 @@ export function buildReceipt(ctx: CanvasRenderingContext2D, snapshot: Comparison
   y = Math.max(1160, y + 38)
   rule(y)
   y += 22
-  if (count > 1) y = text('Detail peta interaktif tersedia di tautan.', margin, y, content, 20, 650) + 8
   y = text(snapshot.caveats.join(' '), margin, y, content, 16, 500, c.body)
   const stamp = date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
   y = text('Jangkau · ' + stamp + '     © OpenStreetMap contributors · ODbL 1.0', margin, y + 18, content, 16, 550, c.muted)

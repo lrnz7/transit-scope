@@ -1,7 +1,8 @@
 import { NavigationArrow } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import type { Position } from 'geojson'
-import { mapBounds } from './lib/geocoding'
+import { inArea } from './lib/coverage'
+import { metersText } from './lib/distance'
 
 export function LocateButton({ place }: { place: (point: Position, fly: boolean) => void }) {
   const [message, notify] = useState('')
@@ -21,7 +22,7 @@ export function LocateButton({ place }: { place: (point: Position, fly: boolean)
 
   function locate() {
     if (!navigator.geolocation)
-      return notify('Lokasi tidak tersedia. Gunakan HTTPS dan periksa dukungan browser.')
+      return notify('Lokasi belum bisa diakses. Buka Jangkau lewat koneksi aman atau cari alamat.')
     const id = ++request.current
     setBusy(true)
     notify('')
@@ -30,11 +31,10 @@ export function LocateButton({ place }: { place: (point: Position, fly: boolean)
         if (id !== request.current) return
         setBusy(false)
         const { longitude: x, latitude: y, accuracy } = coords
-        const [[south, west], [north, east]] = mapBounds
-        if (!(x >= west && x <= east && y >= south && y <= north))
-          return notify('Lokasi berada di luar cakupan peta.')
-        place([x, y], true)
-        notify('Perkiraan akurasi lokasi ±' + Math.ceil(accuracy).toLocaleString('id-ID') + ' m.')
+        const point = [x, y]
+        place(point, true)
+        if (!inArea(point)) return
+        notify('Perkiraan akurasi lokasi ±' + metersText(Math.ceil(accuracy)) + '.')
       },
       (error) => {
         if (id !== request.current) return

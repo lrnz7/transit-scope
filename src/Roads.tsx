@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import L from 'leaflet'
 import { arterialLines, type Road } from './lib/scoring'
-import { gateLabel, type Gate } from './lib/saw'
+import { gateLabel, validGate, type Gate } from './lib/saw'
 
 type Files = { 'toll-gates': Gate; 'arterial-roads': Road }
 
@@ -31,6 +31,7 @@ export function useRoadData<K extends keyof Files>(file: K, enabled: boolean) {
         const features = collection.features
         if (collection.type !== 'FeatureCollection' || !Array.isArray(features) || !features.length)
           throw new Error(file)
+        if (file === 'toll-gates' && !features.every(validGate)) throw new Error(file)
         if (file === 'arterial-roads') {
           const segments = arterialLines(features)
           if (!segments.length || !segments.every(line => Array.isArray(line) && line.length >= 2 &&
@@ -75,7 +76,7 @@ export function RoadLayer({ map, gates, roads }: RoadLayers & { map: L.Map }) {
     const group = L.layerGroup().addTo(map)
     for (const gate of gates) {
       const name = document.createElement('span')
-      name.textContent = gateLabel(gate.properties.name)
+      name.textContent = gateLabel(gate.properties.name, gate.properties.highway_name)
       const [lon, lat] = gate.geometry.coordinates
       L.circleMarker([lat, lon], {
         radius: 6,

@@ -38,7 +38,7 @@ with sync_playwright() as playwright, TemporaryDirectory() as folder:
         assert page.locator('h1').inner_text() == 'Jangkau'
         assert 'Jangkau' in page.locator('meta[name=description]').get_attribute('content')
         place(0)
-        click('Gabungan')
+        click('Kereta + Tol')
         page.wait_for_selector('.arterial')
         assert not page.locator('.calculation').evaluate('e => e.open')
         click('Tol')
@@ -55,7 +55,7 @@ with sync_playwright() as playwright, TemporaryDirectory() as folder:
         place(0)
         assert not page.get_by_role('button', name='Hapus semua').count()
         place(1)
-        click('Gabungan')
+        click('Kereta + Tol')
         page.get_by_label('Label Pin B').fill('Kos B')
         assert page.locator('.index-score').count() == 2
         click('+ Tambah pin')
@@ -69,33 +69,33 @@ with sync_playwright() as playwright, TemporaryDirectory() as folder:
             button = page.locator('.ranking tr[data-active=true] td:nth-child(2) button')
             button.click()
             chips = page.locator('.indicators > span')
-            assert [text.split()[0] for text in chips.all_inner_texts()] == ['Transit', 'Tol', 'Arteri']
+            assert [text.split()[0] for text in chips.all_inner_texts()] == ['Kereta', 'Tol', 'Jalan']
             assert chips.evaluate_all('(els) => els.every(e => e.scrollWidth <= e.clientWidth)')
             check_size()
             button.click()
         assert not page.get_by_text('+ Tambah pin').count()
         page.get_by_label('Label Pin E').fill('NamaSangatPanjangE')
-        scores = list(map(int, page.locator('.ranking tr[data-active] td:nth-child(3)').all_inner_texts()))
+        scores = list(map(int, page.locator('.ranking tr[data-active] td:nth-child(3) span').all_inner_texts()))
         assert scores == sorted(scores, reverse=True)
         page.locator('.ranking td:nth-child(2) button').first.click()
         page.wait_for_selector('.indicators')
         assert page.locator('.gate-list a').count() == 3
         check_size()
         page.get_by_role('button', name='Atur perbandingan').click()
-        page.get_by_text('Geser untuk atur porsi transportasi umum vs akses tol.').wait_for()
-        page.get_by_label('Bobot Transit').press('ArrowRight')
+        page.get_by_text('Geser untuk atur porsi kereta dan akses masuk tol.').wait_for()
+        page.get_by_label('Bobot kereta').press('ArrowRight')
         page.get_by_text('Rincian hitungan').click()
-        assert 'Transit 51%' in page.locator('.calculation').inner_text()
+        assert 'kereta 51%' in page.locator('.calculation').inner_text()
         assert page.locator('.calculation section').count() == 5
         with page.expect_download() as info:
-            click('Export CSV')
+            click('Unduh CSV')
         assert info.value.suggested_filename == 'Jangkau-SAW.csv'
         target = Path(folder) / info.value.suggested_filename
         info.value.save_as(target)
         data = target.read_text(encoding='utf-8-sig')
         assert 'Kos B' in data and len(data.splitlines()) == 7
         assert 'Skor dasar:' in page.locator('.calculation').inner_text()
-        assert 'Jarak ke jalan utama:' in page.locator('.calculation').inner_text()
+        assert 'Jarak garis lurus ke jalan utama:' in page.locator('.calculation').inner_text()
         assert 'Skor akhir:' in page.locator('.calculation').inner_text()
         check_size()
         click('Hapus semua')
@@ -107,7 +107,7 @@ with sync_playwright() as playwright, TemporaryDirectory() as folder:
         place(2)
         click('Hapus Pin C')
         assert page.locator('.index-score').count() == 2
-        click('Single')
+        click('Satu lokasi')
         assert page.locator('.index-score').count() == 1
         assert not errors, errors
         print('PASS', width, scores)

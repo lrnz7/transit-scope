@@ -1,3 +1,5 @@
+import { inArea, outsideMessage } from './lib/coverage'
+import { metersText } from './lib/distance'
 import { memoPoints } from './lib/spatial'
 import { overlayOpen } from './lib/popover'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -21,7 +23,7 @@ import {
   X,
 } from '@phosphor-icons/react'
 import type { Position } from 'geojson'
-import { MapView, metersText, type MapNavigation } from './MapView'
+import { MapView, type MapNavigation } from './MapView'
 import { basemaps, defaultBase, type Base } from './lib/basemap'
 import { searchAddress, type Address } from './lib/geocoding'
 import { readAddresses, type Book, type AddressAction } from './lib/savedAddresses'
@@ -61,7 +63,7 @@ import 'leaflet/dist/leaflet.css'
 import './styles.css'
 import './analysis.css'
 
-const favoriteNote = 'Favorit tersimpan di browser ini (IndexedDB) selama data situs tidak dihapus.'
+const favoriteNote = 'Favorit tersimpan di perangkat ini selama data situs tidak dihapus.'
 
 type Inspect = (s: Station) => void
 
@@ -251,7 +253,7 @@ function Search({
                     : status === 'empty'
                       ? 'Alamat tidak ditemukan. Tambahkan nama kota.'
                       : !results.length && !addresses.length && !saved.length
-                        ? 'Tidak ada stasiun yang cocok.'
+                        ? 'Belum ada stasiun yang cocok. Cari sebagai alamat?'
                         : ''}
             </div>
             {!addresses.length && saved.map(item => (
@@ -306,7 +308,7 @@ function Search({
   )
 }
 
-const roadLabels = { gates: 'Gerbang Tol', roads: 'Jalan Arteri' }
+const roadLabels = { gates: 'Akses masuk tol', roads: 'Jalan utama' }
 type RoadKey = keyof typeof roadLabels
 const noModes: string[] = []
 const noGates: ReturnType<typeof nearestGates>[] = []
@@ -407,7 +409,7 @@ function Filters({
               {
                 label: basemaps.carto.label,
                 disabled: !basemaps.carto.url,
-                title: !basemaps.carto.url ? 'Kunci CARTO belum disetel' : undefined,
+                title: !basemaps.carto.url ? 'Peta sederhana belum tersedia' : undefined,
               },
               { label: basemaps.osm.label },
             ]}
@@ -422,7 +424,7 @@ function Filters({
                 </button>
                 {showStops && (
                   <div className="tj-legend">
-                    <span>BRT terverifikasi · 1,00</span>
+                    <span>Halte koridor utama · 1,00</span>
                     <span>Halte lain · 0,60</span>
                     <span>Perlu diperiksa · 0,60</span>
                   </div>
@@ -431,13 +433,13 @@ function Filters({
             ) : (
               <button role="switch" aria-checked={hotspot} onClick={toggleHotspot}>
                 <span className="hotspot-sample" aria-hidden />
-                Hotspot Akses
+                Area dekat stasiun
                 <span className="switch" aria-hidden>
                   <i />
                 </span>
               </button>
             )}
-            {!tj && hotspot && <p>Hotspot menghitung semua moda rel. Skor pin mengikuti filter moda.</p>}
+            {!tj && hotspot && <p>Area ini mencakup semua jenis kereta. Skor pin mengikuti pilihanmu.</p>}
             {!tj && network.modes.map((mode) => {
               const on = modes.includes(mode)
               const colors = new Set(
@@ -481,20 +483,20 @@ function Filters({
                       disabled={!import.meta.env.BUS_CATEGORIES.includes('nonbrt')}
                       onClick={() => toggleBus('nonbrt')}
                     >
-                      Rute Non-BRT
+                      Rute pengumpan
                       <span className="switch" aria-hidden>
                         <i />
                       </span>
                     </button>
                     {!import.meta.env.BUS_CATEGORIES.includes('nonbrt') && (
-                      <p className="bus-note">Data Non-BRT belum tersedia.</p>
+                      <p className="bus-note">Data pengumpan belum tersedia.</p>
                     )}
                   </div>
                 )}
               </div>
             ))}
             {busCategories.some(({ key }) => !import.meta.env.BUS_CATEGORIES.includes(key)) && (
-              <p className="bus-note">GTFS belum diimpor untuk kategori yang dinonaktifkan.</p>
+              <p className="bus-note">Data rute yang redup belum tersedia.</p>
             )}
             <div className="road-heading">
               <h3>Jalan & Tol</h3>
@@ -533,7 +535,7 @@ function Filters({
               })}
             >
               <span className="planned-sample" aria-hidden />
-              Jaringan Rel 2045 (JUTPI 3)
+              Rencana jalur kereta 2045
               <span className="switch" aria-hidden><i /></span>
             </button>
             {planned && (
@@ -573,7 +575,7 @@ function Score({
       <WalkingWarning report={report} zones={zones} />
       {nearest[0] && (
         <div className="peek-access">
-          <span>Terdekat</span><b>{nearest[0].station.properties.name}</b>
+          <span>Garis lurus</span><b>{nearest[0].station.properties.name}</b>
           <span>{metersText(nearest[0].meters)}</span>
         </div>
       )}
@@ -583,7 +585,7 @@ function Score({
         ['Stasiun transit', report.bonus, 15],
       ]} />
       <section className="nearest">
-        <h2>Stasiun terdekat</h2>
+        <h2>Stasiun terdekat · garis lurus</h2>
         {nearest.map(({ station, meters, minutes }) => {
           const p = station.properties
           const line = p.corridors
@@ -600,9 +602,9 @@ function Score({
               </span>
               <span className="text-right">
                 <b>{metersText(meters)}</b>
-                <small title="Estimasi dari jarak garis lurus">~{minutes} mnt · lurus</small>
               </span>
               <CaretRight aria-hidden size={15} />
+              <small className="walk-time">Sekitar {minutes} menit jika jalurnya langsung</small>
             </button>
           )
         })}
@@ -697,62 +699,65 @@ function Method({ save, tj }: { save?: () => void; tj: boolean }) {
           </div>
           {tj ? <TjMethod /> : <>
           <p>
-            Skor dan daftar stasiun memakai jarak lurus dari pin. Waktu di daftar memakai
+            Skor dan daftar stasiun memakai jarak garis lurus dari pin. Waktu di daftar memakai
             kecepatan {metersPerMinute} m/menit dan dibulatkan ke atas.
           </p>
           <h3>Zona jalan kaki</h3>
           <p>
-            Zona mengikuti jalan yang terhubung di peta hingga 400, 800, dan 1.200 m
+            Zona mengikuti jalan yang terhubung di peta hingga 400 m, 800 m, dan 1,2 km
             dari titik akses yang dipilih di dekat stasiun. Batasnya mencakup sekitar 28 m di sisi
             jalan. Zona ini memberi perkiraan akses dan tidak mengubah skor.
           </p>
           <h3>Skor Kedekatan Transit</h3>
           <p>
             Hanya moda aktif yang masuk hitungan. Lingkaran menunjukkan radius 400 m, 800 m, dan
-            1.500 m.
+            1,5 km.
           </p>
           <p>
             <b>Jarak terdekat.</b> Hingga 400 m mendapat 60 poin. Dari 401 sampai 800 m, poin turun
-            dari 59 ke 45. Dari 801 sampai 1.500 m, poin turun dari 44 ke 20. Setelah itu, poin
+            dari 59 ke 45. Dari 801 m sampai 1,5 km, poin turun dari 44 ke 20. Setelah itu, poin
             turun dari 19 ke 0 pada 3 km. Penurunan di tiap rentang bersifat linear.
           </p>
           <p>
-            <b>Keragaman moda.</b> Dalam 1.500 m, satu moda memberi 10 poin, dua moda 18 poin, dan
+            <b>Keragaman moda.</b> Dalam 1,5 km, satu moda memberi 10 poin, dua moda 18 poin, dan
             tiga moda atau lebih 25 poin.
           </p>
           <p>
-            <b>Transit.</b> Setidaknya satu stasiun transit dalam 1.500 m memberi 15 poin.
+            <b>Transit.</b> Setidaknya satu stasiun transit dalam 1,5 km memberi 15 poin.
           </p>
           <p>Skor 85–100 berarti sangat baik, 70–84 baik, 45–69 cukup, dan di bawah 45 terbatas.</p>
           <p>
             Bandingkan 2–5 pin dengan filter dan bobot yang sama. Tabel mengurutkan skor indeks
             aktif dari tertinggi.
           </p>
-          <h3>Akses tol dan SAW</h3>
+          <h3>Akses masuk tol</h3>
           <p>
-            Jarak garis lurus ke gerbang terdekat menjadi proksi akses kendaraan regional. Kemacetan
-            dan arah jalan satu jalur belum masuk hitungan. Skor turun linear dari 100 di gerbang
-            hingga 0 pada jarak 5 km.
+            Jarak garis lurus dihitung ke pangkal akses masuk tol dari jalan umum.
+            Titiknya bisa sebelum gardu pembayaran. Skor turun dari 100 di titik masuk
+            hingga 0 pada jarak 5 km. Arah jalan dan kemacetan belum diperhitungkan.
+          </p>
+          <h3>Kereta + Tol</h3>
+          <p>
+            Skor kereta dan tol dijumlahkan sesuai bobot pilihanmu. Jarak garis lurus ke jalan
+            utama terdekat menentukan potongan. Jalan tol tidak termasuk. Hingga 250 m, skor
+            tetap. Potongan naik bertahap hingga 25% pada 2 km, lalu tetap. Skor dibulatkan
+            setelah potongan. Tanpa data jalan utama, skor masih sementara.
           </p>
           <p>
-            Simple Additive Weighting (SAW) menjumlahkan skor Transit dan Tol setelah dikalikan
-            bobot masing-masing. Jarak lurus ke ruas trunk atau primary terdekat menentukan
-            potongan. Jalan tol (motorway) tidak masuk hitungan. Hingga 250 m, skor tetap. Potongan
-            naik linear hingga 25% pada 2 km, lalu tetap. Aplikasi membulatkan skor setelah koreksi.
-            Tanpa data arteri, skor tetap utuh.
+            Skor di bawah 45 tergolong terbatas, 45–69 cukup, 70–84 baik, dan 85–100 sangat baik.
           </p>
           <p>
             Jika kedua skor di bawah 40, Jangkau menampilkan “Akses terbatas”.
             Untuk lokasi lainnya, selisih minimal 20 poin menentukan kategori.
-            Transit yang lebih tinggi berarti “Ramah transportasi umum”.
-            Tol yang lebih tinggi berarti “Lebih enak bawa mobil”.
+            Skor kereta yang lebih tinggi berarti “Akses kereta lebih unggul”.
+            Skor tol yang lebih tinggi berarti “Akses tol lebih unggul”.
             Selisih di bawah 20 poin berarti “Akses seimbang”.
           </p>
           </>}
           <h3>Favorit</h3>
-          <p>{favoriteNote} Ekspor cadangan sebelum berganti perangkat.</p>
+          <p>{favoriteNote} Unduh cadangan sebelum berganti perangkat.</p>
           <h3>Cakupan data</h3>
-          {tj ? <p>Data halte dan rute berasal dari GTFS TransJakarta, 20 November 2026.</p> : <p>
+          {tj ? <p>Data halte dan rute berasal dari TransJakarta, 20 November 2026.</p> : <p>
             Jaringan KRL mencakup Bogor, Nambo, Cikarang, Rangkasbitung, Tangerang dan Tanjung
             Priok. Commuter Line Basoetta menghubungkan Bogor dan Bandara Soekarno-Hatta melalui
             Manggarai. Skor hanya menghitung stasiun dalam data. Peta jalan mencakup wilayah yang
@@ -771,15 +776,17 @@ function Method({ save, tj }: { save?: () => void; tj: boolean }) {
   )
 }
 
-const shared = decodeShareUrl(location.search)
+let outsideLink = false
+const shared = decodeShareUrl(location.search, () => { outsideLink = true })
 type Pin = { id: number; point: Position }
 const emptyNetwork: Network = {
   modes: [], stations: [], lines: [], stationById: new Map(), lineById: new Map(),
 }
 
-function App({ initial }: { initial: Network }) {
-  const [network, setNetwork] = useState(initial)
-  const [railStatus, setRailStatus] = useState('')
+function App() {
+  const [network, setNetwork] = useState(emptyNetwork)
+  const [outside, setOutside] = useState(outsideLink)
+  const [railStatus, setRailStatus] = useState<'idle' | 'loading' | 'error' | 'ready'>('idle')
   const pendingRail = useRef<Promise<Network> | null>(null)
   const [sharing, setSharing] = useState(false)
   const [base, setBase] = useState<Base>(defaultBase)
@@ -807,10 +814,7 @@ function App({ initial }: { initial: Network }) {
     setPlanState(loadingPlan)
     setPlanAttempt(n => n + 1)
   }
-  const [modes, setModes] = useState(() => {
-    const filters = network.modes.filter(mode => shared?.filters?.includes(mode))
-    return filters.length ? filters : network.modes
-  })
+  const [modes, setModes] = useState<string[]>([])
   const [tab, setTab] = useState<IndexTab>(shared?.mode === 'tol' ? 'Tol' : shared?.mode === 'gabungan' ? 'Gabungan' : 'Transit')
   const [tj, setTj] = useState(shared?.mode === 'tj')
   const [showStops, setShowStops] = useState(false)
@@ -820,7 +824,7 @@ function App({ initial }: { initial: Network }) {
   const [focus, setFocus] = useState(false)
   const [hideRail, setHideRail] = useState(false)
   const [visibility, setVisibility] = useState({ gates: false, roads: false })
-  const { data: gates } = useRoadData('toll-gates', visibility.gates || (sharing && !comparing) || (!tj && pins.some(Boolean)))
+  const { data: gates, retry: retryGates } = useRoadData('toll-gates', visibility.gates || (sharing && !comparing) || (!tj && pins.some(Boolean)))
   const arterial = useRoadData('arterial-roads', visibility.roads || (!tj && pins.some(Boolean)))
   const roads = arterial.data
   // Hide rail overlays without mutating the user's rail filters or SAW inputs.
@@ -836,7 +840,10 @@ function App({ initial }: { initial: Network }) {
   const expanded = sheet === 'full'
   const expand = (full: boolean) => setSheet(full ? 'full' : 'half')
   const [collapsed, collapse] = useState(false)
-  const visiblePins = useMemo(() => (comparing ? pins : pins.slice(0, 1)), [pins, comparing])
+  const visiblePins = useMemo(() => {
+    const current = comparing ? pins : pins.slice(0, 1)
+    return outside ? current.map(() => null) : current
+  }, [outside, comparing, pins])
   const points = useMemo(() => visiblePins.map(pin => pin?.point ?? null), [visiblePins])
   const offeredSlot = Array.isArray(addressPrompt) ? points.indexOf(addressPrompt) : -1
   const tjZones = tjLayer.zones
@@ -889,7 +896,7 @@ function App({ initial }: { initial: Network }) {
   const walkReport = reports[walkSlot]
   const [zones, setZones] = useState<WalkingIndex | null>()
   const [showWalk, setShowWalk] = useState(false)
-  const needsZones = !tj && !!walkReport && !zones
+  const needsZones = !tj && !!network.stations.length && !!walkReport && !zones
   useEffect(() => {
     if (!needsZones) return
     const controller = new AbortController()
@@ -903,7 +910,7 @@ function App({ initial }: { initial: Network }) {
   const loading = gates === undefined || roads === undefined
   const canSave = points.every(Boolean) && !!modes.length && !selected && !adding
   const filters = modes.length < network.modes.length ? modes : undefined
-  const shareSource = tab !== 'Transit'
+  const shareSource = !rows.length ? null : tab !== 'Transit'
     ? rows.every(row => row.score !== null && (tab === 'Tol' || !row.result?.provisional)) && {
         mode: tab === 'Tol' ? 'tol' as const : 'gabungan' as const, rows, nearest, percent, filters,
       }
@@ -911,37 +918,50 @@ function App({ initial }: { initial: Network }) {
       ? tjIndex && tjResults && { mode: 'tj' as const, index: tjIndex, results: tjResults, zones: tjZones }
       : modes.length ? { mode: 'rel' as const, reports, zones, filters } : null
 
-  const modeRequest = useRef(0)
+  useEffect(() => {
+    if (shared?.mode !== 'tj') void withRail()
+  }, [])
+
   function chooseMode(tab: IndexTab, useTj: boolean) {
-    const id = ++modeRequest.current
-    function apply() {
-      if (id !== modeRequest.current) return
-      setTab(tab)
-      setTj(useTj)
-    }
-    if (useTj) apply()
-    else void withRail(apply)
+    setTab(tab)
+    setTj(useTj)
+    if (!useTj && railStatus === 'idle') void withRail()
   }
 
   async function withRail(action?: () => void) {
     if (!network.stations.length) {
-      setRailStatus('Memuat jaringan rel…')
+      setRailStatus('loading')
       try {
         const data = await (pendingRail.current ??= loadNetwork())
         setNetwork(data)
-        setModes(data.modes)
-        setRailStatus('')
+        const filters = data.modes.filter(mode => shared?.filters?.includes(mode))
+        setModes(filters.length ? filters : data.modes)
+        setRailStatus('ready')
       } catch {
         pendingRail.current = null
-        setRailStatus('Data rel gagal dimuat atau tidak konsisten. Pilih ulang untuk mencoba lagi.')
+        setRailStatus('error')
         return
       }
     }
     action?.()
   }
+  const rejectPoint = useCallback(() => {
+    setOutside(true)
+    setAddressPrompt(null)
+    setSharing(false)
+    setFavorites(null)
+    select(null)
+    setSheet('half')
+    collapse(false)
+  }, [])
   const place = useCallback(
     (pt: Position, fly = false, slot = active) => {
-      if (slot >= slots.length) return
+      if (slot >= slots.length) return false
+      if (!inArea(pt)) {
+        rejectPoint()
+        return false
+      }
+      setOutside(false)
       setAddressPrompt(picking ? pt : null)
       navigate({ point: pt, fly })
       select(null)
@@ -952,8 +972,9 @@ function App({ initial }: { initial: Network }) {
       if (comparing && missing >= 0) setActive(missing)
       expand(false)
       collapse(false)
+      return true
     },
-    [active, comparing, pins, picking],
+    [active, comparing, pins, picking, rejectPoint],
   )
   function choose(index: number) {
     setAddressPrompt(null)
@@ -1002,6 +1023,8 @@ function App({ initial }: { initial: Network }) {
     select(null)
   }
   function restore(item: Favorite) {
+    if ([item.a, item.b, ...(item.extra ?? [])].some(p => p && !inArea(p))) return rejectPoint()
+    setOutside(false)
     setAddressPrompt(null)
     navigate(null)
     setPins([item.a, item.b, ...(item.extra ?? [])].map(point =>
@@ -1019,6 +1042,7 @@ function App({ initial }: { initial: Network }) {
     select(null)
   }
   const inspect = (station: Station) => {
+    setOutside(false)
     if (tj) {
       place(station.geometry.coordinates, true)
       return
@@ -1101,8 +1125,7 @@ function App({ initial }: { initial: Network }) {
             }}
             locate={(point, offerSave) => {
               const next = [...point]
-              place(next, true)
-              if (offerSave) setAddressPrompt(next)
+              if (place(next, true) && offerSave) setAddressPrompt(next)
             }} />
         </header>
         {picking && (
@@ -1143,7 +1166,7 @@ function App({ initial }: { initial: Network }) {
                 value={comparing}
                 onChange={changeMode}
                 options={[
-                  { label: 'Single', icon: MapPin },
+                  { label: 'Satu lokasi', icon: MapPin },
                   { label: 'Bandingkan', icon: ArrowsLeftRight },
                 ]}
               />
@@ -1152,7 +1175,6 @@ function App({ initial }: { initial: Network }) {
               <IndexTabs value={tab} onChange={name => {
                 chooseMode(name, name === 'Transit' && tj)
                 setFocus(false)
-                expand(true)
               }} />
             )}
             {!selected && tab === 'Transit' && (
@@ -1162,12 +1184,19 @@ function App({ initial }: { initial: Network }) {
                 value={tj}
                 onChange={useTj => chooseMode('Transit', useTj)}
                 options={[
-                  { label: 'Rel Saja', icon: Train },
+                  { label: 'Kereta', icon: Train },
                   { label: 'TransJakarta', ariaLabel: 'TransJakarta saja', icon: Bus },
                 ]}
               />
             )}
-            {railStatus && <p role="status">{railStatus}</p>}
+            {!outside && !selected && !tj && tab !== 'Tol' && railStatus !== 'ready' && (
+              railStatus === 'error' ? (
+                <div role="alert" className="tj-error">
+                  Data kereta gagal dimuat.
+                  <button onClick={() => void withRail()}>Coba lagi</button>
+                </div>
+              ) : <p role="status">Memuat data kereta…</p>
+            )}
             {!selected && comparing && rows.length > 0 && (
               <div className="pin-header">
                 <b>{rows.length} lokasi</b>
@@ -1176,26 +1205,26 @@ function App({ initial }: { initial: Network }) {
                 {rows.length >= 2 && <button onClick={clearPins}>Hapus semua</button>}
               </div>
             )}
-            {!selected && adding && (
+            {!outside && !selected && adding && (
               <div className="pin-tools pending">
                 <span>Pilih lokasi {slots[active]} di peta.</span>
                 <button onClick={() => setActive(0)}>Batal</button>
               </div>
             )}
-            {!selected && !tj && rows.length > 0 && arterial.status === 'error' && (
+            {!selected && tab === 'Gabungan' && rows.length > 0 && arterial.status === 'error' && (
               <div className="tj-error" role="alert">
-                <span>Data jalan arteri belum tersedia. Skor gabungan sementara tanpa koreksi arteri.</span>
+                <span>Data jalan utama belum tersedia. Skor masih sementara.</span>
                 {arterial.retry && <button onClick={arterial.retry}>Coba lagi</button>}
               </div>
             )}
-            {!selected && !tj && rows.length > 2 && (
+            {!selected && !tj && rows.length > 2 && rows.every(row => row.score !== null) && (
               <Ranking
                 rows={rows}
                 choose={choose}
                 active={active}
                 remove={removePin}
                 nearest={nearest}
-                showGates={tab !== 'Transit'}
+                tab={tab}
               />
             )}
             {!selected && rows.length > 0 && !adding && (
@@ -1226,6 +1255,11 @@ function App({ initial }: { initial: Network }) {
             )}
             {selected ? (
               <Inspector station={selected} network={network} inspect={inspect} close={close} />
+            ) : outside ? (
+              <div className="tj-error" role="alert">
+                <span>{outsideMessage}</span>
+                <button onClick={() => setOutside(false)}>Kembali</button>
+              </div>
             ) : tj ? (
               <TjReport layer={tjLayer} nearby={nearbyTj?.[walkSlot]} index={tjIndex} retry={retryTj} results={tjResults} pins={points} active={active} labels={labels}
                 choose={choose} remove={removePin} />
@@ -1244,12 +1278,16 @@ function App({ initial }: { initial: Network }) {
                 comparing={comparing}
                 active={active}
                 choose={choose}
-                transitEnabled={!!modes.length}
+                retryGates={retryGates}
+                enableRail={railStatus === 'ready' && !modes.length ? () => {
+                  setModes(network.modes)
+                  setHideRail(false)
+                } : undefined}
                 focus={focus}
                 toggleFocus={() => setFocus(!focus)}
               />
-            ) : !modes.length ? (
-              <p className="empty">Aktifkan moda di Lapisan peta untuk menghitung skor.</p>
+            ) : railStatus !== 'ready' ? null : !modes.length ? (
+              <p className="empty">Pilih jenis kereta di Lapisan peta untuk melihat skor.</p>
             ) : rows.length > 2 ? null : comparing ? (
               <Comparison
                 reports={{ A: reports[0], B: reports[1] }}
@@ -1291,11 +1329,11 @@ function App({ initial }: { initial: Network }) {
                 <span className="switch" aria-hidden><i /></span>
               </button>
             )}
-            {!tj && !selected && !focus && !!walkReport?.nearest.length && (
+            {tab !== 'Tol' && !tj && !selected && !focus && !!walkReport?.nearest.length && (
               <WalkingReport report={walkReport} pin={slots[walkSlot]} zones={zones}
                 enabled={showWalk} toggle={() => setShowWalk(value => !value)} />
             )}
-            {!tj && !selected && rows.length > 0 && (
+            {tab === 'Gabungan' && !selected && rows.length > 0 && rows.every(row => row.result) && (
               <Calculation rows={rows} percent={percent} loading={loading} />
             )}
             <Method tj={tj} save={canSave ? () => setFavorites('save') : undefined} />
@@ -1344,7 +1382,7 @@ function App({ initial }: { initial: Network }) {
         modes={visibleModes}
         toggle={toggle}
         visibility={focus ? { gates: true, roads: false } : visibility}
-        unavailable={{ gates: gates === null, roads: roads === null }}
+        unavailable={{ gates: gates === null, roads: tab === 'Gabungan' && roads === null }}
         toggleRoad={(key) => {
           setFocus(false)
           setVisibility({ ...visibility, [key]: !(focus ? key === 'gates' : visibility[key]) })
@@ -1395,7 +1433,7 @@ function App({ initial }: { initial: Network }) {
           setActive(slot)
           if (point) place(point, false, slot)
         }}
-        walking={!tj && showWalk && !focus && !selected ? zones : null}
+        walking={tab !== 'Tol' && !tj && showWalk && !focus && !selected ? zones : null}
         allZones={allZones}
         nearest={tab !== 'Transit' && !selected ? nearest : noGates}
         gates={focus || visibility.gates ? gates : undefined}
@@ -1419,44 +1457,16 @@ function App({ initial }: { initial: Network }) {
       />
       <div className="hint surface">
         <CursorClick size={20} weight="bold" />
-        {pins[active] ? 'Klik peta untuk memindahkan Pin ' : 'Klik peta untuk menaruh Pin '}
+        {pins[active] ? 'Ketuk peta untuk memindahkan Pin ' : 'Ketuk peta untuk menaruh Pin '}
         {slots[active]}
       </div>
     </main>
   )
 }
 
-function Startup() {
-  const [data, setData] = useState<Network>()
-  const [error, setError] = useState(false)
-  useEffect(() => {
-    if (shared?.mode === 'tj') return
-    loadNetwork()
-      .then(setData)
-      .catch(() => setError(true))
-  }, [])
-  if (shared?.mode === 'tj') return <App initial={emptyNetwork} />
-  if (data) return <App initial={data} />
-  return (
-    <main className="grid place-content-center gap-3 text-center">
-      <h1>Jangkau</h1>
-      {error ? (
-        <>
-          <p role="alert">Data rel gagal dimuat atau tidak konsisten. Coba muat ulang.</p>
-          <button className="surface" onClick={() => location.reload()}>
-            Muat ulang
-          </button>
-        </>
-      ) : (
-        <p role="status">Memuat peta dan stasiun…</p>
-      )}
-    </main>
-  )
-}
-
 createRoot(document.getElementById('root')!).render(
   <>
-    <Startup />
+    <App />
     <Analytics beforeSend={event => ({ ...event, url: event.url.split('?')[0] })} />
   </>,
 )

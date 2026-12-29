@@ -89,7 +89,7 @@ def methods(page):
         if method == 'direct':
             page.route(zones, lambda r: r.fulfill(status=503))
             page.goto(URL + '/' + TJ)
-            expect(page.get_by_role('alert')).to_contain_text('jarak lurus')
+            expect(page.get_by_role('alert')).to_contain_text('jarak garis lurus')
             expect(page.locator('.tj-score .gauge strong')).to_have_text('63')
         query = parse_qs(urlsplit(copy_link(page)).query)
         assert query['w'] == [method]
@@ -100,7 +100,7 @@ def walking(page):
     page.goto(URL + '/' + RAIL)
     expect(page.locator('.score h2')).to_have_text('Skor Kedekatan Transit')
     expect(page.locator('.score .gauge strong')).to_have_text('70')
-    expect(page.locator('.score + .access-warning')).to_contain_text('1.200 m')
+    expect(page.locator('.score + .access-warning')).to_contain_text('1,2 km')
     expect(page.locator('.access-warning')).to_be_in_viewport(ratio=1)
     page.route('**/data/walk-isochrones.geojson*', lambda r: r.fulfill(status=503))
     page.goto(URL + '/' + RAIL + ',%3Cb%3ERumah%3C%2Fb%3E')
@@ -148,7 +148,7 @@ def local_data(page):
     button(page, 'Favorit').click()
     expect(page.locator('dialog [role=alert]')).to_contain_text('1 favorit tidak valid')
     page.once('dialog', lambda dialog: dialog.dismiss())
-    button(page, 'Export .json').click()
+    button(page, 'Unduh cadangan').click()
     expect(page.get_by_role('dialog', name='Favorit')).to_contain_text('Ekspor dibatalkan.')
 
 

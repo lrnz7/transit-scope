@@ -65,8 +65,8 @@ def check(browser, url, folder, width, available):
     page.goto(url)
     page.locator(".map").press("Enter")
     before = page.locator(".gauge").inner_text()
-    brt = page.get_by_role("switch", name="BRT (Koridor 1–14)")
-    other = page.get_by_role("switch", name="Transjabodetabek (B/D/S/T/P)")
+    brt = page.get_by_role("switch", name="Bus koridor utama (1–14)")
+    other = page.get_by_role("switch", name="Bus lintas kota (B/D/S/T/P)")
     if not brt.is_visible():
         page.get_by_role("button", name="Lapisan peta").click()
     assert all(s.get_attribute("aria-checked") == "false" for s in [brt, other])
@@ -119,9 +119,11 @@ def check(browser, url, folder, width, available):
         page.mouse.click(x, y)
         page.locator(".leaflet-popup-content").filter(has_text=label).wait_for()
         assert page.evaluate("clicks.at(-1)") == [weight, True]
-        page.mouse.move(x, y + 70)
+        # Use an exposed part of the map above the mobile sheet.
+        clear = (125, 135) if width < 760 else (x, y + 70)
+        page.mouse.move(*clear)
         assert page.evaluate("styles()") == focused
-        page.mouse.click(x, y + 70)
+        page.mouse.click(*clear)
         page.locator(".leaflet-popup-content").wait_for(state="detached")
         assert page.evaluate("styles()") == idle
         assert page.locator(".gauge").inner_text() == before
@@ -139,7 +141,7 @@ def check(browser, url, folder, width, available):
     page.locator('.pin[data-slot="B"]').wait_for(state="attached")
     assert len(requests) == 4
     page.get_by_role("button", name="Lapisan peta").click()
-    feeder = page.get_by_role("switch", name="Rute Non-BRT")
+    feeder = page.get_by_role("switch", name="Rute pengumpan")
     assert feeder.get_attribute("aria-checked") == "false"
     page.evaluate("view.setView([-6.24,106.81], 12, {animate:false});void 0")
     feeder.click()
@@ -160,7 +162,7 @@ def check(browser, url, folder, width, available):
     page.evaluate("view.setZoom(12, {animate:false}); void 0")
     assert page.evaluate("styles()[2]") == [5, 1]
     assert page.evaluate("lines()[2].options.color") == "#006aff"
-    page.locator(".leaflet-popup-close-button").click()
+    page.get_by_role("button", name="Tutup informasi bus").click()
     page.wait_for_function("lines().length === 2")
     page.get_by_role("button", name="Lapisan peta").click()
     brt.click()

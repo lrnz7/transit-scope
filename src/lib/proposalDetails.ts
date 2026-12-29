@@ -2,7 +2,18 @@ import { lineTitle, type Proposal } from './planned.ts'
 
 type Properties = Proposal['properties']
 export const stopNames = (p: Properties) => p.stops.map((s) => s.nama).join(' – ')
-export const tierLabel = (p: Properties) => (p.tier ? 'Tier ' + p.tier : 'Data parsial')
+export const tierLabel = (p: Properties) => {
+  if (p.tier === 1) return 'Sambungan dan stasiun sisipan'
+  if (p.tier === 2) return 'Jalur baru dan penghubung'
+  if (p.tier === 3) return 'Jalur tumpang tindih dan jangka panjang'
+  return 'Data belum lengkap'
+}
+
+const sources = {
+  existing_corridor: 'Mengikuti jalur kereta yang sudah ada.',
+  indicative_pdf: 'Perkiraan dari dokumen rencana.',
+  osm_verified: 'Lokasi sudah diperiksa di OpenStreetMap.',
+}
 
 export function proposalPopup(items: Proposal[]) {
   const div = document.createElement('div')
@@ -27,9 +38,15 @@ export function proposalPopup(items: Proposal[]) {
     const details = document.createElement('details')
     append(details, 'summary', 'Detail sumber dan kode stasiun')
     append(details, 'div', p.stops.map((s) => s.id + ' (PDF ' + s.kode_pdf + ')').join(' → '))
-    append(details, 'div', 'source_type: ' + p.source_type)
-    append(details, 'div', 'Sumber: ' + p.source)
-    for (const note of [...p.flags, ...p.notes]) append(details, 'div', note)
+    append(details, 'div', sources[p.source_type])
+    const notes = new Set(p.notes)
+    for (const flag of p.flags) {
+      if (flag.includes('simpul_aktif')) notes.add('Hubungan dengan stasiun aktif belum dikonfirmasi.')
+      else if (flag.includes('layanan_aktif')) notes.add('Layanan yang masih beroperasi belum dikonfirmasi.')
+      else if (flag.includes('cek_label')) notes.add('Nama stasiun masih perlu diperiksa.')
+      else if (flag.startsWith('Lanjutan ')) notes.add(flag)
+    }
+    for (const note of notes) append(details, 'div', note)
     div.append(details)
   }
   return div
