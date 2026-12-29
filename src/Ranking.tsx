@@ -15,20 +15,6 @@ function pinLabel(index: number, label: string) {
   return label === 'Pin ' + slots[index] ? label : slots[index] + ' · ' + label
 }
 
-export function ArterialChip({ meters }: { meters: number | null }) {
-  if (meters === null) return <span className="arterial">Data jalan belum tersedia</span>
-  const band = meters <= 250 ? 'near' : meters <= 1000 ? 'middle' : 'far'
-  return (
-    <span className="arterial" data-band={band}>
-      {band === 'near'
-        ? 'Dekat jalan utama'
-        : band === 'middle'
-          ? 'Agak jauh dari jalan utama'
-          : 'Jauh dari jalan utama'}
-    </span>
-  )
-}
-
 export function GateList({ row, gates }: { row: Alternative; gates: NearestGates[number] }) {
   const [lon, lat] = row.point
   if (!gates.length) return null
@@ -172,8 +158,8 @@ export function Calculation({
             {arterialMeters !== null &&
               result &&
               (arterialMeters <= 250
-                ? ' (tidak dipotong)'
-                : ' (potongan ' + correctionText(result) + ')')}
+                ? ' (hingga 250 m tanpa potongan)'
+                : ' (potongan ' + correctionText(result) + ' di atas 250 m)')}
           </div>
           <strong>{result?.provisional ? 'Skor sementara' : 'Skor akhir'}: {result?.score ?? '–'}</strong>
           {result && <div>{result.label}</div>}

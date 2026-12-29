@@ -918,17 +918,15 @@ footer:has(.save) > .save {
   font-weight: 650;
   white-space: nowrap;
 }
-.arterial {
-  display: inline-block;
-  padding: 2px 6px;
-  background: #eef1f5;
+.access-distances {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
   color: #43546a;
   font-size: 12px;
-  font-weight: 650;
-  border-radius: 6px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-.arterial[data-band='near'] { background: #e3f6ee; color: #086144; }
-.arterial[data-band='far'] { background: #fff3e8; color: var(--rust); }
 .calculation, .calculation section {
   margin-top: 8px;
   border-top: 1px solid var(--rule);

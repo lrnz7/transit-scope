@@ -14,6 +14,78 @@ def rejected(page):
     expect(button(page, 'Kembali')).to_be_in_viewport(ratio=1)
 
 
+def visual_patch(browser, width, height):
+    page, errors = start(browser, width, height)
+
+    def fits():
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        assert page.locator('.sheet-body').evaluate('e => e.scrollWidth <= e.clientWidth')
+
+    page.goto(URL + '/?m=gabungan&t=25&p=-6.1754,106.8272')
+    expect(page.locator('.index-score strong')).to_have_text('37/100')
+    expect(page.locator('.access-distances span')).to_have_text(['Jalan utama 339 m', 'Akses tol 3,3 km'])
+    expect(page.locator('.access-distances')).to_be_in_viewport(ratio=1)
+    assert page.locator('.access-distances').evaluate('e => e.children[0].offsetTop === e.children[1].offsetTop')
+    fits()
+    page.keyboard.press('/')
+    search = page.locator('#search')
+    expect(search).to_be_focused()
+    assert search.evaluate("""input => {
+        const field = getComputedStyle(input), wrapper = input.closest('label'), ring = getComputedStyle(wrapper)
+        return field.outlineStyle === 'none' && field.boxShadow === 'none' &&
+            wrapper.matches(':focus-within') && parseFloat(ring.borderRadius) > 0 &&
+            ring.outlineColor === 'rgb(20, 33, 55)' && ring.outlineWidth === '2px' &&
+            ring.boxShadow.includes('rgb(255, 255, 255)')
+    }""")
+    fits()
+    page.goto(URL + '/?m=gabungan&p=-6.224175,106.82')
+    expect(page.locator('.arterial')).to_have_text('Jalan utama >250 m')
+    expect(page.locator('.calculation')).to_contain_text('potongan <0,01%')
+
+    page.goto(URL + '/?m=tol' + TOMANG)
+    tags = page.locator('.gate-tag:visible')
+    labels = [f'Akses {i} · Simpang Susun Tomang {m} m garis lurus'
+              for i, m in enumerate([0, 58, 79], 1)]
+    expect(tags).to_have_text(labels[:1], use_inner_text=True)
+    button(page, 'Kereta + Tol').click()
+    expect(tags).to_have_text(labels[:1], use_inner_text=True)
+    pin = page.locator('.pin').bounding_box()
+    page.mouse.move(pin['x'] + pin['width'] / 2, pin['y'] + pin['height'])
+    for delta in (-430, -200):
+        page.evaluate("""() => {
+            const pane = document.querySelector('.leaflet-marker-pane')
+            window.zoomDone = new Promise(resolve => {
+                const observer = new MutationObserver(() => {
+                    if (!pane.classList.contains('moving')) {
+                        observer.disconnect()
+                        resolve()
+                    }
+                })
+                observer.observe(pane, {attributes: true, attributeFilter: ['class']})
+            })
+        }""")
+        page.mouse.wheel(0, delta)
+        page.wait_for_function('window.zoomDone.then(() => true)')
+    expect(tags).to_have_text(labels, use_inner_text=True)
+    assert tags.evaluate_all("""tags => {
+        const others = [...document.querySelectorAll('.station-tag, .pin, .ring-label')]
+        return tags.every(tag => {
+            const a = tag.getBoundingClientRect()
+            return getComputedStyle(tag).pointerEvents === 'none' && others.every(el => {
+                const b = el.getBoundingClientRect()
+                return el === tag || getComputedStyle(el).visibility === 'hidden' ||
+                    a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom
+            })
+        })
+    }""")
+    fits()
+    button(page, 'Transit').click()
+    expect(page.locator('.gate-tag')).to_have_count(0)
+    assert not errors, errors
+    page.close()
+    print(width, 'search focus, Monas, rounding and Tomang 1 → 3 labels OK')
+
+
 def mobile(browser, width, height):
     page, errors = start(browser, width, height)
     page.goto(URL + '/?m=rel' + TOMANG)
@@ -163,6 +235,8 @@ def recovery(browser):
 if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium'))
+        for viewport in [(360, 740), (390, 844), (1280, 800)]:
+            visual_patch(browser, *viewport)
         recovery(browser)
         for viewport in [(360, 740), (390, 844)]:
             mobile(browser, *viewport)

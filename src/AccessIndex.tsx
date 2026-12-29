@@ -2,8 +2,8 @@ import { MapPin, X } from '@phosphor-icons/react'
 import { supportsPopover } from './lib/popover'
 import { useRef, useState, type CSSProperties } from 'react'
 import { presets, slots, weights, type Alternative, type NearestGates } from './lib/saw'
-import { ArterialChip, GateList } from './Ranking'
-import { metersText } from './lib/distance'
+import { GateList } from './Ranking'
+import { metersText, roadDistanceText } from './lib/distance'
 import { rating } from './lib/scoring'
 
 export type IndexTab = 'Transit' | 'Tol' | 'Gabungan'
@@ -141,7 +141,14 @@ export function AccessIndex({
                       {combined && row.score !== null && <span>{rating(row.score)}</span>}
                       {!combined && gate && <span>{metersText(gate.meters)} garis lurus</span>}
                     </div>
-                    {combined && row.score !== null && !loadingRoads && <ArterialChip meters={row.arterialMeters} />}
+                    {combined && (
+                      <div className="access-distances">
+                        {!loadingRoads && <span className="arterial">
+                          {row.arterialMeters == null ? 'Data jalan belum tersedia' : 'Jalan utama ' + roadDistanceText(row.arterialMeters)}
+                        </span>}
+                        {gate && <span>Akses tol {metersText(gate.meters)}</span>}
+                      </div>
+                    )}
                   </>
                 )}
               </div>
