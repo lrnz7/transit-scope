@@ -7,7 +7,7 @@ import {
   type Alternative,
   type NearestGates,
 } from './lib/saw'
-import { metersText } from './lib/distance'
+import { correctionText, metersText, roadDistanceText } from './lib/distance'
 import { rating } from './lib/scoring'
 import type { IndexTab } from './AccessIndex'
 
@@ -117,7 +117,7 @@ export function Ranking({
                       {tab !== 'Tol' && <span>Kereta {transit ?? '–'}</span>}
                       {tab !== 'Transit' && <span>Tol {toll ?? '–'}</span>}
                       {tab === 'Gabungan' && <span>
-                        Jalan utama {arterialMeters == null ? '–' : metersText(arterialMeters)}
+                        Jalan utama {arterialMeters == null ? '–' : roadDistanceText(arterialMeters)}
                       </span>}
                     </div>
                     {tab !== 'Transit' && <GateList row={row} gates={nearest[index]} />}
@@ -168,14 +168,12 @@ export function Calculation({
             Jarak garis lurus ke jalan utama:{' '}
             {arterialMeters == null
               ? 'tidak tersedia (tidak dipotong)'
-              : metersText(arterialMeters)}
+              : roadDistanceText(arterialMeters)}
             {arterialMeters !== null &&
               result &&
               (arterialMeters <= 250
                 ? ' (tidak dipotong)'
-                : ' (−' +
-                  result.correction.toLocaleString('id-ID') +
-                  '% karena lokasi agak masuk ke dalam)')}
+                : ' (potongan ' + correctionText(result) + ')')}
           </div>
           <strong>{result?.provisional ? 'Skor sementara' : 'Skor akhir'}: {result?.score ?? '–'}</strong>
           {result && <div>{result.label}</div>}

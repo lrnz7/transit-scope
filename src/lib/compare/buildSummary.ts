@@ -1,5 +1,5 @@
 import { rating } from '../scoring.ts'
-import { metersText as meters } from '../distance.ts'
+import { correctionText, metersText as meters } from '../distance.ts'
 import { distance } from '@turf/distance'
 import type { MultiPolygon, Polygon, Position } from 'geojson'
 import type { TjIndex, TjResult } from '../../tj-scoring.js'
@@ -121,7 +121,7 @@ export function buildSummary(source: Source, input: (SharedPin & { index: number
       { key: 'transit', name: 'Kereta ' + w.transit + '%', values: selected.map(r => String(r.transit)) },
       { key: 'toll', name: 'Tol ' + w.toll + '%', values: selected.map(r => String(r.toll)) },
       { key: 'correction', name: 'Pengurangan karena jarak ke jalan utama',
-        values: selected.map(r => r.result!.correction.toLocaleString('id-ID') + '%') },
+        values: selected.map(r => correctionText(r.result!)) },
     )
     const high = Math.max(...pins.map(p => p.score))
     const score = pins.flatMap((p, i) => p.score === high ? [i] : [])

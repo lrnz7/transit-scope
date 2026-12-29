@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { distance } from '@turf/distance'
 import { coverageAnchors, inArea, outsideMessage } from '../src/lib/coverage.ts'
-import { metersText } from '../src/lib/distance.ts'
-import { gateLabel, nearestGates, validGate } from '../src/lib/saw.ts'
+import { correctionText, metersText, roadDistanceText } from '../src/lib/distance.ts'
+import { gateLabel, nearestGates, saw, validGate } from '../src/lib/saw.ts'
 import { buildSummary } from '../src/lib/compare/buildSummary.ts'
 import { decodeShareUrl, encodeShareUrl } from '../src/lib/compare/shareUrl.ts'
 import { formatWhatsapp } from '../src/lib/compare/formatWhatsapp.ts'
@@ -78,4 +78,18 @@ test('nama terkurasi, nama jalan, tanpa nama dan akses kembar di Tomang konsiste
 test('format jarak mengikuti satuan dan tanda desimal Indonesia', () => {
   assert.deepEqual([0, 850, 999, 1000, 1200, 1500, 5420].map(metersText),
     ['0 m', '850 m', '999 m', '1 km', '1,2 km', '1,5 km', '5,4 km'])
+})
+
+test('pembulatan tampilan jalan utama tidak menyamarkan ambang dan potongan kecil', () => {
+  assert.deepEqual([250, 250.08, 251, 1000, 1001].map(roadDistanceText),
+    ['250 m', '>250 m', '251 m', '1 km', '>1 km'])
+  assert.equal(correctionText(saw(80, 81, 50, 250)), '0%')
+  assert.equal(correctionText(saw(80, 81, 50, 1125)), '12,5%')
+  const result = saw(80, 81, 50, 250.08)
+  const point = [106.82, -6.224175]
+  const row = { point, index: 0, label: 'A', transit: 80, toll: 81, score: result.score, result }
+  const summary = buildSummary({ mode: 'gabungan', percent: 50, rows: [row],
+    nearest: [nearestGates(point, gates)] }, [row])
+  assert.deepEqual(summary.rows.find(r => r.key === 'correction').values, ['<0,01%'])
+  assert.match(formatWhatsapp(summary, ''), /jalan utama · <0,01%/)
 })

@@ -146,10 +146,11 @@ def local_data(page):
         }
     })""")
     button(page, 'Favorit').click()
+    expect(page.locator('.open-favorite small')).to_have_text('Satu lokasi · Pin A')
     expect(page.locator('dialog [role=alert]')).to_contain_text('1 favorit tidak valid')
     page.once('dialog', lambda dialog: dialog.dismiss())
     button(page, 'Unduh cadangan').click()
-    expect(page.get_by_role('dialog', name='Favorit')).to_contain_text('Ekspor dibatalkan.')
+    expect(page.get_by_role('dialog', name='Favorit')).to_contain_text('Unduhan cadangan dibatalkan.')
 
 
 with sync_playwright() as pw:

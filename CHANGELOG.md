@@ -8,6 +8,7 @@
 * Lokasi di luar cakupan tidak menghasilkan skor, peringkat, simpan, tautan atau kartu PNG. Peta tetap bisa digunakan saat data kereta atau tol gagal dimuat.
 * Validasi tiap titik tol dan tombol coba lagi untuk data kereta, akses tol, zona TransJakarta dan rute bus yang gagal.
 * Rincian skor gabungan, koreksi jalan utama dan CSV hanya muncul di Kereta + Tol. Badge dekat jalan utama mengikuti ambang 250 m. Laporan jalan kaki tidak lagi muncul di Tol.
+* Pembulatan jarak di atas 250 m tidak lagi menyamarkan potongan kecil. Istilah di Favorit konsisten dan keterangan perpanjangan jalur dari Tanjung Priok kembali tampil.
 
 ### Changed
 * Tab mempertahankan posisi panel. Ringkasan gabungan menampilkan predikat skor dan menyediakan tombol untuk mengaktifkan kembali kereta.

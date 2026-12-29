@@ -44,7 +44,7 @@ export function proposalPopup(items: Proposal[]) {
       if (flag.includes('simpul_aktif')) notes.add('Hubungan dengan stasiun aktif belum dikonfirmasi.')
       else if (flag.includes('layanan_aktif')) notes.add('Layanan yang masih beroperasi belum dikonfirmasi.')
       else if (flag.includes('cek_label')) notes.add('Nama stasiun masih perlu diperiksa.')
-      else if (flag.startsWith('Lanjutan ')) notes.add(flag)
+      else if (flag.endsWith('Lanjutan L43')) notes.add('Usulan perpanjangan jalur dari Tanjung Priok (L43).')
     }
     for (const note of notes) append(details, 'div', note)
     div.append(details)

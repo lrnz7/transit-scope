@@ -230,6 +230,9 @@ test('Popup menulis nama dan catatan sebagai teks biasa tanpa metadata mentah', 
   assert.equal(text.filter(v=>v.includes(payload)).length,2)
   assert(text.includes('Hubungan dengan stasiun aktif belum dikonfirmasi.'))
   assert.doesNotMatch(text.join(' '), /source_type|simpul_aktif|indicative_pdf/)
+  proposalPopup(read('/data/jutpi3.geojson').features.filter(f => f.properties.key === 'L-44'))
+  assert(text.includes('Usulan perpanjangan jalur dari Tanjung Priok (L43).'))
+  assert.doesNotMatch(text.join(' '), /L-44 Lanjutan L43/)
   assert(!tags.includes('img'))
 })
 

@@ -186,7 +186,7 @@ export async function importBackup(json: string) {
     throw new RangeError('Maksimal 5.000 favorit per berkas cadangan.')
   const favorites: Favorite[] = backup.favorites.map((item: unknown) => checkRecord(item))
   if (new Set(favorites.map((f) => f.id)).size !== favorites.length) {
-    throw new RangeError('Ada ID favorit ganda di berkas ini. Pilih cadangan lain.')
+    throw new RangeError('Favorit yang sama tercatat dua kali di berkas ini. Pilih cadangan lain.')
   }
   return transaction('readwrite', async (store) => {
     const ids = new Set(await result(store.getAllKeys()))
