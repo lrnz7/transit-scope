@@ -14,6 +14,24 @@ def rejected(page):
     expect(button(page, 'Kembali')).to_be_in_viewport(ratio=1)
 
 
+def clear_labels(page, distances):
+    tags = page.locator('.gate-tag:visible')
+    labels = [f'Akses {i} · Simpang Susun Tomang {distance} garis lurus'
+              for i, distance in enumerate(distances, 1)]
+    expect(tags).to_have_text(labels, use_inner_text=True)
+    assert tags.evaluate_all("""tags => {
+        const others = [...document.querySelectorAll('.station-tag, .pin, .ring-label')]
+        return tags.every(tag => {
+            const a = tag.getBoundingClientRect()
+            return getComputedStyle(tag).pointerEvents === 'none' && others.every(el => {
+                const b = el.getBoundingClientRect()
+                return el === tag || getComputedStyle(el).visibility === 'hidden' ||
+                    a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom
+            })
+        })
+    }""")
+
+
 def visual_patch(browser, width, height):
     page, errors = start(browser, width, height)
 
@@ -23,9 +41,50 @@ def visual_patch(browser, width, height):
 
     page.goto(URL + '/?m=gabungan&t=25&p=-6.1754,106.8272')
     expect(page.locator('.index-score strong')).to_have_text('37/100')
+    expect(page.locator('.active-profile')).to_have_text('Custom 25/75')
+    expect(page.locator('.component-scores dd')).to_have_text(['49', '34'])
     expect(page.locator('.access-distances span')).to_have_text(['Jalan utama 339 m', 'Akses tol 3,3 km'])
     expect(page.locator('.access-distances')).to_be_in_viewport(ratio=1)
     assert page.locator('.access-distances').evaluate('e => e.children[0].offsetTop === e.children[1].offsetTop')
+    fits()
+    clear_labels(page, ['3,3 km'])
+    page.locator('.active-profile').click()
+    if width < 760:
+        expect(page.locator('main')).to_have_attribute('data-sheet', 'full')
+    expect(page.locator('.profiles')).to_be_in_viewport(ratio=1)
+    slider = page.get_by_role('slider', name='Bobot kereta')
+    toggle = button(page, 'Atur bobot sendiri')
+    expect(toggle).to_have_attribute('aria-expanded', 'false')
+    expect(slider).to_have_count(0)
+    expect(page.get_by_text('Kereta 25% · Tol 75%', exact=True)).to_be_visible()
+    options = page.locator('.profiles button')
+    expect(options).to_have_count(3)
+    assert options.evaluate_all("""buttons => buttons.every(b =>
+        b.offsetTop === buttons[0].offsetTop && b.offsetWidth >= 44 && b.offsetHeight >= 44 &&
+        b.scrollWidth <= b.clientWidth && b.innerText.trim().split('\\n').length === 2)""")
+    toggle.press('Enter')
+    expect(slider).to_have_value('25')
+    pill = page.locator('.profiles .pill-thumb')
+    for rail in (25, 69):
+        slider.fill(str(rail))
+        expect(pill).to_have_count(0)
+        expect(page.locator('.weight-labels span')).to_have_text([f'Kereta {rail}%', f'Tol {100-rail}%'])
+        expect(slider).to_have_attribute('aria-valuetext', f'Kereta {rail}%, Tol {100-rail}%')
+        assert slider.evaluate('e => getComputedStyle(e).backgroundImage').count(f'{rail}%') == 2
+    slider.press('ArrowRight')
+    expect(page.locator('.active-profile')).to_have_text('Fokus kereta 70/30')
+    expect(pill).to_be_visible()
+    assert abs(pill.bounding_box()['x'] - options.first.bounding_box()['x']) < 1
+    slider.fill('27')
+    slider.press('ArrowLeft')
+    expect(page.locator('.active-profile')).to_have_text('Custom 26/74')
+    toggle.click()
+    expect(slider).to_have_count(0)
+    expect(page.get_by_text('Kereta 26% · Tol 74%', exact=True)).to_be_visible()
+    options.nth(1).click()
+    assert abs(pill.bounding_box()['x'] - options.nth(1).bounding_box()['x']) < 1
+    expect(page.locator('.active-profile')).to_have_text('Seimbang 50/50')
+    expect(page.locator('.index-score strong')).to_have_text('41/100')
     fits()
     page.keyboard.press('/')
     search = page.locator('#search')
@@ -43,12 +102,9 @@ def visual_patch(browser, width, height):
     expect(page.locator('.calculation')).to_contain_text('potongan <0,01%')
 
     page.goto(URL + '/?m=tol' + TOMANG)
-    tags = page.locator('.gate-tag:visible')
-    labels = [f'Akses {i} · Simpang Susun Tomang {m} m garis lurus'
-              for i, m in enumerate([0, 58, 79], 1)]
-    expect(tags).to_have_text(labels[:1], use_inner_text=True)
+    clear_labels(page, ['0 m'])
     button(page, 'Kereta + Tol').click()
-    expect(tags).to_have_text(labels[:1], use_inner_text=True)
+    clear_labels(page, ['0 m'])
     pin = page.locator('.pin').bounding_box()
     page.mouse.move(pin['x'] + pin['width'] / 2, pin['y'] + pin['height'])
     for delta in (-430, -200):
@@ -66,18 +122,7 @@ def visual_patch(browser, width, height):
         }""")
         page.mouse.wheel(0, delta)
         page.wait_for_function('window.zoomDone.then(() => true)')
-    expect(tags).to_have_text(labels, use_inner_text=True)
-    assert tags.evaluate_all("""tags => {
-        const others = [...document.querySelectorAll('.station-tag, .pin, .ring-label')]
-        return tags.every(tag => {
-            const a = tag.getBoundingClientRect()
-            return getComputedStyle(tag).pointerEvents === 'none' && others.every(el => {
-                const b = el.getBoundingClientRect()
-                return el === tag || getComputedStyle(el).visibility === 'hidden' ||
-                    a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom
-            })
-        })
-    }""")
+    clear_labels(page, ['0 m', '58 m', '79 m'])
     fits()
     button(page, 'Transit').click()
     expect(page.locator('.gate-tag')).to_have_count(0)
@@ -126,7 +171,7 @@ def mobile(browser, width, height):
     expect(page.locator('.index-score strong')).to_contain_text('/100')
     button(page, 'Buka laporan lengkap').click()
     for name, percent in [('Fokus kereta', 70), ('Seimbang', 50), ('Fokus mobil', 30)]:
-        option = page.get_by_role('button', name=name)
+        option = page.get_by_role('group', name='Profil penilaian').get_by_role('button', name=name)
         option.click()
         expect(option).to_have_attribute('aria-pressed', 'true')
         expect(page.locator('.calculation')).to_contain_text(f'Bobot kereta {percent}%')

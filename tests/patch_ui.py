@@ -13,6 +13,19 @@ def button(page, name):
     return page.get_by_role('button', name=name, exact=True)
 
 
+def desktop_pin(page):
+    page.goto(URL + '/' + RAIL)
+    for tab in ('Transit', 'Tol', 'Kereta + Tol'):
+        button(page, tab).click()
+        share = button(page, 'Bagikan')
+        expect(share).to_be_visible()
+        field = page.get_by_placeholder('Nama Pin A').bounding_box()
+        compare = button(page, 'Bandingkan').bounding_box()
+        assert field['width'] >= 160 and field['y'] + field['height'] <= compare['y']
+        assert compare['x'] + compare['width'] <= share.bounding_box()['x']
+        print(page.viewport_size, tab, field['width'])
+
+
 def ranking(page):
     page.goto(URL + '/?m=rel&p=-6.2,106.82&p=-6.204,106.822&p=-6.25,106.85&p=-6.35,106.86&p=-6.4,106.91')
     rows = page.locator('.ranking tbody tr[data-active]')
@@ -155,7 +168,7 @@ def local_data(page):
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
-    for w, h in [(390, 844), (360, 740), (1440, 900), (1280, 720)]:
+    for w, h in [(390, 844), (360, 740), (1440, 900), (1280, 720), (1280, 800)]:
         page = browser.new_page(viewport={'width': w, 'height': h}, has_touch=w < 760,
                                 reduced_motion='reduce', service_workers='block',
                                 permissions=['clipboard-read', 'clipboard-write'])
@@ -166,6 +179,7 @@ with sync_playwright() as pw:
         if w < 760:
             ranking(page)
         else:
+            desktop_pin(page)
             direct(page)
             methods(page)
             local_data(page)

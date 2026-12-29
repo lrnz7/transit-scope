@@ -21,8 +21,8 @@ def button(page, name):
     return page.get_by_role('button', name=name, exact=True)
 
 
-def start(browser, query, width=390, missing=False):
-    page = browser.new_page(viewport={'width': width, 'height': 844}, has_touch=width < 760,
+def start(browser, query, width=390, height=844, missing=False):
+    page = browser.new_page(viewport={'width': width, 'height': height}, has_touch=width < 760,
                             reduced_motion='reduce', service_workers='block',
                             permissions=['clipboard-read', 'clipboard-write'])
     page.set_default_timeout(15000)
@@ -72,6 +72,7 @@ def verify(browser):
     page.get_by_label('Label Pin A').fill('  Kost   Menteng  ')
     assert STOPS not in requests and ZONES not in requests
     p = panel(page)
+    assert 'toll-gates.geojson' not in requests and 'arterial-roads.geojson' not in requests, requests
     expect(p).to_contain_text('Kost Menteng')
     expect(p).to_contain_text('TransJakarta terdekat')
     page.screenshot(path=OUT / 'panel-bagikan.png')
@@ -142,8 +143,8 @@ def verify(browser):
     assert not errors
     page.close()
 
-    for width in [320, 360, 768, 1440]:
-        page, requests, errors = start(browser, FIVE.replace('Rumah+Tebet', 'W'*24), width, missing=True)
+    for width, height in [(320, 844), (360, 740), (390, 844), (768, 844), (1280, 800), (1440, 844)]:
+        page, requests, errors = start(browser, FIVE.replace('Rumah+Tebet', 'W'*24), width, height, missing=True)
         page.evaluate('''() => {
           window.fileSize = 0;
           navigator.canShare = ({files}) => files[0].type === "image/png";

@@ -167,7 +167,7 @@ def addresses(browser, width, height):
     expect(page.locator('.map')).to_be_focused()
     page.keyboard.press('Escape')
     expect(page.locator('.pin')).to_have_count(0)
-    button(page, 'Bandingkan').click()
+    expect(button(page, 'Bandingkan')).to_have_count(0)
     search.click()
     pick.click()
     expect(page.locator('.address-pick')).to_contain_text('Pin A')
@@ -175,11 +175,15 @@ def addresses(browser, width, height):
         page.locator('.map').tap(position={'x': width // 2, 'y': height // 2})
     else:
         page.locator('.map').press('Enter')
-    expect(button(page, 'Pin B')).to_have_attribute('aria-pressed', 'true')
     save.click()
     expect(dialog.get_by_role('button', name='Simpan alamat')).to_be_disabled()
     page.get_by_label('Nama alamat').fill('Rumah / kos')
     page.get_by_label('Nama alamat').press('Enter')
+    expect(saved).to_contain_text('Gunakan untuk Pin A')
+    search.press('Escape')
+    button(page, 'Bandingkan').click()
+    expect(button(page, 'Pin B')).to_have_attribute('aria-pressed', 'true')
+    search.click()
     expect(saved).to_contain_text('Gunakan untuk Pin B')
     expect(saved).to_contain_text('Rumah / kos')
     assert not queries
@@ -244,6 +248,6 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         chromium = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
         layers(chromium)
-        for viewport in [(320, 568), (390, 844), (768, 820), (1366, 768)]:
+        for viewport in [(320, 568), (360, 740), (390, 844), (768, 820), (1280, 800), (1366, 768)]:
             addresses(chromium, *viewport)
         chromium.close()
