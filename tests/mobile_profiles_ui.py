@@ -54,7 +54,7 @@ def monas(browser, width, height):
     held.pop().continue_()
     expect(page.locator('.index-score strong')).to_have_text('34/100')
     sizes.append(measure(page, 256))
-    assert files[3:] == [GATES], files
+    assert sorted(files[3:]) == sorted([GATES, 'toll-roads.geojson']), files
     button(page, 'Kereta + Tol').click()
     expect(page.locator('.access-distances span')).to_have_text(['Jalan utama 339 m', 'Akses tol 3,3 km'])
     expect(page.locator('.component-scores dd')).to_have_text(['49', '34'])
@@ -71,7 +71,7 @@ def monas(browser, width, height):
     clear_labels(page, ['3,3 km', '3,5 km', '3,5 km'])
     for name in ('Transit', 'Kereta + Tol', 'Tol'):
         button(page, name).click()
-    assert files[3:] == [GATES, ROADS], files
+    assert sorted(files[3:]) == sorted([GATES, ROADS, 'toll-roads.geojson', 'toll-road-links.geojson']), files
     assert not errors, errors
     print(width, 'Monas, Tomang 1 to 3, panel heights', sizes, 'requests', files)
     page.close()

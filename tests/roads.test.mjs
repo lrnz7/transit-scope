@@ -1,4 +1,6 @@
 import test from 'node:test'
+import manifest from '../scripts/dataset-manifest.json' with { type: 'json' }
+import { readFileSync } from 'node:fs'
 import { nearestGate } from '../src/lib/saw.ts'
 import assert from 'node:assert/strict'
 import { validateRoads } from '../scripts/validate-geojson.mjs'
@@ -47,9 +49,13 @@ test('nama gerbang kosong atau berupa ID tidak bocor ke label dan tidak mengubah
 test('cakupan jalan utama membatasi label tanpa mengubah jarak untuk SAW', async () => {
   const { arterialLabel } = await import('../src/lib/distance.ts')
   const outside = 'Di luar cakupan jalan utama'
-  for (const pin of [[106.7665529, -6.8581067], [106.22552, -6.35], [107.34014, -6.35]])
+  const [s, w, n, e] = manifest.find(entry => entry.id === 'arterial-roads').bbox
+  const gates = JSON.parse(readFileSync(new URL('../public/data/toll-gates.geojson', import.meta.url)))
+  for (const { geometry: { coordinates: [x, y] } } of gates.features)
+    assert(Math.min(x - w, e - x, y - s, n - y) >= 0.03 - 1e-10)
+  for (const pin of [[w - 0.00001, s], [e + 0.00001, n], [w, s - 0.00001], [e, n + 0.00001]])
     assert.equal(arterialLabel(pin, 19000), outside)
-  for (const pin of [point, [106.43198, -6.72026], [107.29891, -6.017]])
+  for (const pin of [point, [w, s], [e, n], [106.7883, -6.8584]])
     assert.equal(arterialLabel(pin, 200), 'Jalan utama 200 m')
 })
 
@@ -60,7 +66,14 @@ test('rincian potongan jalan utama mengikuti batas dan koreksi SAW', async () =>
   assert.match(label(250), /tanpa potongan hingga 250 m/)
   assert.match(label(1125), /potongan 12,5%, naik linear dari 0% di 250 m hingga 25% di 2.000 m/)
   assert.match(label(2000), /potongan maks. 25% mulai 2.000 m/)
-  assert.equal(label(18237, [106.7883, -6.8584]),
+  assert.equal(label(18237, [106.1, -6.9]),
     'Di luar cakupan jalan utama (sementara pakai potongan maks. 25%)')
-  assert.doesNotMatch(label(1125, [106.43197, -6.2]), /maks/)
+  assert.doesNotMatch(label(1125, [106.1, -6.2]), /maks/)
+})
+
+test('ekor ruas arteri boleh melewati kotak, batas gerbang tetap berlaku', () => {
+  const tail = [107.43717, -6.3]
+  validateRoads(collection('LineString', [[107.36, -6.3], tail]), 'arterial-roads')
+  assert.throws(() => validateRoads(collection('Point', tail), 'toll-gates'))
+  assert.throws(() => validateRoads(collection('LineString', [point, [108, -6.3]]), 'arterial-roads'))
 })

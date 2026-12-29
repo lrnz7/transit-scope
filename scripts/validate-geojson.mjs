@@ -7,15 +7,16 @@ const text = (v) => typeof v === 'string' && v.trim().length > 0
 const list = (v) => Array.isArray(v) && v.length && v.every(text) && new Set(v).size === v.length
 const same = (a, b) => a[0] === b[0] && a[1] === b[1]
 
-function coordinate(pair, id) {
+const [south, west, north, east] = manifest.find(entry => entry.id === 'arterial-roads').bbox
+const arterialBounds = [south - 0.08, west - 0.08, north + 0.08, east + 0.08]
+
+function coordinate(pair, id, [s, w, n, e] = [-6.95, 106.2, -5.85, 107.35]) {
   assert(
     Array.isArray(pair) &&
       pair.length === 2 &&
       pair.every(Number.isFinite) &&
-      pair[0] >= 106.2 &&
-      pair[0] <= 107.35 &&
-      pair[1] >= -6.95 &&
-      pair[1] <= -5.85,
+      pair[0] >= w && pair[0] <= e &&
+      pair[1] >= s && pair[1] <= n,
     id + ' perlu [lon, lat] di Jabodetabek hingga Rangkasbitung, ditemukan ' + JSON.stringify(pair),
   )
 }
@@ -133,7 +134,9 @@ export function validatePlanned(points, paths) {
 export function validateRoads(collection, name) {
   const gates = name === 'toll-gates'
   const main = name === 'toll-roads'
-  const corridor = main || name === 'toll-road-links'
+  const future = name === 'toll-roads-planned'
+  const corridor = main || name === 'toll-road-links' || future
+  const source = future && manifest.find(entry => entry.id === name)
   assert(
     collection?.type === 'FeatureCollection' &&
       Array.isArray(collection.features) &&
@@ -147,12 +150,16 @@ export function validateRoads(collection, name) {
       const coords = feature.geometry?.coordinates
       assert(feature.type === 'Feature' && feature.geometry?.type === 'LineString' &&
         Array.isArray(coords) && coords.length >= 2, name + ' perlu LineString')
-      assert(p?.layer_role === (main ? 'main' : 'link') &&
+      if (future) {
+        assert(['construction', 'proposed'].includes(p?.status) &&
+          p.verification_status === source.verification_status && p.osm_source_date === source.snapshot &&
+          (!('check_date' in p) || /^\d{4}-\d{2}-\d{2}$/.test(p.check_date)), name + ' status atau tanggal')
+      } else assert(p?.layer_role === (main ? 'main' : 'link') &&
         p.highway === (main ? 'motorway' : 'motorway_link') &&
         (main ? p.status === 'aktif' : !('status' in p)), name + ' atribut ruas')
       assert([p.name, p.ref].every(v => v === null || text(v)) &&
-        Object.keys(p).length === (main ? 5 : 4), name + ' atribut tidak valid')
-      for (const point of coords) coordinate(point, name)
+        Object.keys(p).length === (future ? 5 + Number('check_date' in p) : main ? 5 : 4), name + ' atribut tidak valid')
+      for (const point of coords) coordinate(point, name, future ? [-6.95, 106.2, -5.85, 107.4] : undefined)
       assert(coords.some(point => !same(point, coords[0])), name + ' garis degenerat')
       const key = [JSON.stringify(coords), JSON.stringify([...coords].reverse())].sort()[0]
       assert(!ids.has(key), name + ' garis duplikat')
@@ -173,7 +180,7 @@ export function validateRoads(collection, name) {
       assert(Array.isArray(parts) && parts.length, p.id + ' perlu ruas jalan')
       for (const part of parts) {
         assert(Array.isArray(part) && part.length >= 2, p.id + ' perlu minimal dua titik')
-        for (const point of part) coordinate(point, p.id)
+        for (const point of part) coordinate(point, p.id, name === 'arterial-roads' ? arterialBounds : undefined)
         assert(
           part.some((point) => !same(point, part[0])),
           p.id + ' perlu titik berbeda',
@@ -240,7 +247,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     )
     console.log(`${prefix} valid. ${shapes} lintasan, ${routes} rute, ${stops} halte.`)
   }
-  for (const name of ['toll-gates', 'arterial-roads', 'toll-roads', 'toll-road-links']) {
+  for (const name of ['toll-gates', 'arterial-roads', 'toll-roads', 'toll-road-links', 'toll-roads-planned']) {
     console.log(name + ' valid. ' + validateRoads(data.get(name), name) + ' fitur.')
   }
   const { stations, lines } = validate(data.get('stations'), data.get('lines'))

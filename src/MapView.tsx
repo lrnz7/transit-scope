@@ -123,6 +123,7 @@ export function MapView(props: Props) {
   const scale = useRef<HTMLSpanElement>(null)
   const railPaths = useRef(new Map<L.Polyline, string>())
   const resetBus = useRef<(() => void) | null>(null)
+  const futureHit = useRef<((event: L.LeafletMouseEvent) => boolean) | null>(null)
   const tollHit = useRef<((event: L.LeafletMouseEvent) => boolean) | null>(null)
   const planHit = useRef<((event: L.LeafletMouseEvent) => boolean) | null>(null)
   const [map, setMap] = useState<L.Map>()
@@ -252,7 +253,8 @@ export function MapView(props: Props) {
     const drop = (e: L.LeafletMouseEvent) => {
       if (picking) place([e.latlng.lng, e.latlng.lat])
       else if (resetBus.current) resetBus.current()
-      else if (!tjHit.current?.(e) && !planHit.current?.(e) && !tollHit.current?.(e)) place([e.latlng.lng, e.latlng.lat])
+      else if (!tjHit.current?.(e) && !planHit.current?.(e) && !tollHit.current?.(e) &&
+        !futureHit.current?.(e)) place([e.latlng.lng, e.latlng.lat])
     }
     map.on('click', drop)
     return () => {
@@ -393,6 +395,7 @@ export function MapView(props: Props) {
       )}
       {map && <RoadLayer map={map} gates={props.gates} roads={props.roads}
         zoom={map.getZoom()} tollOnly={props.tollOnly}
+        futureRoads={props.futureRoads} futureHit={futureHit}
         motorway={props.motorway} ramps={detailed ? props.ramps : undefined} hit={tollHit} />}
       {map && props.bus.length > 0 && <BusLayer map={map} enabled={props.bus} reset={resetBus} />}
       {map && createPortal(<Markers {...props} map={map} />, map.getPane('markerPane')!)}

@@ -18,6 +18,14 @@ export function validateInventory(entries, files) {
     assert(Number.isSafeInteger(expectedFeatures) && expectedFeatures > 0, file + ' expectedFeatures')
     assert(source === null || text(source), file + ' source')
     assert(snapshot === null || text(snapshot), file + ' snapshot')
+    if (id === 'arterial-roads') {
+      assert.equal(entry.bboxOrder, 'south,west,north,east')
+      assert(Array.isArray(entry.bbox) && entry.bbox.length === 4 && entry.bbox.every(Number.isFinite), file + ' bbox')
+      const [south, west, north, east] = entry.bbox
+      assert(south < north && west < east, file + ' bbox terbalik')
+      assert.match(entry.sourceSha256, /^[a-f0-9]{64}$/, file + ' sourceSha256')
+      assert(Number.isSafeInteger(entry.sourceWays) && entry.sourceWays > 0, file + ' sourceWays')
+    }
     assert.match(entry.sha256, /^[a-f0-9]{64}$/, file + ' sha256')
     assert(Array.isArray(dependsOn) && dependsOn.every(key => key !== id && ids.has(key)), file + ' dependsOn')
     assert(Array.isArray(entry.knownWarnings), file + ' knownWarnings')

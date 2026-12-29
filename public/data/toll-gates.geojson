@@ -56,7 +56,7 @@
         "id": "toll-access-94995163",
         "cluster_id": "toll-access-94995163",
         "osm_ref": "node/94995163",
-        "name": "Toll Gate Pondok Pinang",
+        "name": "Gerbang Tol Pondok Pinang",
         "gate_names": [
           "Toll Gate Pondok Pinang"
         ],
@@ -452,7 +452,7 @@
         "id": "toll-access-309352428",
         "cluster_id": "toll-access-309352428",
         "osm_ref": "node/309352428",
-        "name": "Toll Gate Gunung Putri",
+        "name": "Gerbang Tol Gunung Putri",
         "gate_names": [
           "Toll Gate Gunung Putri"
         ],
@@ -767,7 +767,7 @@
         "id": "toll-access-316224218",
         "cluster_id": "toll-access-316224218",
         "osm_ref": "node/316224218",
-        "name": "Toll Gate Tangerang 2",
+        "name": "Gerbang Tol Tangerang 2",
         "gate_names": [
           "Toll Gate Tangerang 2"
         ],
@@ -880,7 +880,7 @@
         "id": "toll-access-316734435",
         "cluster_id": "toll-access-316734435",
         "osm_ref": "node/316734435",
-        "name": "Toll Gate Ancol Barat",
+        "name": "Gerbang Tol Ancol Barat",
         "gate_names": [
           "Toll Gate Ancol Barat"
         ],
@@ -919,7 +919,7 @@
         "id": "toll-access-316737705",
         "cluster_id": "toll-access-316737705",
         "osm_ref": "node/316737705",
-        "name": "Toll Gate Angke 2",
+        "name": "Gerbang Tol Angke 2",
         "gate_names": [
           "Toll Gate Angke 2"
         ],
@@ -1240,7 +1240,7 @@
         "id": "toll-access-331479392",
         "cluster_id": "toll-access-316737705",
         "osm_ref": "node/331479392",
-        "name": "Toll Gate Angke 2",
+        "name": "Gerbang Tol Angke 2",
         "gate_names": [
           "Toll Gate Angke 2"
         ],
@@ -1498,7 +1498,7 @@
         "id": "toll-access-427541067",
         "cluster_id": "toll-access-427541067",
         "osm_ref": "node/427541067",
-        "name": "Toll Gate Pondok Aren 2",
+        "name": "Gerbang Tol Pondok Aren 2",
         "gate_names": [
           "Toll Gate Pondok Aren 2"
         ],
@@ -1747,7 +1747,7 @@
         "id": "toll-access-692759570",
         "cluster_id": "toll-access-692759295",
         "osm_ref": "node/692759570",
-        "name": "Toll Gate Citeureup 2",
+        "name": "Gerbang Tol Citeureup 2",
         "gate_names": [
           "Toll Gate Citeureup 2"
         ],
@@ -1965,7 +1965,7 @@
         "id": "toll-access-861108361",
         "cluster_id": "toll-access-861108361",
         "osm_ref": "node/861108361",
-        "name": "Toll Gate Tangerang 2",
+        "name": "Gerbang Tol Tangerang 2",
         "gate_names": [
           "Toll Gate Tangerang 2"
         ],
@@ -2199,7 +2199,7 @@
         "id": "toll-access-1103760177",
         "cluster_id": "toll-access-1103760177",
         "osm_ref": "node/1103760177",
-        "name": "Toll Gate Ramp Cikupa",
+        "name": "Gerbang Tol Ramp Cikupa",
         "gate_names": [
           "Toll Gate Ramp Cikupa"
         ],
@@ -2332,7 +2332,7 @@
         "id": "toll-access-1345564928",
         "cluster_id": "toll-access-1345564928",
         "osm_ref": "node/1345564928",
-        "name": "Toll Gate Pondok Gede Barat 2",
+        "name": "Gerbang Tol Pondok Gede Barat 2",
         "gate_names": [
           "Toll Gate Pondok Gede Barat 2"
         ],
@@ -2556,7 +2556,7 @@
         "id": "toll-access-1581075442",
         "cluster_id": "toll-access-1581075442",
         "osm_ref": "node/1581075442",
-        "name": "Toll Gate Ramp Taman Mini 2",
+        "name": "Gerbang Tol Ramp Taman Mini 2",
         "gate_names": [
           "Toll Gate Ramp Taman Mini 2"
         ],
@@ -2896,7 +2896,7 @@
         "id": "toll-access-1757290467",
         "cluster_id": "toll-access-322399140",
         "osm_ref": "node/1757290467",
-        "name": "Toll Gate Jembatan Tiga 2",
+        "name": "Gerbang Tol Jembatan Tiga 2",
         "gate_names": [
           "Toll Gate Jembatan Tiga 2"
         ],
@@ -2937,7 +2937,7 @@
         "id": "toll-access-1757323330",
         "cluster_id": "toll-access-1757323325",
         "osm_ref": "node/1757323330",
-        "name": "Toll Gate Gedong Panjang 2",
+        "name": "Gerbang Tol Gedong Panjang 2",
         "gate_names": [
           "Toll Gate Gedong Panjang 2"
         ],
@@ -2984,7 +2984,7 @@
         "id": "toll-access-1757323362",
         "cluster_id": "toll-access-1757323325",
         "osm_ref": "node/1757323362",
-        "name": "Toll Gate Gedong Panjang 2",
+        "name": "Gerbang Tol Gedong Panjang 2",
         "gate_names": [
           "Toll Gate Gedong Panjang 2"
         ],
@@ -3075,7 +3075,7 @@
         "id": "toll-access-1757739568",
         "cluster_id": "toll-access-1757739568",
         "osm_ref": "node/1757739568",
-        "name": "Toll Gate Tanjung Priok 2",
+        "name": "Gerbang Tol Tanjung Priok 2",
         "gate_names": [
           "Toll Gate Tanjung Priok 2"
         ],
@@ -3718,7 +3718,7 @@
         "id": "toll-access-1993475640",
         "cluster_id": "toll-access-1993475640",
         "osm_ref": "node/1993475640",
-        "name": "Toll Gate Cawang",
+        "name": "Gerbang Tol Cawang",
         "gate_names": [
           "Toll Gate Cawang"
         ],
@@ -3762,7 +3762,7 @@
         "id": "toll-access-2032069053",
         "cluster_id": "toll-access-2032069053",
         "osm_ref": "node/2032069053",
-        "name": "Toll Gate Meruya 2",
+        "name": "Gerbang Tol Meruya 2",
         "gate_names": [
           "Toll Gate Meruya 2"
         ],
@@ -4066,7 +4066,7 @@
         "id": "toll-access-2598020217",
         "cluster_id": "toll-access-2598020217",
         "osm_ref": "node/2598020217",
-        "name": "Toll Gate Rawa Buaya Selatan",
+        "name": "Gerbang Tol Rawa Buaya Selatan",
         "gate_names": [
           "Toll Gate Rawa Buaya Selatan"
         ],
@@ -4148,7 +4148,7 @@
         "id": "toll-access-2600823712",
         "cluster_id": "toll-access-2600823712",
         "osm_ref": "node/2600823712",
-        "name": "Toll Gate Rawa Buaya Utara",
+        "name": "Gerbang Tol Rawa Buaya Utara",
         "gate_names": [
           "Toll Gate Rawa Buaya Utara"
         ],
@@ -4253,7 +4253,7 @@
         "id": "toll-access-2655272192",
         "cluster_id": "toll-access-1345564928",
         "osm_ref": "node/2655272192",
-        "name": "Toll Gate Pondok Gede Barat 2",
+        "name": "Gerbang Tol Pondok Gede Barat 2",
         "gate_names": [
           "Toll Gate Pondok Gede Barat 2"
         ],
@@ -4360,7 +4360,7 @@
         "id": "toll-access-3157587428",
         "cluster_id": "toll-access-3157587428",
         "osm_ref": "node/3157587428",
-        "name": "Toll Gate Cisalak 3",
+        "name": "Gerbang Tol Cisalak 3",
         "gate_names": [
           "Toll Gate Cisalak 3"
         ],
@@ -4399,7 +4399,7 @@
         "id": "toll-access-3157587562",
         "cluster_id": "toll-access-3157587562",
         "osm_ref": "node/3157587562",
-        "name": "Toll Gate Cisalak 1",
+        "name": "Gerbang Tol Cisalak 1",
         "gate_names": [
           "Toll Gate Cisalak 1"
         ],
@@ -5313,7 +5313,7 @@
         "id": "toll-access-3854466002",
         "cluster_id": "toll-access-3854466002",
         "osm_ref": "node/3854466002",
-        "name": "Toll Gate Ramp Taman Mini 2",
+        "name": "Gerbang Tol Ramp Taman Mini 2",
         "gate_names": [
           "Toll Gate Ramp Taman Mini 2"
         ],
@@ -5393,7 +5393,7 @@
         "id": "toll-access-3999530648",
         "cluster_id": "toll-access-3999530648",
         "osm_ref": "node/3999530648",
-        "name": "Toll Gate Cisalak 3",
+        "name": "Gerbang Tol Cisalak 3",
         "gate_names": [
           "Toll Gate Cisalak 3"
         ],
@@ -5495,7 +5495,7 @@
         "id": "toll-access-4163313888",
         "cluster_id": "toll-access-4163313888",
         "osm_ref": "node/4163313888",
-        "name": "Toll Gate Gunung Putri",
+        "name": "Gerbang Tol Gunung Putri",
         "gate_names": [
           "Toll Gate Gunung Putri"
         ],
@@ -5627,7 +5627,7 @@
         "id": "toll-access-4295053530",
         "cluster_id": "toll-access-4295053529",
         "osm_ref": "node/4295053530",
-        "name": "Toll Gate Karang Tengah Barat 2",
+        "name": "Gerbang Tol Karang Tengah Barat 2",
         "gate_names": [
           "Toll Gate Karang Tengah Barat 2"
         ],
@@ -6145,7 +6145,7 @@
         "id": "toll-access-4551163746",
         "cluster_id": "toll-access-4551163746",
         "osm_ref": "node/4551163746",
-        "name": "gerbang Tol Kebon Jeruk 2",
+        "name": "Gerbang Tol Kebon Jeruk 2",
         "gate_names": [
           "gerbang Tol Kebon Jeruk 2"
         ],
@@ -6219,7 +6219,7 @@
         "id": "toll-access-4585015680",
         "cluster_id": "toll-access-4585015680",
         "osm_ref": "node/4585015680",
-        "name": "Toll Gate Karanggan",
+        "name": "Gerbang Tol Karanggan",
         "gate_names": [
           "Toll Gate Karanggan"
         ],
@@ -6361,7 +6361,7 @@
         "id": "toll-access-4863420446",
         "cluster_id": "toll-access-1757323374",
         "osm_ref": "node/4863420446",
-        "name": "Toll Gate Gedong Panjang 1",
+        "name": "Gerbang Tol Gedong Panjang 1",
         "gate_names": [
           "Toll Gate Gedong Panjang 1"
         ],
@@ -6408,7 +6408,7 @@
         "id": "toll-access-4863420451",
         "cluster_id": "toll-access-1757323374",
         "osm_ref": "node/4863420451",
-        "name": "Toll Gate Gedong Panjang 1",
+        "name": "Gerbang Tol Gedong Panjang 1",
         "gate_names": [
           "Toll Gate Gedong Panjang 1"
         ],
@@ -6673,7 +6673,7 @@
         "id": "toll-access-5172735560",
         "cluster_id": "toll-access-5172735560",
         "osm_ref": "node/5172735560",
-        "name": "Toll Gate Cempaka Putih",
+        "name": "Gerbang Tol Cempaka Putih",
         "gate_names": [
           "Toll Gate Cempaka Putih"
         ],
@@ -6738,7 +6738,7 @@
         "id": "toll-access-5315771049",
         "cluster_id": "toll-access-692760542",
         "osm_ref": "node/5315771049",
-        "name": "Toll Gate Sentul 2",
+        "name": "Gerbang Tol Sentul 2",
         "gate_names": [
           "Toll Gate Sentul 2"
         ],
@@ -6779,7 +6779,7 @@
         "id": "toll-access-5355942212",
         "cluster_id": "toll-access-5355942212",
         "osm_ref": "node/5355942212",
-        "name": "Toll Gate Pondok Kelapa 2",
+        "name": "Gerbang Tol Pondok Kelapa 2",
         "gate_names": [
           "Toll Gate Pondok Kelapa 2"
         ],
@@ -6817,7 +6817,7 @@
         "id": "toll-access-5394976836",
         "cluster_id": "toll-access-5394976836",
         "osm_ref": "node/5394976836",
-        "name": "Toll Gate Citeureup 2",
+        "name": "Gerbang Tol Citeureup 2",
         "gate_names": [
           "Toll Gate Citeureup 2"
         ],
@@ -6861,7 +6861,7 @@
         "id": "toll-access-5411790057",
         "cluster_id": "toll-access-5411790057",
         "osm_ref": "node/5411790057",
-        "name": "Toll Gate Ramp Cikupa",
+        "name": "Gerbang Tol Ramp Cikupa",
         "gate_names": [
           "Toll Gate Ramp Cikupa"
         ],
@@ -6998,7 +6998,7 @@
         "id": "toll-access-5463991192",
         "cluster_id": "toll-access-427541067",
         "osm_ref": "node/5463991192",
-        "name": "Toll Gate Pondok Aren 2",
+        "name": "Gerbang Tol Pondok Aren 2",
         "gate_names": [
           "Toll Gate Pondok Aren 2"
         ],
@@ -7487,7 +7487,7 @@
         "id": "toll-access-5523935808",
         "cluster_id": "toll-access-5523935807",
         "osm_ref": "node/5523935808",
-        "name": "gerbang Tol Kebon Jeruk 2",
+        "name": "Gerbang Tol Kebon Jeruk 2",
         "gate_names": [
           "gerbang Tol Kebon Jeruk 2"
         ],
@@ -7952,7 +7952,7 @@
         "id": "toll-access-6324848529",
         "cluster_id": "toll-access-6324848529",
         "osm_ref": "node/6324848529",
-        "name": "Toll Gate Angke 1",
+        "name": "Gerbang Tol Angke 1",
         "gate_names": [
           "Toll Gate Angke 1"
         ],
@@ -8253,7 +8253,7 @@
         "id": "toll-access-6427347876",
         "cluster_id": "toll-access-6427347876",
         "osm_ref": "node/6427347876",
-        "name": "Toll Gate Senayan",
+        "name": "Gerbang Tol Senayan",
         "gate_names": [
           "Toll Gate Senayan"
         ],
@@ -8450,7 +8450,7 @@
         "id": "toll-access-6457539226",
         "cluster_id": "toll-access-6457539226",
         "osm_ref": "node/6457539226",
-        "name": "gerbang tol ampera 2",
+        "name": "Gerbang Tol Ampera 2",
         "gate_names": [
           "gerbang tol ampera 2"
         ],
@@ -8501,7 +8501,7 @@
         "id": "toll-access-6474335338",
         "cluster_id": "toll-access-2032069053",
         "osm_ref": "node/6474335338",
-        "name": "Toll Gate Meruya 2",
+        "name": "Gerbang Tol Meruya 2",
         "gate_names": [
           "Toll Gate Meruya 2"
         ],
@@ -9527,7 +9527,7 @@
         "id": "toll-access-7094728605",
         "cluster_id": "toll-access-7094728605",
         "osm_ref": "node/7094728605",
-        "name": "Toll Gate Pulomas",
+        "name": "Gerbang Tol Pulomas",
         "gate_names": [
           "Toll Gate Pulomas"
         ],
@@ -9562,7 +9562,7 @@
         "id": "toll-access-7152744674",
         "cluster_id": "toll-access-7152744674",
         "osm_ref": "node/7152744674",
-        "name": "Toll Gate Gunung Putri",
+        "name": "Gerbang Tol Gunung Putri",
         "gate_names": [
           "Toll Gate Gunung Putri"
         ],
@@ -9793,7 +9793,7 @@
         "id": "toll-access-7257181943",
         "cluster_id": "toll-access-1103760255",
         "osm_ref": "node/7257181943",
-        "name": "Toll Gate Ramp Cikupa",
+        "name": "Gerbang Tol Ramp Cikupa",
         "gate_names": [
           "Toll Gate Ramp Cikupa"
         ],
@@ -10248,7 +10248,7 @@
         "id": "toll-access-7576934780",
         "cluster_id": "toll-access-7576934780",
         "osm_ref": "node/7576934780",
-        "name": "Toll Gate Sunter",
+        "name": "Gerbang Tol Sunter",
         "gate_names": [
           "Toll Gate Sunter"
         ],
@@ -10319,7 +10319,7 @@
         "id": "toll-access-7643512474",
         "cluster_id": "toll-access-4585015680",
         "osm_ref": "node/7643512474",
-        "name": "Toll Gate Karanggan",
+        "name": "Gerbang Tol Karanggan",
         "gate_names": [
           "Toll Gate Karanggan"
         ],
@@ -11385,7 +11385,7 @@
         "id": "toll-access-10128736477",
         "cluster_id": "toll-access-5632113235",
         "osm_ref": "node/10128736477",
-        "name": "Toll Gate Jembatan Tiga 1",
+        "name": "Gerbang Tol Jembatan Tiga 1",
         "gate_names": [
           "Toll Gate Jembatan Tiga 1"
         ],
@@ -12348,7 +12348,7 @@
         "id": "toll-access-11617200624",
         "cluster_id": "toll-access-11617200624",
         "osm_ref": "node/11617200624",
-        "name": "Toll Gate Tebet 2",
+        "name": "Gerbang Tol Tebet 2",
         "gate_names": [
           "Toll Gate Tebet 2"
         ],

@@ -1,6 +1,15 @@
 # Riwayat Jangkau
 
-## [Unreleased]
+## [8.0.0] - 2026-12-30
+
+### Added
+* Sakelar Konstruksi & rencana tol memuat 134 ruas konstruksi dan 32 ruas rencana dari OpenStreetMap. Ketuk garis mulai zoom 13 untuk melihat status dan keterangan sumber. Status belum diverifikasi BPJT. Layer ini tidak memengaruhi skor.
+
+### Changed
+* Data jalan utama mencakup semua 280 akses tol. Cakupan bertambah ke barat, selatan dan timur. Peringatan di tepi wilayah mengikuti batas data yang tercatat di manifest.
+* Nama 49 akses tol diseragamkan tanpa mengubah lokasi. Untuk 79 akses yang belum bernama, Jangkau memakai nama ruas bila tersedia.
+* Ikon gerbang biru membedakan akses tol dari stasiun dan halte. Legenda Jalan & Tol menampilkan jalur aktif dengan garis utuh yang lebih tegas serta dua pola garis putus-putus untuk konstruksi dan rencana.
+* Metodologi menjelaskan sumber status tol, keterbatasan cakupan jalan utama dan alasan skor masih bisa terpotong di sekitar Kosambi 2.
 
 ## [7.10.0] - 2026-12-29
 

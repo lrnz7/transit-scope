@@ -1,4 +1,6 @@
+import json
 import runpy
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -41,6 +43,43 @@ class AccessTest(unittest.TestCase):
         self.assertEqual(points[0]["name"], override["name"])
         self.assertTrue(points[0]["verified"])
         self.assertEqual(points[0]["gate_names"], ["GT Test 5", "GT Test 7"])
+
+    def test_gate_label_preserves_source_and_local_spelling(self):
+        for raw, expected in [
+            ("Toll Gate Ramp Cikupa", "Gerbang Tol Ramp Cikupa"),
+            ("gerbang Tol  Kebon Jeruk 2", "Gerbang Tol Kebon Jeruk 2"),
+            ("gerbang tol ampera 2", "Gerbang Tol Ampera 2"),
+            ("Gerbang Tol BSD Barat 1", "Gerbang Tol BSD Barat 1"),
+            ("Kunciran 2 (GTO)", "Kunciran 2 (GTO)"),
+        ]:
+            tags = {7: dict(barrier="toll_booth", name=raw)}
+            points, _ = fixture(ROAD, RAMP, tags=tags)
+            self.assertEqual(points[0]["name"], expected)
+            self.assertFalse(points[0]["verified"])
+            self.assertEqual(points[0]["gate_names"], [raw])
+            self.assertEqual(points[0]["osm_hint"]["node/7"]["name"], raw)
+
+    def test_refresh_ignores_junction_and_destination_hints(self):
+        props = dict(osm_ref="node/5", gate_names=[], osm_hint={
+            "node/2": {"name": "Veteran", "ref": "16"}, "way/10": {"destination": "Pondok Pinang"}})
+        data = dict(features=[dict(properties=props)])
+        builder["refresh_names"](data, {})
+        self.assertIsNone(props["name"])
+        self.assertFalse(props["verified"])
+
+    def test_production_names_rebuild_byte_for_byte(self):
+        original = (SCRIPTS.parent / "public/data/toll-gates.geojson").read_bytes()
+        overrides = json.loads((SCRIPTS / "toll-name-overrides.json").read_bytes())
+        data = json.loads(original)
+        for feature in data["features"]:
+            feature["properties"]["name"] = None
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "gates.geojson"
+            builder["refresh_names"](data, overrides)
+            builder["write_production"](target, data)
+            self.assertEqual(target.read_bytes(), original)
+            self.assertNotIn(b"\r", original)
+            self.assertTrue(original.endswith(b"\n"))
 
     def test_unmatched_refs_warn(self):
         for key in ("exclusions", "overrides"):

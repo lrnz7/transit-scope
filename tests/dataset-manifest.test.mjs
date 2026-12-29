@@ -61,3 +61,11 @@ test('Bus memeriksa lintasan bersama, relasi dua arah, properti dan koordinat', 
   delete route.properties.shape_id
   assert.throws(check, /shape_id/)
 })
+
+test('manifest arteri menolak batas hilang, terbalik atau tidak lengkap', () => {
+  const files = readdirSync(directory)
+  for (const bbox of [undefined, [0, 1, 2], [1, 2, 0, 3], [0, 3, 1, 2]]) {
+    const entries = manifest.map(item => item.id === 'arterial-roads' ? { ...item, bbox } : item)
+    assert.throws(() => validateInventory(entries, files), /bbox/)
+  }
+})

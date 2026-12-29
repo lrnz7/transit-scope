@@ -33,6 +33,9 @@ def label(value):
 def clean(features):
     unique = {}
     for feature in features:
+        props = feature.get("properties") or {}
+        if any(props.get(k) in ("construction", "proposed") for k in ("status", "highway")):
+            continue
         geometry = feature.get("geometry") or {}
         if geometry.get("type") != "LineString":
             continue
@@ -43,7 +46,6 @@ def clean(features):
         if len(path) < 2:
             continue
         key = min(path, path[::-1])
-        props = feature.get("properties") or {}
         identity = label(props.get("name")), label(props.get("ref"))
         if key not in unique or sum(map(bool, identity)) > sum(map(bool, unique[key])):
             unique[key] = identity
