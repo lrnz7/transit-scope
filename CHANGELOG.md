@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [7.9.0] - 2026-12-29
+
+### Changed
+* Panel ponsel memberi lebih banyak ruang untuk peta. Tombol Bandingkan muncul setelah pengguna memilih Pin A.
+* Ringkasan Kereta + Tol menampilkan skor kereta dan tol berdampingan dengan skor akhir, predikat, profil aktif dan kedua jarak.
+* Tiga profil menempati satu baris. Atur bobot sendiri membuka penggeser. Tautan lama mempertahankan bobot khusus dan pengguna bisa kembali ke Seimbang dengan sekali ketuk.
+* Transit menunda unduhan akses tol dan jalan utama sampai pengguna memilih tab atau lapisan yang memerlukannya.
+
+### Fixed
+* Ketukan di dekat stasiun pada zoom jauh bisa menaruh pin. Ketukan tepat di marker tetap membuka informasi stasiun.
+* Label akses tol terdekat tetap terbaca dari Monas. Saat peta diperbesar ke Tomang, tiga label mendapat ruang di samping kontrol zoom.
+
 ## [7.8.1] - 2026-12-29
 
 ### Fixed

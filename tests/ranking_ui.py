@@ -2,13 +2,13 @@
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 url = os.getenv('TEST_URL', 'http://localhost:5173')
 with sync_playwright() as playwright, TemporaryDirectory() as folder:
     browser = playwright.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium'))
-    for width in (1280, 768, 390, 320):
-        page = browser.new_page(viewport={'width': width, 'height': 800}, reduced_motion='reduce')
+    for width, height in [(1280, 800), (768, 800), (390, 844), (360, 740), (320, 800)]:
+        page = browser.new_page(viewport={'width': width, 'height': height}, reduced_motion='reduce')
         page.set_default_timeout(6000)
         errors = []
         page.on('pageerror', lambda exc: errors.append(str(exc)))
@@ -33,6 +33,7 @@ with sync_playwright() as playwright, TemporaryDirectory() as folder:
             page.get_by_text('Pilih lokasi di peta atau cari alamat untuk melihat skor aksesnya.').wait_for()
             assert not page.locator('.pin, .calculation, .ranking, .index-score').count()
             assert not page.get_by_role('button', name='Hapus semua').count()
+            assert not page.get_by_role('button', name='Bandingkan').count()
         check_empty()
         assert page.title() == 'Jangkau — Peta Akses Jabodetabek'
         assert page.locator('h1').inner_text() == 'Jangkau'
@@ -51,8 +52,8 @@ with sync_playwright() as playwright, TemporaryDirectory() as folder:
         click('Tukar A ↔ B')
         click('Hapus semua')
         check_empty()
-        assert page.get_by_role('button', name='Bandingkan').get_attribute('aria-pressed') == 'true'
         place(0)
+        expect(page.get_by_role('button', name='Pin B', exact=True)).to_have_attribute('aria-pressed', 'true')
         assert not page.get_by_role('button', name='Hapus semua').count()
         place(1)
         click('Kereta + Tol')
@@ -81,7 +82,7 @@ with sync_playwright() as playwright, TemporaryDirectory() as folder:
         page.wait_for_selector('.indicators')
         assert page.locator('.gate-list a').count() == 3
         check_size()
-        page.get_by_role('button', name='Atur perbandingan').click()
+        click('Atur bobot sendiri')
         page.get_by_text('Geser untuk atur porsi kereta dan akses masuk tol.').wait_for()
         page.get_by_label('Bobot kereta').press('ArrowRight')
         page.get_by_text('Rincian hitungan').click()
@@ -100,8 +101,8 @@ with sync_playwright() as playwright, TemporaryDirectory() as folder:
         check_size()
         click('Hapus semua')
         check_empty()
-        assert page.get_by_role('button', name='Bandingkan').get_attribute('aria-pressed') == 'true'
         place(0)
+        expect(page.get_by_role('button', name='Pin B', exact=True)).to_have_attribute('aria-pressed', 'true')
         place(1)
         click('+ Tambah pin')
         place(2)

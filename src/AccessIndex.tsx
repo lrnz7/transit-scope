@@ -14,14 +14,13 @@ type Props = {
   tab: 'Tol' | 'Gabungan'
   nearest: NearestGates
   loadingRoads: boolean
-  gateStatus: 'loading' | 'ready' | 'missing'
+  gatesReady: boolean
   rows: Alternative[]
   comparing: boolean
   active: number
   removePin: (slot: number) => void
   choose: (slot: number) => void
   enableRail?: () => void
-  retryGates?: () => void
   focus: boolean
   toggleFocus: () => void
 }
@@ -64,45 +63,74 @@ function PriorityHelp() {
   )
 }
 
+function Components({ row }: { row: Alternative }) {
+  return (
+    <dl className="component-scores">
+      <div><dt>Kereta</dt><dd>{row.transit ?? '–'}</dd></div>
+      <div><dt>Tol</dt><dd>{row.toll ?? '–'}</dd></div>
+    </dl>
+  )
+}
+
+function Distances({ row, gate, loading }: {
+  row: Alternative
+  gate?: NearestGates[number][number]
+  loading: boolean
+}) {
+  return (
+    <div className="access-distances">
+      {!loading && <span className="arterial">
+        {row.arterialMeters == null ? 'Data jalan belum tersedia' : 'Jalan utama ' + roadDistanceText(row.arterialMeters)}
+      </span>}
+      {gate && <span>Akses tol {metersText(gate.meters)}</span>}
+    </div>
+  )
+}
+
 export function AccessIndex({
   percent,
   setPercent,
   tab,
   nearest,
   loadingRoads,
-  gateStatus,
+  gatesReady,
   rows,
   comparing,
   active,
   choose,
   removePin,
   enableRail,
-  retryGates,
   focus,
   toggleFocus,
 }: Props) {
   const [manual, setManual] = useState(false)
   const w = weights(percent)
   const combined = tab === 'Gabungan'
+  const ranked = rows.length > 2 && rows.find(row => row.index === active)
+  const preset = presets.find(p => p.transit === w.transit)
+  const profile = combined && (
+    <span className="active-profile">
+      {ranked && 'Pin ' + slots[active] + ' · '}{preset?.name ?? 'Custom'} {w.transit}/{w.toll}
+    </span>
+  )
   return (
     <section
       className="access-index"
       aria-label={combined ? 'Skor kereta dan tol' : 'Akses masuk tol'}
     >
-      {gateStatus === 'missing' && (
-        <div className="tj-error" role="alert">
-          <span>Data akses masuk tol gagal dimuat.</span>
-          {retryGates && <button onClick={retryGates}>Coba lagi</button>}
-        </div>
-      )}
-      {gateStatus === 'loading' && <p role="status">Memuat akses masuk tol…</p>}
       {combined && enableRail && (
         <div className="tj-error" role="status">
           <span>Semua jenis kereta nonaktif.</span>
           <button onClick={enableRail}>Aktifkan kereta</button>
         </div>
       )}
-      {combined && loadingRoads && <p role="status">Memuat jalan utama. Skor masih sementara.</p>}
+      {comparing && profile}
+      {combined && ranked && (
+        <>
+          <Components row={ranked} />
+          <Distances row={ranked} gate={nearest[active]?.[0]} loading={loadingRoads} />
+        </>
+      )}
       {rows.length <= 2 && (
         <div className="index-pins" aria-live="polite">
           {Array.from({ length: comparing ? 2 : 1 }, (_, index) => {
@@ -120,6 +148,7 @@ export function AccessIndex({
                     <>
                       <MapPin size={21} weight="fill" aria-hidden />
                       <b>Pin A</b>
+                      {profile}
                     </>
                   )}
                   {row && (
@@ -136,19 +165,15 @@ export function AccessIndex({
                   <p>Pilih titik di peta.</p>
                 ) : (
                   <>
-                    <div className="index-score">
-                      <strong>{row.score == null ? '–' : row.score + '/100'}</strong>
-                      {combined && row.score !== null && <span>{rating(row.score)}</span>}
-                      {!combined && gate && <span>{metersText(gate.meters)} garis lurus</span>}
-                    </div>
-                    {combined && (
-                      <div className="access-distances">
-                        {!loadingRoads && <span className="arterial">
-                          {row.arterialMeters == null ? 'Data jalan belum tersedia' : 'Jalan utama ' + roadDistanceText(row.arterialMeters)}
-                        </span>}
-                        {gate && <span>Akses tol {metersText(gate.meters)}</span>}
+                    <div className={combined ? 'score-line' : undefined}>
+                      <div className="index-score">
+                        <strong>{row.score == null ? '–' : row.score + '/100'}</strong>
+                        {combined && row.score !== null && <span>{rating(row.score)}</span>}
+                        {!combined && gate && <span>{metersText(gate.meters)} garis lurus</span>}
                       </div>
-                    )}
+                      {combined && <Components row={row} />}
+                    </div>
+                    {combined && <Distances row={row} gate={gate} loading={loadingRoads} />}
                   </>
                 )}
               </div>
@@ -156,7 +181,7 @@ export function AccessIndex({
           })}
         </div>
       )}
-      {!combined && gateStatus === 'ready' && (
+      {!combined && gatesReady && (
         <p className="gate-note">Akses masuk tol dimulai dari jalan umum, bisa sebelum gardu pembayaran.</p>
       )}
       {!combined &&
@@ -170,23 +195,21 @@ export function AccessIndex({
       {combined ? (
         <>
           <PriorityHelp />
-          {presets.map((p) => (
-            <button
-              key={p.name}
-              aria-pressed={percent === p.transit}
-              onClick={() => setPercent(p.transit)}
-            >
-              {p.name}
-              <span>
-                {p.transit}% / <span className="toll-weight">{p.toll}%</span>
-              </span>
-            </button>
-          ))}
+          <div className="profiles" role="group" aria-label="Profil penilaian">
+            {presets.map(p => (
+              <button key={p.name} aria-pressed={preset === p}
+                onClick={() => setPercent(p.transit)}>
+                {p.name}
+                <span>{p.transit}/{p.toll}</span>
+              </button>
+            ))}
+          </div>
           <button aria-expanded={manual} onClick={() => setManual(!manual)}>
-            Atur perbandingan <span>{manual ? '−' : '+'}</span>
+            Atur bobot sendiri <span aria-hidden>{manual ? '−' : '+'}</span>
           </button>
+          {!manual && !preset && <p>Kereta {w.transit}% · Tol {w.toll}%</p>}
           {manual && <p>Geser untuk atur porsi kereta dan akses masuk tol.</p>}
-          {(manual || !presets.some((p) => p.transit === percent)) && (
+          {manual && (
             <p className="weight-labels">
               <span className="toll-weight">Tol {w.toll}%</span>
               <span>Kereta {w.transit}%</span>
@@ -207,7 +230,7 @@ export function AccessIndex({
           )}
         </>
       ) : (
-        gateStatus === 'ready' && (
+        gatesReady && (
           <button aria-pressed={focus} onClick={toggleFocus}>
             {focus ? 'Pulihkan lapisan peta' : 'Fokus akses masuk tol'}
           </button>

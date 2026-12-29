@@ -4,8 +4,8 @@ from playwright.sync_api import expect, sync_playwright
 from tj_ui import URL, button, start
 
 
-def recover(browser, width):
-    page = start(browser, width, 820)
+def recover(browser, width, height):
+    page = start(browser, width, height)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     point = '&p=-6.2035,106.8225'
@@ -59,6 +59,6 @@ def recover(browser, width):
 if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
-        for width in [1366, 360]:
-            recover(browser, width)
+        for size in [(1366, 820), (1280, 800), (390, 844), (360, 740)]:
+            recover(browser, *size)
         browser.close()

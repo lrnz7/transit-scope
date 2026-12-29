@@ -824,8 +824,8 @@ function App() {
   const [focus, setFocus] = useState(false)
   const [hideRail, setHideRail] = useState(false)
   const [visibility, setVisibility] = useState({ gates: false, roads: false })
-  const { data: gates, retry: retryGates } = useRoadData('toll-gates', visibility.gates || (sharing && !comparing) || (!tj && pins.some(Boolean)))
-  const arterial = useRoadData('arterial-roads', visibility.roads || (!tj && pins.some(Boolean)))
+  const { data: gates, retry: retryGates } = useRoadData('toll-gates', visibility.gates || tab !== 'Transit')
+  const arterial = useRoadData('arterial-roads', visibility.roads || tab === 'Gabungan')
   const roads = arterial.data
   // Hide rail overlays without mutating the user's rail filters or SAW inputs.
   const visibleModes = tj || hideRail || focus ? noModes : modes
@@ -1160,18 +1160,6 @@ function App() {
               </div>
             )}
             {!selected && (
-              <PillSwitch
-                className="mode-picker"
-                label="Mode analisis"
-                value={comparing}
-                onChange={changeMode}
-                options={[
-                  { label: 'Satu lokasi', icon: MapPin },
-                  { label: 'Bandingkan', icon: ArrowsLeftRight },
-                ]}
-              />
-            )}
-            {!selected && (
               <IndexTabs value={tab} onChange={name => {
                 chooseMode(name, name === 'Transit' && tj)
                 setFocus(false)
@@ -1211,11 +1199,23 @@ function App() {
                 <button onClick={() => setActive(0)}>Batal</button>
               </div>
             )}
-            {!selected && tab === 'Gabungan' && rows.length > 0 && arterial.status === 'error' && (
+            {!outside && !selected && tab !== 'Transit' && gates === null && (
+              <div className="tj-error" role="alert">
+                <span>Data akses masuk tol gagal dimuat.</span>
+                {retryGates && <button onClick={retryGates}>Coba lagi</button>}
+              </div>
+            )}
+            {!outside && !selected && tab === 'Gabungan' && arterial.status === 'error' && (
               <div className="tj-error" role="alert">
                 <span>Data jalan utama belum tersedia. Skor masih sementara.</span>
                 {arterial.retry && <button onClick={arterial.retry}>Coba lagi</button>}
               </div>
+            )}
+            {!outside && !selected && tab !== 'Transit' && (
+              gates === undefined ? <p role="status">Memuat akses masuk tol…</p> :
+              tab === 'Gabungan' && roads === undefined && (
+                <p role="status">Memuat jalan utama…{rows.length > 0 && ' Skor masih sementara.'}</p>
+              )
             )}
             {!selected && !tj && rows.length > 2 && rows.every(row => row.score !== null) && (
               <Ranking
@@ -1244,6 +1244,10 @@ function App() {
                     onBlur={() => setLabels(current => current.map(label => cleanLabel(label)))}
                   />
                 </label>
+                <button className="compare-mode" onClick={() => changeMode(!comparing)}>
+                  <ArrowsLeftRight size={16} weight="bold" aria-hidden />
+                  {comparing ? 'Satu lokasi' : 'Bandingkan'}
+                </button>
                 {!comparing && shareSource &&
                   <button className="share-open" onClick={() => setSharing(true)}>Bagikan</button>}
                 {comparing && pins.length < slots.length && (
@@ -1273,12 +1277,11 @@ function App() {
                 nearest={nearest}
                 removePin={removePin}
                 loadingRoads={roads === undefined}
-                gateStatus={gates ? 'ready' : gates === null ? 'missing' : 'loading'}
+                gatesReady={!!gates}
                 rows={rows}
                 comparing={comparing}
                 active={active}
                 choose={choose}
-                retryGates={retryGates}
                 enableRail={railStatus === 'ready' && !modes.length ? () => {
                   setModes(network.modes)
                   setHideRail(false)
@@ -1382,7 +1385,7 @@ function App() {
         modes={visibleModes}
         toggle={toggle}
         visibility={focus ? { gates: true, roads: false } : visibility}
-        unavailable={{ gates: gates === null, roads: tab === 'Gabungan' && roads === null }}
+        unavailable={{ gates: gates === null, roads: roads === null }}
         toggleRoad={(key) => {
           setFocus(false)
           setVisibility({ ...visibility, [key]: !(focus ? key === 'gates' : visibility[key]) })

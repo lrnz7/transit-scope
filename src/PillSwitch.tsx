@@ -4,7 +4,7 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 type Option = { label: string; icon?: Icon; ariaLabel?: string; disabled?: boolean; title?: string }
 type Gesture = { id: number; start: number; initial: number; travel: number }
 type Props = {
-  className: 'mode-picker' | 'score-mode' | 'base-picker'
+  className: 'score-mode' | 'base-picker'
   label: string
   options: [Option, Option]
   value: boolean

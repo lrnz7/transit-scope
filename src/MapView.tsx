@@ -691,12 +691,13 @@ function Markers({
   }
 
   const labeled: L.Point[] = []
-  const gateLabels = report && nearest[active]?.map(({ name, coordinates, meters }) => {
+  const gateLabels = report && nearest[active]?.map(({ name, coordinates, meters }, index) => {
     const pt = pos(coordinates)
-    if (!available.contains(pt) || labeled.some(other => other.distanceTo(pt) < 40)) return null
-    const width = Math.min(mobile() ? 144 : 216, Math.max(124, name.length * 8))
-    const height = 18 + 16 * Math.ceil(name.length * 8 / width)
-    const target = placeLabel(pt, width, height, false, 18)
+    const first = index === 0
+    if ((!first && !available.contains(pt)) || labeled.some(other => other.distanceTo(pt) < 40)) return null
+    const width = mobile() ? 120 : Math.min(216, Math.max(124, name.length * 8))
+    const height = 15 * (1 + Math.ceil(name.length * 8 / width))
+    const target = placeLabel(pt, width, height, first, 16)
     if (!target) return null
     labeled.push(pt)
     return (
@@ -737,12 +738,17 @@ function Markers({
               aria-label={'Stasiun ' + p.name}
               tabIndex={available.contains(pt) && !controls.some((b) => b.contains(pt)) ? 0 : -1}
               onClick={(e) => {
-                e.stopPropagation()
-                if (!e.detail) return inspect(station)
+                if (!e.detail) {
+                  e.stopPropagation()
+                  return inspect(station)
+                }
                 const where = map.mouseEventToLayerPoint(e.nativeEvent)
                 const closest = stops.reduce((a, b) =>
                   a.pt.distanceTo(where) < b.pt.distanceTo(where) ? a : b,
                 )
+                // Let Leaflet handle taps outside the visible dot on dense overview maps.
+                if (zoom < 13 && closest.pt.distanceTo(where) > 10) return
+                e.stopPropagation()
                 inspect(closest.station)
               }}
             >

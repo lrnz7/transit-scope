@@ -155,7 +155,7 @@ def local_data(page):
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
-    for w, h in [(390, 844), (360, 740), (1440, 900), (1280, 720)]:
+    for w, h in [(390, 844), (360, 740), (1440, 900), (1280, 720), (1280, 800)]:
         page = browser.new_page(viewport={'width': w, 'height': h}, has_touch=w < 760,
                                 reduced_motion='reduce', service_workers='block',
                                 permissions=['clipboard-read', 'clipboard-write'])

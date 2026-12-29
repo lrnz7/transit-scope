@@ -275,7 +275,6 @@ small {
 .grab {
   width: 100%;
   flex: none;
-  margin-bottom: -8px;
   position: relative;
   border-radius: 20px 20px 0 0;
   touch-action: none;
@@ -921,6 +920,7 @@ article p {
   border-radius: 50%;
 }
 .station span {
+  pointer-events: none;
   position: relative;
   z-index: 1;
   border: 3px solid var(--rail);
@@ -969,6 +969,8 @@ article p {
 }
 .gate-tag {
   color: #173e84;
+  background: rgb(255 255 255 / 94%);
+  border-radius: 4px;
   text-align: center;
   font-size: 12px;
   white-space: normal;

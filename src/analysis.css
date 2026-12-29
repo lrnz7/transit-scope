@@ -44,9 +44,6 @@ header h1 {
   -webkit-user-select: none;
   user-select: none;
 }
-.mode-picker {
-  margin: 12px 0 6px;
-}
 .pill-inner, .pill-overlay {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -422,9 +419,6 @@ footer:has(.save) > .save {
   text-decoration: underline;
 }
 @media (width >= 760px) and (height < 810px) {
-  .mode-picker {
-    margin-block: 8px 0;
-  }
   .slot-pair {
     margin-top: 10px;
   }
@@ -441,7 +435,7 @@ footer:has(.save) > .save {
 }
 @media (width < 760px) {
   main {
-    --peek: 236px;
+    --peek: 164px;
     --sheet: calc(var(--peek) + env(safe-area-inset-bottom));
   }
   main.comparing {
@@ -465,9 +459,6 @@ footer:has(.save) > .save {
   .panel .results {
     left: -44px;
     width: calc(100% + 92px);
-  }
-  .mode-picker {
-    margin: 4px 0 2px;
   }
   .slot-pair {
     margin: 7px 0 0;
@@ -502,7 +493,6 @@ footer:has(.save) > .save {
   }
 }
 @media (width < 365px) {
-  .mode-picker,
   .compare-actions button,
   footer:has(.save) > button {
     font-size: 12px;
@@ -552,9 +542,6 @@ footer:has(.save) > .save {
   main:not(.expanded) .verdict {
     min-height: 28px;
     font-size: 12px;
-  }
-  main:not(.expanded) .grab {
-    margin-bottom: -16px;
   }
 }
 @media (width < 760px) {
@@ -638,6 +625,35 @@ footer:has(.save) > .save {
   background: #edf1fa;
   box-shadow: inset 0 0 0 1px var(--blue);
 }
+.active-profile {
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 700;
+}
+.access-index > .active-profile {
+  display: block;
+  margin-bottom: 4px;
+}
+.profiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.profiles button {
+  flex-direction: column;
+  gap: 0;
+  padding: 4px 2px;
+  line-height: 18px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.profiles button[aria-pressed='true'] {
+  color: white;
+  background: var(--blue);
+}
+.profiles button span {
+  font-size: 12px;
+}
 .access-index .toll-weight { color: var(--toll-text); }
 .access-index .weight-labels {
   display: flex;
@@ -684,7 +700,7 @@ footer:has(.save) > .save {
 }
 @media (width < 760px) {
   main:not(.expanded) .pin-info,
-  main:not(.expanded) .access-index > :is(h3, button, input),
+  main:not(.expanded) .access-index > :is(.profiles, button, input),
   main:not(.expanded) .verdict {
     display: none;
   }
@@ -700,14 +716,6 @@ footer:has(.save) > .save {
   main:not(.expanded) .access-index p {
     margin: 0;
     font-size: 13px;
-  }
-  main:not(.expanded) .index-pins strong {
-    font-size: 20px;
-  }
-}
-@media (width < 760px) and (height < 565px) {
-  main:not(.expanded) .mode-picker {
-    display: none;
   }
 }
 .index-pins button {
@@ -726,6 +734,47 @@ footer:has(.save) > .save {
 .index-score span {
   color: var(--muted);
   white-space: nowrap;
+}
+.score-line, .component-scores {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  text-align: center;
+  align-items: center;
+}
+.component-scores {
+  grid-template-columns: repeat(2, 1fr);
+}
+.score-line .index-score {
+  display: block;
+  color: var(--blue);
+}
+.score-line .index-score strong, .component-scores dd {
+  font-size: 22px;
+  font-weight: 750;
+  line-height: 1.2;
+}
+.component-scores > div {
+  display: flex;
+  flex-direction: column-reverse;
+  border-left: 1px solid var(--rule);
+}
+.score-line .index-score span, .component-scores dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.comparing .score-line {
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+.comparing .score-line .index-score {
+  display: flex;
+  justify-content: center;
+}
+.comparing .score-line .index-score strong, .comparing .component-scores dd {
+  font-size: 18px;
+}
+.comparing .component-scores > div:first-child {
+  border: 0;
 }
 .priority {
   flex-wrap: wrap;
@@ -784,12 +833,10 @@ footer:has(.save) > .save {
   font-size: 12px;
 }
 @media (width < 760px) and (height >= 565px) {
-  main:has(.access-index) {
-    --peek: 256px;
-  }
-  main.comparing:has(.access-index) {
-    --peek: 292px;
-  }
+  main:has(.access-index) { --peek: 184px; }
+  main:has(.active-profile), main.comparing:has(.access-index) { --peek: 224px; }
+  main.comparing:has(.active-profile) { --peek: 284px; }
+  main:has(.ranking):has(.active-profile) { --peek: 240px; }
 }
 @media (width < 760px) {
   main:not(.expanded) .index-pins p {
@@ -816,8 +863,6 @@ footer:has(.save) > .save {
   width: 44px;
   padding: 0;
   color: inherit;
-}
-.comparing .access-pin > .remove-pin {
   margin-right: 0;
 }
 .gate-list li {
@@ -851,6 +896,7 @@ footer:has(.save) > .save {
   margin-block: 8px;
 }
 .pin-tools label {
+  flex: 1;
   min-width: 0;
   font-weight: 700;
 }
@@ -868,6 +914,11 @@ footer:has(.save) > .save {
   white-space: nowrap;
   font-weight: 700;
   color: var(--blue);
+}
+.compare-mode {
+  flex: none;
+  font-size: 13px;
+  gap: 4px;
 }
 .slot-pair button span, .access-pin > button[aria-pressed] {
   min-width: 0;
@@ -921,6 +972,8 @@ footer:has(.save) > .save {
 .access-distances {
   display: flex;
   flex-wrap: wrap;
+  justify-content: space-around;
+  margin-top: 8px;
   gap: 0 12px;
   color: #43546a;
   font-size: 12px;
@@ -956,7 +1009,19 @@ footer:has(.save) > .save {
 .gate-list li span:first-child { flex: 1; overflow-wrap: anywhere; }
 .gate-list a { line-height: 44px; min-width: 44px; text-align: center; }
 @media (width < 760px) {
-  main:not(.expanded) .pin-tools:not(.pending),
+  .pin-tools .compare-mode {
+    position: absolute;
+    top: 0;
+    right: calc(var(--pad) + env(safe-area-inset-right));
+  }
+  main:not([data-sheet='closed']) .sheet:has(.compare-mode) .grab {
+    width: calc(100% - 232px);
+    align-self: center;
+  }
+  main:not(.expanded) .pin-tools:not(.pending) {
+    display: contents;
+  }
+  main:not(.expanded) .pin-tools:not(.pending) > :not(.compare-mode),
   main:not(.expanded) .calculation,
   main:not(.expanded) .ranking .rank-label,
   main:not(.expanded) .ranking thead,
@@ -1127,27 +1192,24 @@ main {
     color: #142137;
   }
   main:not(.expanded) .tj-pins ~ .tj-score { display: none; }
-  main:not(.expanded) .score-mode ~ .empty { padding-block: 4px; font-size: 13px; }
+  main:not(.expanded) .empty { padding-block: 4px; font-size: 13px; }
   .score-mode { margin-bottom: 4px; }
   .tj-score { gap: 12px; }
 }
 @media (width < 760px) and (height >= 565px) {
-  main:has(.access-index):has(.tj-error) { --peek: 314px; }
+  main:has(.score-mode) { --peek: 208px; }
+  main:has(.score-mode):has(.score) { --peek: 256px; }
+  main:has(.score-mode):has(.tj-score) { --peek: 300px; }
+  main.comparing:has(.score-mode) { --peek: 232px; }
+  main:has(.score-mode):has(.access-warning) { --peek: 320px; }
+  main:not(.expanded) .score:not(.tj-score) { padding: 6px 12px; gap: 12px; }
+  main:not(.expanded) .score:not(.tj-score) .gauge { width: 56px; height: 56px; }
+  main:not(.expanded) .score:not(.tj-score) .gauge strong { font-size: 20px; }
+  main:not(.expanded) .score:not(.tj-score) .gauge small { font-size: 10px; }
+  main:has(.access-index):has(.tj-error) { --peek: 308px; }
   main:has(.access-index):has(.tj-error ~ .tj-error, .tj-error ~ .access-index .tj-error) { --peek: 360px; }
-  main:has(.score-mode) { --peek: 256px; }
-  main:has(.score-mode):has(.score) { --peek: 340px; }
-  main:has(.score-mode):has(.tj-score) { --peek: 354px; }
-  main.comparing:has(.score-mode) { --peek: 274px; }
-  main:has(.score-mode):has(.access-warning) { --peek: 402px; }
 }
 @media (width < 760px) and (565px <= height < 640px) {
-  main:not(.comparing):has(.score) { --peek: 300px; }
-  main:not(.comparing):has(.tj-score) { --peek: 328px; }
-  main:not(.comparing):has(.access-warning) { --peek: 370px; }
-  main:not(.expanded) .score { padding-block: 4px; }
-  main:not(.expanded) .gauge { width: 44px; height: 44px; }
-  main:not(.expanded) .gauge strong { font-size: 16px; }
-  main:not(.expanded) .gauge small { font-size: 10px; }
   main:not(.expanded) .tj-score h2 { font-size: 14px; line-height: 16px; }
   main:not(.expanded) .tj-estimate { margin-top: 0; }
 }
