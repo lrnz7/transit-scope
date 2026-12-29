@@ -15,6 +15,8 @@ Gunakan [Overpass Turbo](https://overpass-turbo.eu/). Ekspor gerbang sebagai Geo
 
 ### Gerbang tol
 
+Kueri gardu ini hanya untuk pemeriksaan. Dataset produksi memakai titik akses dari `scripts/build-toll-access.py` dengan jenis `entry` atau `both`. Simpan bukti nama gardu di `gate_names` dan petunjuk jalur di `osm_hint`. Jika nama belum dapat dipastikan, pertahankan `name: null`.
+
 ```overpass
 [out:json][timeout:180];
 nwr["barrier"="toll_booth"](-6.95,106.2,-5.85,107.35);
@@ -45,13 +47,13 @@ node scripts/validate-geojson.mjs
 
 Builder menyambung ruas sekelas yang bertemu di ujung tanpa percabangan, lalu menyederhanakan garis dengan toleransi 1,3 m yang dikonversi ke derajat memakai radius bumi 6.371.008,8 m. Pembulatan lima desimal dilakukan setelah penyambungan agar ruas pendek tetap terwakili. Setiap kelas menjadi satu MultiLineString dengan ID sesuai kelas. Pemeriksaan jarak membandingkan 198 titik dengan geometri mentah dan menolak selisih di atas 5 m.
 
-Kelas OSM ini memberi pendekatan visual jaringan arteri. Klasifikasi resmi bisa berbeda. Evaluasi kelas jalan sekitar Kosambi 2 setelah v8.0.0.
+Kelas OSM ini memberi pendekatan visual jaringan arteri. Klasifikasi resmi bisa berbeda. Setelah v8.0.0, evaluasi kelas jalan sekitar Kosambi 2 dan cakupan nonpersegi. Pada snapshot arteri 29 Desember 2026, sudut barat daya, tenggara dan timur laut berjarak sekitar 6–15 km dari ruas terdekat.
 
 ## Pemeriksaan gerbang di QGIS
 
 - [ ] Potong cakupan dan periksa hasil di tepi batas. Singkirkan fitur yang tidak relevan.
-- [ ] Kelompokkan gardu dobel menurut nama gerbang yang sudah diverifikasi. Pilih satu titik representatif per nama gerbang dan periksa letaknya pada jalur akses.
-- [ ] Gunakan Refactor Fields untuk membentuk properti sesuai tabel. Ekspor ke EPSG:4326 dengan presisi lima desimal dan periksa kembali titik ganda.
+- [ ] Bandingkan `osm_ref`, arah, ramp dan koordinat sebelum menandai duplikat. Pertahankan akses berbeda yang menuju gardu yang sama.
+- [ ] Periksa posisi di EPSG:4326 dan pertahankan presisi koordinat sumber saat mengoreksi nama.
 - [ ] Jalankan `node scripts/validate-geojson.mjs`. Mulai ulang server Vite atau jalankan ulang build setelah menambah atau menghapus berkas.
 
 ## Interpretasi skor

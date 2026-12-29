@@ -90,6 +90,29 @@ def cluster(rows):
             groups[row["highway_name"]].append([row])
 
 
+def gate_identity(gate_names, override):
+    if override is not None:
+        return override["name"], override["verified"]
+    if len(gate_names) != 1:
+        return None, False
+    name = " ".join(gate_names[0].split())
+    if (re.search(r"(node|way|relation)/", name, re.I)
+            or not re.search(r"[a-zA-Z]{3,}", name)
+            or re.fullmatch(r"[A-Z]{1,5}[- ]*\d*", name)):
+        return None, False
+    name = re.sub(r"^(?:Toll Gate|Gerbang Tol) ", "Gerbang Tol ", name, flags=re.I)
+    if name == "Gerbang Tol ampera 2":
+        name = "Gerbang Tol Ampera 2"
+    return name, False
+
+
+def refresh_names(data, overrides):
+    for feature in data["features"]:
+        props = feature["properties"]
+        override = overrides.get(props["osm_ref"])
+        props["name"], props["verified"] = gate_identity(props["gate_names"], override)
+
+
 def build(elements, *, max_ways=MAX_WAYS, max_meters=MAX_METERS, audit_trails=False,
           exclusions=None, overrides=None):
     exclusions = exclusions or {}
@@ -225,24 +248,18 @@ def build(elements, *, max_ways=MAX_WAYS, max_meters=MAX_METERS, audit_trails=Fa
             return next(iter(values)) if len(values) == 1 else None
 
         gate_names = sorted(booths)
-        name = gate_names[0] if len(gate_names) == 1 else None
-        if name is not None and (re.search(r"(node|way|relation)/", name, re.I)
-                     or not re.search(r"[a-zA-Z]{3,}", name)
-                     or re.fullmatch(r"[A-Z]{1,5}[- ]*\d*", name)):
-            name = None
+        ref = f"node/{n}"
+        name, verified = gate_identity(gate_names, overrides.get(ref))
+        if ref in overrides:
+            matched.add(ref)
         key = f"toll-access-{n}"
         assumed = any(i in core and "oneway" not in tags[i] for group in paths.values()
                       for route in group for i in route["links"])
-        props = dict(id=key, cluster_id=key, osm_ref=f"node/{n}", name=name, gate_names=gate_names, osm_hint=hints,
+        props = dict(id=key, cluster_id=key, osm_ref=ref, name=name, gate_names=gate_names, osm_hint=hints,
                      access_type="both" if len(paths) == 2 else next(iter(paths)),
                      road_class="|".join(sorted({tags[i]["highway"] for i in road_ids})),
                      highway_name=unique("name"), highway_ref=unique("ref"),
-                     oneway_assumed=assumed, source="osm_overpass", verified=False)
-        ref = props["osm_ref"]
-        if ref in overrides:
-            matched.add(ref)
-            props["name"] = overrides[ref]["name"]
-            props["verified"] = overrides[ref]["verified"]
+                     oneway_assumed=assumed, source="osm_overpass", verified=verified)
         features.append(dict(type="Feature", properties=props, geometry=dict(
             type="Point", coordinates=[nodes[n]["lon"], nodes[n]["lat"]])))
         log("candidate", n, **{k: v for k, v in props.items() if k != "osm_ref"},
@@ -292,11 +309,25 @@ def scoring_features(features):
     return [f for f in features if f["properties"]["access_type"] in {"entry", "both"}]
 
 
+def write_production(target, data):
+    target.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf8", newline="\n")
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--production", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--production", action="store_true")
+    mode.add_argument("--refresh-names", action="store_true",
+                      help="Reapply booth names and overrides to the current production snapshot")
     args = parser.parse_args()
     scripts = Path(__file__).resolve().parent
+    target = scripts.parent / "public/data/toll-gates.geojson"
+    overrides = json.loads((scripts / "toll-name-overrides.json").read_text(encoding="utf8"))
+    if args.refresh_names:
+        data = json.loads(target.read_bytes())
+        refresh_names(data, overrides)
+        write_production(target, data)
+        return
     raw = json.loads((TMP / "osm-tol-raw.json").read_text(encoding="utf8"))
     elements = raw["elements"]
     for kind in ("node", "way"):
@@ -306,15 +337,14 @@ def main():
     features, audit = build(
         elements,
         exclusions=json.loads((scripts / "toll-exclusions.json").read_text(encoding="utf8")),
-        overrides=json.loads((scripts / "toll-name-overrides.json").read_text(encoding="utf8")),
+        overrides=overrides,
     )
     data = dict(type="FeatureCollection", attribution="© OpenStreetMap contributors, ODbL", features=features)
     if args.production:
         print(Counter(f["properties"]["access_type"] for f in features))
         data["features"] = scoring_features(features)
         data["snapshot"] = raw["osm3s"]["timestamp_osm_base"]
-        target = scripts.parent / "public/data/toll-gates.geojson"
-        target.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf8", newline="\n")
+        write_production(target, data)
         print("production", len(data["features"]))
         return
     (TMP / "toll-access-candidate.geojson").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf8")

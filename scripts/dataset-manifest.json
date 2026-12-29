@@ -70,7 +70,7 @@
     "expectedFeatures": 280,
     "source": "OpenStreetMap contributors / Overpass API (ODbL)",
     "snapshot": "2026-12-28T15:46:21Z",
-    "sha256": "5a2c5f32e9ec6639d20506fe05988bb05c0b2fe9ea1cb1a63aa9af529d740f29",
+    "sha256": "020414c16d017b18679741c15f03d09ee6f05d257d6d050529bbc1121154c55a",
     "dependsOn": [],
     "knownWarnings": []
   },

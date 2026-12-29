@@ -93,8 +93,10 @@ def verify(browser, width, height):
     snapshot('overview')
     button('Perkecil').click()
     styles(1.8, 0.72)
+    page.wait_for_function("!document.querySelector('.leaflet-zoom-anim')")
     button('Perbesar').click()
     styles(2.4, 0.72)
+    page.wait_for_function("!document.querySelector('.leaflet-zoom-anim')")
     assert LINK not in files
     expect(page.locator(LINKS)).to_have_count(0)
     for _ in range(2):
