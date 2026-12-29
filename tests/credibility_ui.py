@@ -52,7 +52,7 @@ def visual_patch(browser, width, height):
     if width < 760:
         expect(page.locator('main')).to_have_attribute('data-sheet', 'full')
     expect(page.locator('.profiles')).to_be_in_viewport(ratio=1)
-    slider = page.get_by_role('slider', name='Bobot tol')
+    slider = page.get_by_role('slider', name='Bobot kereta')
     toggle = button(page, 'Atur bobot sendiri')
     expect(toggle).to_have_attribute('aria-expanded', 'false')
     expect(slider).to_have_count(0)
@@ -61,23 +61,28 @@ def visual_patch(browser, width, height):
     expect(options).to_have_count(3)
     assert options.evaluate_all("""buttons => buttons.every(b =>
         b.offsetTop === buttons[0].offsetTop && b.offsetWidth >= 44 && b.offsetHeight >= 44 &&
-        b.scrollWidth <= b.clientWidth)""")
+        b.scrollWidth <= b.clientWidth && b.innerText.trim().split('\\n').length === 2)""")
     toggle.press('Enter')
-    expect(slider).to_have_value('75')
-    slider.fill('39')
-    expect(page.locator('.weight-labels span')).to_have_text(['Kereta 61%', 'Tol 39%'])
-    expect(page.locator('.active-profile')).to_have_text('Custom 61/39')
-    expect(slider).to_have_attribute('aria-valuetext', 'Kereta 61%, Tol 39%')
-    assert page.locator('.weight-labels').evaluate('e => getComputedStyle(e).backgroundImage').count('61%') == 2
+    expect(slider).to_have_value('25')
+    pill = page.locator('.profiles .pill-thumb')
+    for rail in (25, 69):
+        slider.fill(str(rail))
+        expect(pill).to_have_count(0)
+        expect(page.locator('.weight-labels span')).to_have_text([f'Kereta {rail}%', f'Tol {100-rail}%'])
+        expect(slider).to_have_attribute('aria-valuetext', f'Kereta {rail}%, Tol {100-rail}%')
+        assert slider.evaluate('e => getComputedStyle(e).backgroundImage').count(f'{rail}%') == 2
     slider.press('ArrowRight')
-    expect(page.locator('.active-profile')).to_have_text('Custom 60/40')
-    slider.fill('75')
+    expect(page.locator('.active-profile')).to_have_text('Fokus kereta 70/30')
+    expect(pill).to_be_visible()
+    assert abs(pill.bounding_box()['x'] - options.first.bounding_box()['x']) < 1
+    slider.fill('27')
     slider.press('ArrowLeft')
     expect(page.locator('.active-profile')).to_have_text('Custom 26/74')
     toggle.click()
     expect(slider).to_have_count(0)
     expect(page.get_by_text('Kereta 26% · Tol 74%', exact=True)).to_be_visible()
     options.nth(1).click()
+    assert abs(pill.bounding_box()['x'] - options.nth(1).bounding_box()['x']) < 1
     expect(page.locator('.active-profile')).to_have_text('Seimbang 50/50')
     expect(page.locator('.index-score strong')).to_have_text('41/100')
     fits()

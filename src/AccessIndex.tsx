@@ -121,6 +121,15 @@ export function AccessIndex({
   const combined = tab === 'Gabungan'
   const ranked = rows.length > 2 && rows.find(row => row.index === active)
   const preset = presets.find(p => p.transit === w.transit)
+  const slotWidth = 100 / presets.length
+  const slotIndex = preset ? presets.indexOf(preset) : 0
+  const clip = `inset(0 ${(presets.length - 1 - slotIndex) * slotWidth}% 0 ${slotIndex * slotWidth}% round 999px)`
+  const labels = presets.map(p => (
+    <span className="pill-label" key={p.name}>
+      {p.name}
+      <span>{p.transit}/{p.toll}</span>
+    </span>
+  ))
   const profile = combined && (
     <span className="active-profile">
       {ranked && 'Pin ' + slots[active] + ' · '}{preset?.name ?? 'Custom'} {w.transit}/{w.toll}
@@ -210,22 +219,28 @@ export function AccessIndex({
       {combined ? (
         <>
           <PriorityHelp />
-          <div ref={profiles} className="profiles" role="group" aria-label="Profil penilaian">
-            {presets.map(p => (
-              <button key={p.name} aria-pressed={preset === p}
-                onClick={() => setPercent(p.transit)}>
-                {p.name}
-                <span>{p.transit}/{p.toll}</span>
-              </button>
-            ))}
+          <div ref={profiles} className="profiles pill-switch" role="group" aria-label="Profil penilaian">
+            <div className="pill-inner">
+              {presets.map((p, i) => (
+                <button key={p.name} aria-pressed={preset === p} onClick={() => setPercent(p.transit)}>
+                  {labels[i]}
+                </button>
+              ))}
+              {preset && (
+                <>
+                  <span className="pill-thumb" aria-hidden style={{ width: slotWidth + '%', transform: `translateX(${slotIndex * 100}%)` }} />
+                  <div className="pill-overlay" aria-hidden style={{ clipPath: clip, WebkitClipPath: clip }}>{labels}</div>
+                </>
+              )}
+            </div>
           </div>
           <button aria-expanded={manual} onClick={() => setManual(!manual)}>
             Atur bobot sendiri <span aria-hidden>{manual ? '−' : '+'}</span>
           </button>
           {!manual && !preset && <p>Kereta {w.transit}% · Tol {w.toll}%</p>}
-          {manual && <p id="weight-help">Geser ke kiri untuk menambah bobot kereta, ke kanan untuk tol.</p>}
+          {manual && <p id="weight-help">Geser batas ke kanan untuk bobot kereta, ke kiri untuk tol.</p>}
           {manual && (
-            <p className="weight-labels" style={{ '--rail-share': w.transit + '%' } as CSSProperties}>
+            <p className="weight-labels">
               <span>Kereta {w.transit}%</span>
               <span className="toll-weight">Tol {w.toll}%</span>
             </p>
@@ -235,11 +250,12 @@ export function AccessIndex({
               type="range"
               min="0"
               max="100"
-              aria-label="Bobot tol"
+              aria-label="Bobot kereta"
               aria-describedby="weight-help"
               aria-valuetext={w.transit === 50 ? 'Seimbang, Kereta 50%, Tol 50%' : `Kereta ${w.transit}%, Tol ${w.toll}%`}
-              value={w.toll}
-              onChange={(e) => setPercent(100 - e.target.valueAsNumber)}
+              style={{ '--rail-share': w.transit + '%' } as CSSProperties}
+              value={w.transit}
+              onChange={(e) => setPercent(e.target.valueAsNumber)}
             />
           )}
         </>

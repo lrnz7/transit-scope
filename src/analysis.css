@@ -97,11 +97,11 @@ header h1 {
   color: var(--blue);
   transition: clip-path var(--pill-motion);
 }
-.score-mode .pill-thumb {
+:is(.score-mode, .profiles) .pill-thumb {
   background: var(--blue);
   box-shadow: 0 2px 8px rgb(15 23 42 / 16%);
 }
-.score-mode .pill-overlay {
+:is(.score-mode, .profiles) .pill-overlay {
   color: white;
 }
 .pill-inner[data-dragging='true'] button {
@@ -642,28 +642,26 @@ footer:has(.save) > .save {
   text-underline-offset: 3px;
 }
 .profiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  padding: 3px;
-  background: #f1f5fa;
-  border: 1px solid var(--rule);
-  border-radius: 12px;
+  --pill-motion: 200ms ease-out;
+  border-radius: 999px;
   scroll-margin-block: 52px;
 }
-.profiles button {
+.profiles .pill-inner, .profiles .pill-overlay {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.access-index .profiles button {
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  box-shadow: none;
+}
+.profiles .pill-label {
   flex-direction: column;
   gap: 0;
   padding: 4px 2px;
   line-height: 18px;
-  font-size: 13px;
-  color: var(--muted);
 }
-.profiles button[aria-pressed='true'] {
-  color: white;
-  background: var(--blue);
-}
-.profiles button span {
+.profiles .pill-label span {
   font-size: 12px;
 }
 .access-index .toll-weight { color: var(--toll-text); }
@@ -672,10 +670,7 @@ footer:has(.save) > .save {
   justify-content: space-between;
   font-weight: 700;
   color: var(--blue);
-  padding-bottom: 12px;
   margin-bottom: 0;
-  background: linear-gradient(to right, var(--blue) var(--rail-share), var(--orange) var(--rail-share))
-    bottom / 100% 6px no-repeat;
 }
 .access-index input[type="range"] {
   --accent: #526177;
@@ -683,7 +678,9 @@ footer:has(.save) > .save {
   width: 100%;
   height: 44px;
   appearance: none;
-  background: linear-gradient(#8591a3, #8591a3) center / 100% 3px no-repeat;
+  /* The thumb's center travels from half a thumb inside each edge. */
+  background: linear-gradient(to right, var(--blue) var(--rail-share), var(--orange) var(--rail-share))
+    center / calc(100% - var(--thumb)) 6px no-repeat;
   cursor: pointer;
 }
 .access-index input::-webkit-slider-thumb {
