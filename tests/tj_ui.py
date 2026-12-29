@@ -20,7 +20,7 @@ def start(browser, width=1440, height=900, offline=False):
     page.route("**/_vercel/**", lambda r: r.fulfill(content_type="application/javascript", body=""))
     page.goto(URL)
     page.locator(".map.leaflet-container").wait_for()
-    expect(button(page, "Rel Saja")).to_have_attribute("aria-pressed", "true")
+    expect(button(page, "Kereta")).to_have_attribute("aria-pressed", "true")
     return page
 
 
@@ -42,7 +42,7 @@ def verify(browser, width, height):
     assert stations and not requests
     assert not page.evaluate("performance.getEntriesByType('resource').some(r=>r.name.includes('tj-stops'))")
     button(page, "TransJakarta saja").click()
-    expect(page.locator(".tj-score")).to_contain_text("Estimasi jarak lurus")
+    expect(page.locator(".tj-score")).to_contain_text("Jarak garis lurus")
     expect(page.locator(ACCESS)).to_have_count(1)
     expect(page.locator(".station,.walk-report,.calculation")).to_have_count(0)
     expect(page.locator(".tj-details li")).to_have_count(3)
@@ -63,10 +63,13 @@ def verify(browser, width, height):
     switch.click()
     expect(page.locator(".tj-zones")).to_contain_text("Zona belum tersedia")
     assert len(zones) == 1 and page.locator(".tj-score").inner_text() == baseline
+    button(page, "Coba lagi").click()
+    expect(page.locator(".tj-zones")).to_contain_text("Zona belum tersedia")
+    assert len(zones) == 2
     assert page.locator(".sheet-body").evaluate("e=>e.scrollWidth<=e.clientWidth")
     switch.click()
     expect(switch).to_have_attribute("aria-checked", "false")
-    button(page, "Rel Saja").click()
+    button(page, "Kereta").click()
     expect(page.locator(CANVAS)).to_have_count(0)
     expect(page.locator(ACCESS)).to_have_count(0)
     expect(page.locator(".station")).to_have_count(stations)
@@ -76,7 +79,7 @@ def verify(browser, width, height):
     if width < 760:
         button(page, "Ringkas laporan").click()
     old = page.locator(".tj-details").text_content()
-    page.locator(".map").click(position={"x": width // 2, "y": 150})
+    page.locator(".map").click(position={"x": width // 2 + 45, "y": height // 2 - 110})
     expect(page.locator(".tj-details")).not_to_have_text(old)
     if width >= 760:
         button(page, "Bandingkan").click()
@@ -84,7 +87,7 @@ def verify(browser, width, height):
         expect(page.locator(".tj-pins button")).to_have_count(2)
         button(page, "Pin A").click()
         expect(page.locator(".tj-score")).to_be_visible()
-        button(page, "Rel Saja").click()
+        button(page, "Kereta").click()
         expect(page.locator(".comparison")).to_be_visible()
     assert len(requests) == 1 and not errors, (len(requests), errors)
     print("TJ pin, mode, viewport", width, height, "OK")
@@ -99,7 +102,7 @@ def recover(browser):
     button(page, "TransJakarta saja").click()
     expect(page.locator(".sheet [role=status]")).to_contain_text("Memuat halte")
     expect(page.locator(ACCESS)).to_have_count(0)
-    button(page, "Rel Saja").click()
+    button(page, "Kereta").click()
     expect(page.locator(".score")).to_be_visible()
     button(page, "TransJakarta saja").click()
     assert len(pending) == 1
@@ -196,7 +199,7 @@ def geometry(browser):
     assert next(line["end"] for line in lines if not line["dashed"]) == coords["B00106P"]
     end = page.evaluate("xy => tjMap.latLngToContainerPoint(xy)", coords["B00106P"][::-1])
     page.mouse.move(end["x"], end["y"])
-    expect(page.locator(".tj-tooltip")).to_contain_text("Di luar 1.200 m")
+    expect(page.locator(".tj-tooltip")).to_contain_text("Di luar 1,2 km")
 
     drop(-6.250507, 106.873562)
     button(page, "Bandingkan").click()
@@ -208,7 +211,7 @@ def geometry(browser):
     check(1)
     button(page, "Hapus Pin A").click()
     check(0)
-    button(page, "Single").click()
+    button(page, "Satu lokasi").click()
     drop(-6.2056, 106.8223)
     box = page.locator(".tj-pin").bounding_box()
     page.mouse.move(box["x"] + 20, box["y"] + 20)
@@ -217,12 +220,12 @@ def geometry(browser):
     page.mouse.up()
     expect(page.locator(".pin-info")).not_to_contain_text("-6.20560")
     check(1)
-    for tab in ("Rel Saja", "Tol", "Gabungan"):
+    for tab in ("Kereta", "Tol", "Kereta + Tol"):
         button(page, tab).click()
         check(0)
         expect(page.locator(".tj-tooltip")).to_have_count(0)
         expect(page.locator(".station").first).to_be_attached()
-        if tab != "Rel Saja":
+        if tab != "Kereta":
             button(page, "Transit").click()
         button(page, "TransJakarta saja").click()
         check(1)
@@ -241,7 +244,7 @@ def offline(browser):
     page.context.set_offline(True)
     page.reload()
     page.locator(".map.leaflet-container").wait_for()
-    expect(button(page, "Rel Saja")).to_have_attribute("aria-pressed", "true")
+    expect(button(page, "Kereta")).to_have_attribute("aria-pressed", "true")
     button(page, "TransJakarta saja").click()
     page.locator(".map").press("Enter")
     expect(page.locator(".tj-score")).to_be_visible()

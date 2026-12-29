@@ -77,9 +77,9 @@ test('tolak seluruh backup jika ada satu entri salah, tanpa mengubah data lama',
 
 test('favorit lima pin dan label bertahan saat ekspor dan impor', async () => {
   const extra = [
-    [106.7, -6],
-    [106.8, -6],
-    [106.9, -6],
+    [106.7, -6.25],
+    [106.8, -6.25],
+    [106.9, -6.25],
   ]
   const labels = ['Kos A', 'Kos B', '', '', 'Kos E']
   const item = await saveFavorite('Kos', { ...pair, extra, labels })
@@ -129,5 +129,14 @@ test('Impor memeriksa properti terlarang di semua tingkat dan batas berkas', asy
   })), /5.000/)
   await assert.rejects(importBackup(JSON.stringify({
     ...backup, description: 'é'.repeat(maxBackupBytes / 2),
-  })), /5 MiB/)
+  })), /5 MB/)
+})
+
+test('favorit dan pemulihan cadangan menolak titik terpencil di dalam batas persegi', async () => {
+  const outside = { ...pair, extra: [[106.8, -6]] }
+  await assert.rejects(saveFavorite('Laut', outside), /di luar cakupan/)
+  const invalid = { ...outside, id: 'test', name: 'Laut', updatedAt: new Date().toISOString() }
+  await assert.rejects(importBackup(JSON.stringify({
+    format: 'Jangkau', version: 1, favorites: [invalid],
+  })), /di luar cakupan/)
 })

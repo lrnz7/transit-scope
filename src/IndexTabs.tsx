@@ -47,7 +47,7 @@ export function IndexTabs({ value, onChange }: { value: IndexTab; onChange: (tab
             e.currentTarget.parentElement!.querySelectorAll('button')[next].focus()
             onChange(tabs[next])
           }}
-        >{name}</button>
+        >{name === 'Gabungan' ? 'Kereta + Tol' : name}</button>
       ))}
       <span aria-hidden style={{
         transform: `translateX(${(preview ?? active) * 100}%)`,

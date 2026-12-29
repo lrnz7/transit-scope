@@ -131,3 +131,12 @@ test('Nama buku alamat tidak menjadi label tautan lokasi', async t => {
   assert.ok(!url.href.includes(home.name))
   assert.deepEqual(decodeShareUrl(url.search).pins, [{ point: home.point, label: '' }])
 })
+
+test('alamat lama tetap bisa dihapus, penyimpanan titik terpencil ditolak', async t => {
+  const address = { ...home, point: [106.8, -6] }
+  storage(t, JSON.stringify({ version: 1, addresses: [address] }))
+  assert.deepEqual((await readAddresses()).items, [address])
+  await assert.rejects(save(address), /di luar cakupan/)
+  await remove(address)
+  assert.deepEqual((await readAddresses()).items, [])
+})

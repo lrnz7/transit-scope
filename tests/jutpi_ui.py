@@ -39,10 +39,10 @@ def layers(page):
 
 def inspect(page, expanded):
     layers(page)
-    master = page.get_by_role("switch", name="Jaringan Rel 2045")
+    master = page.get_by_role("switch", name="Rencana jalur kereta 2045")
     master.press("Space")
     expect(page.locator(".jutpi-status")).to_contain_text("Tidak memengaruhi skor")
-    page.get_by_role("switch", name="Tier 2").press("Space")
+    page.get_by_role("switch", name="Jalur baru dan penghubung").press("Space")
     expect(page.locator(canvas)).to_have_count(1)
     count_paths(page, 10, "jutpi-DC")
     assert page.locator(".layer-scroll").evaluate("e=>e.scrollWidth<=e.clientWidth")
@@ -81,7 +81,7 @@ def inspect(page, expanded):
     page.wait_for_timeout(1000)
     check_bounds(page)
     popup.locator("summary").press("Enter")
-    expect(popup).to_contain_text("indicative_pdf")
+    expect(popup).to_contain_text("Perkiraan dari dokumen rencana")
     page.wait_for_timeout(600)
     check_bounds(page)
     if expanded:
@@ -113,21 +113,21 @@ def check_bounds(page):
 def focus_and_teardown(page):
     page.locator(".map").press("Enter")
     page.get_by_role("button", name="Tol", exact=True).click()
-    page.get_by_role("button", name="Fokus gerbang tol").click()
+    page.get_by_role("button", name="Fokus akses masuk tol").click()
     expect(page.locator(canvas)).to_have_count(0)
     expect(page.locator(".jutpi-status")).to_have_count(0)
     page.get_by_role("button", name="Pulihkan lapisan peta").click()
     count_paths(page, 10, "jutpi-DC")
-    page.get_by_role("button", name="Fokus gerbang tol").click()
+    page.get_by_role("button", name="Fokus akses masuk tol").click()
     layers(page)
-    master = page.get_by_role("switch", name="Jaringan Rel 2045")
+    master = page.get_by_role("switch", name="Rencana jalur kereta 2045")
     master.click()
-    expect(page.get_by_role("button", name="Fokus gerbang tol")).to_be_visible()
-    expect(page.get_by_role("switch", name="Tier 2")).to_have_attribute("aria-checked", "true")
+    expect(page.get_by_role("button", name="Fokus akses masuk tol")).to_be_visible()
+    expect(page.get_by_role("switch", name="Jalur baru dan penghubung")).to_have_attribute("aria-checked", "true")
     count_paths(page, 10, "jutpi-DC")
     page.evaluate("""() => { window.savedPath=Object.values(planMap._layers)
         .find(p=>p.options?.className==='jutpi-DC') }""")
-    page.get_by_role("switch", name="Tier 3").click()
+    page.get_by_role("switch", name="Jalur tumpang tindih dan jangka panjang").click()
     page.get_by_role("switch", name="Tampilkan data").click()
     page.evaluate("void planMap.setZoom(13,{animate:false})")
     count_paths(page, 1029)
@@ -176,7 +176,7 @@ def dense_hubs(page):
     path = "**/data/jutpi3.geojson"
     page.route(path, lambda r: r.fulfill(json=dict(type="FeatureCollection", features=features)))
     layers(page)
-    master = page.get_by_role("switch", name="Jaringan Rel 2045")
+    master = page.get_by_role("switch", name="Rencana jalur kereta 2045")
     master.click()
     count_paths(page, 4)
     for name, lon, lat in hubs:
@@ -192,7 +192,7 @@ def dense_hubs(page):
 
 
 def recovery(page):
-    master = page.get_by_role("switch", name="Jaringan Rel 2045")
+    master = page.get_by_role("switch", name="Rencana jalur kereta 2045")
     path = "**/data/jutpi3.geojson"
     page.route(path,lambda r: r.fulfill(json={"type":"FeatureCollection","features":[{"geometry":None}]}))
     master.click()
@@ -205,7 +205,7 @@ def recovery(page):
     page.route(path,lambda r: r.fulfill(json=data))
     status.get_by_text("Coba lagi").click()
     expect(status).to_contain_text("Tidak memengaruhi skor")
-    tier = page.get_by_role("switch", name="Tier 1")
+    tier = page.get_by_role("switch", name="Sambungan dan stasiun sisipan")
     tier.click()
     expect(status).to_contain_text("Tidak ada jalur")
     tier.click()

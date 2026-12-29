@@ -2,15 +2,23 @@
 
 Jangkau adalah aplikasi satu halaman yang menghitung akses rel, akses tol dan skor gabungan di browser. Vite membangun React dan TypeScript, Tailwind CSS dan CSS aplikasi mengatur antarmuka. Leaflet menampilkan peta. Turf.js menangani geometri analisis.
 
-## Integritas skor dan pemulihan
+## Cakupan penilaian dan pemulihan
 
-Tautan memakai representasi desimal asli koordinat JavaScript. Pilihan mode memiliki nomor urut sehingga hanya permintaan terbaru yang boleh mengalihkan tab. Sebelum jaringan rel masuk ke aplikasi, `loadNetwork` memeriksa bentuk data, ID, moda, koridor dan urutan tetangga. Jika gagal, pemuatan berikutnya membaca ulang kedua berkas.
+`MAP_BOUNDS` di `src/lib/geocoding.ts` mengatur gerak peta. `COVERAGE_BOUNDS` di `src/lib/coverage.ts` membatasi penilaian pada bujur 106,2 hingga 107,35 dan lintang −6,95 hingga −5,85. Validasi geometri rel dan zona memakai persegi ini. Untuk pin, `inArea` juga mensyaratkan jarak paling jauh 10 km dari salah satu dari 67 titik acuan produksi.
 
-`useRoadData` membedakan idle, loading, ready dan error. Permintaan dibatalkan setelah 15 detik. Pengguna dapat mencoba lagi bila data arteri tersedia dalam build. Selama jarak arteri belum tersedia, `saw` menandai skor gabungan dengan `provisional` dan panel menahan ekspor CSV.
+Pada data v7.8.0, jarak maksimum suatu titik ke tetangga terdekat dalam jaringan sejenis adalah 9,18 km untuk stasiun, 9,59 km untuk akses tol dan 5,84 km untuk halte yang bisa dipakai naik. Batas 10 km adalah pengaman untuk titik terpencil di sudut persegi atau di laut. Sebagian perairan dekat jaringan tetap masuk. Cakupan ini tidak menentukan apakah ada jalan yang dapat dilalui.
+
+Acuan disimpan di kode agar cakupan tetap sama ketika lapisan belum dimuat atau gagal. Dalam urutan berkas stasiun, akses tol lalu halte yang bisa dinaiki, ambil titik pertama dan tambahkan titik yang lebih dari 5 km dari semua acuan sebelumnya. Dengan demikian setiap titik produksi berjarak maksimal 5 km dari acuan. Di dalam persegi, jangkauan skor hingga 5 km dari titik produksi tetap tercakup. Saat dataset berubah, `tests/coverage.test.mjs` menyusun ulang daftar dan memeriksa kesamaannya.
+
+Ketukan, pencarian, GPS dan pembukaan Favorit melewati pemeriksaan sebelum skor dihitung. Jika ditolak, laporan disembunyikan dan pengguna bisa kembali ke pin sebelumnya. Tautan dengan satu pin di luar cakupan ditolak seluruhnya. Simpan, impor, salin tautan, WhatsApp dan PNG memeriksa cakupan. Data tersimpan lama di dalam persegi tetap dapat dibaca dan dihapus.
+
+Peta langsung dibuka. Pemilihan tab berlaku seketika dan mempertahankan posisi lembar. Ketika pemuatan rel selesai, yang diperbarui hanya jaringan, filter dan statusnya. `loadNetwork` memeriksa bentuk data, ID, moda, koridor dan urutan tetangga. Kegagalan rel tetap mengizinkan penilaian tol. Pengguna dapat mencoba memuat ulang data kereta tanpa memuat ulang halaman.
+
+`useRoadData` membedakan idle, loading, ready dan error. Permintaan dibatalkan setelah 15 detik. Setiap fitur tol harus berupa Point dengan tepat dua angka hingga. Satu fitur rusak menahan penilaian tol sampai berkas yang valid berhasil dimuat. Tombol coba lagi memuat ulang lapisan yang gagal. Selama jarak jalan utama belum tersedia, `saw` menandai skor gabungan dengan `provisional` dan panel menahan ekspor. Rincian, koreksi dan CSV hanya muncul pada Kereta + Tol. Laporan jalan kaki tersedia pada Kereta dan Kereta + Tol.
 
 ## Komparasi dan berbagi
 
-`src/lib/compare/shareUrl.ts` membaca parameter `m=rel|tj`, filter rel opsional `f` dan hingga lima parameter `p=lat,lon,nama` sebelum inisialisasi peta. Nama maksimal 24 karakter dan koordinat memakai batas yang sama dengan zona jalan kaki. Tautan tidak menyimpan skor atau poligon. Pengguna mengaktifkan sendiri sakelar zona TJ untuk memeriksa bonus. Parameter lokasi dikeluarkan dari Analytics. Aksi Hapus semua menghapus seluruh parameter `p` melalui `history.replaceState`.
+`src/lib/compare/shareUrl.ts` membaca parameter `m=rel|tj|tol|gabungan`, filter rel opsional `f` dan hingga lima parameter `p=lat,lon,nama` sebelum inisialisasi peta. Nama maksimal 24 karakter. Koordinat memakai representasi desimal asli JavaScript. Tautan tidak menyimpan skor atau poligon. Pengguna mengaktifkan sendiri sakelar zona TJ untuk memeriksa bonus. Parameter lokasi dikeluarkan dari Analytics. Aksi Hapus semua menghapus seluruh parameter `p` melalui `history.replaceState`.
 
 `SharePanel` memilih hingga tiga pin terisi dari peta dan memberi huruf A–C sesuai urutan pilihan di peta. Hanya pilihan ini masuk tautan. `buildSummary` memakai laporan skor yang sama dengan peta. Untuk halte atau stasiun terdekat, poligon terkecil yang memuat pin menentukan zona. Di luar zona berbeda dari klaster tanpa data. Jarak dan pemenang terdekat selalu berdasarkan meter lurus, termasuk saat halte penentu skor TJ berbeda. Tabel dan `formatWhatsapp` membaca satu `ComparisonSnapshot`.
 
@@ -18,11 +26,11 @@ Saat masuk dari tautan TJ, aplikasi menunda jaringan rel sampai dibutuhkan. Dial
 
 ### Kartu PNG
 
-Dialog memuat `src/lib/compare/receipt/renderPng.ts` secara dinamis. Setelah font siap, `builder.ts` dan `layout.ts` mengukur teks, menyusun baris dan menentukan tinggi sebelum menggambar Canvas 1080 px. `themes.ts` menyimpan warna dan font. `diagram.ts` hanya dipakai untuk satu pin. Diagram memakai proyeksi lokal dengan faktor kosinus lintang, radius lurus, zona yang memuat pin, serta titik gerbang tol lokal jika tersedia. Tidak ada tile atau permintaan data arteri dari pembuat kartu.
+Dialog memuat `src/lib/compare/receipt/renderPng.ts` secara dinamis. Setelah font siap, `builder.ts` dan `layout.ts` mengukur teks, menyusun baris dan menentukan tinggi sebelum menggambar Canvas 1080 px. `themes.ts` menyimpan warna dan font. `diagram.ts` hanya dipakai untuk satu pin. Diagram memakai proyeksi lokal dengan faktor kosinus lintang, radius lurus, zona yang memuat pin, serta titik akses masuk tol lokal jika tersedia. Tidak ada tile atau permintaan data arteri dari pembuat kartu.
 
 Renderer menyiapkan File PNG selama dialog terbuka. Unduh PNG selalu memakai `<a download>`, termasuk pada desktop yang mendukung Web Share. Bagikan PNG memerlukan `(pointer: coarse)`, `navigator.share` dan `navigator.canShare({ files })`. Jika berbagi gagal, aplikasi mengunduh berkas kecuali pengguna membatalkan. Jalankan `python tests/share_ui.py` pada Vite preview port 4173 untuk memeriksa kedua jalur.
 
-Batas 24 karakter hanya berlaku untuk nama manual. Kartu mempertahankan nama lengkap halte atau stasiun, melewati gerbang tanpa nama dan menampilkan batas zona OSM dengan tanda ≤. Footer memakai nama Jangkau dan mengingatkan penerima untuk mengaktifkan zona TJ bila dipakai.
+Batas 24 karakter hanya berlaku untuk nama manual. Kartu mempertahankan nama lengkap halte atau stasiun, memakai nama pengganti akses tol bila perlu dan menampilkan batas zona OSM dengan tanda ≤. Keterangan bawah memuat batasan data, tanggal dan sumber peta.
 
 Aturan `*.geojson text eol=lf` di `.gitattributes` menjaga byte GeoJSON saat checkout Windows. Perubahan LF ke CRLF akan membuat SHA-256 halte berbeda dari `stops_sha256` dalam data zona TJ.
 
@@ -32,13 +40,13 @@ Aturan `*.geojson text eol=lf` di `.gitattributes` menjaga byte GeoJSON saat che
 
 `src/lib/pinLayers.ts` mengelola satu `L.LayerGroup` per ID di `layerGroupByPinId`. Tiap pane berbagi satu Canvas noninteraktif. Radius dan zona berada di bawah jaringan, garis penghubung di atasnya. Saat fokus berpindah, Leaflet memakai ulang geometri, menebalkan garis pin aktif dan menggambarnya paling atas. Label jarak tetap mengikuti satu pin agar mudah dibaca.
 
-Sakelar **Tampilkan zona semua pin** awalnya aktif. Jika mati, hanya pin aktif yang menampilkan radius atau zona OSM. Saat slot aktif masih kosong, zona mengikuti pin terisi pertama seperti laporan. Semua garis tetap terlihat sesuai mode dan filter. Pergantian filter, perpindahan pin dan penghapusan membersihkan geometri yang tidak terpakai. Beralih ke Single melepas grup selain A. Renderer dilepas saat pane tidak lagi dipakai.
+Sakelar **Tampilkan zona semua pin** awalnya aktif. Jika mati, hanya pin aktif yang menampilkan radius atau zona OSM. Saat slot aktif masih kosong, zona mengikuti pin terisi pertama seperti laporan. Semua garis tetap terlihat sesuai mode dan filter. Pergantian filter, perpindahan pin dan penghapusan membersihkan geometri yang tidak terpakai. Beralih ke Satu lokasi melepas grup selain A. Renderer dilepas saat pane tidak lagi dipakai.
 
 ## Zona jalan kaki dari stasiun aktif
 
 Saat ada pin, `main.tsx` memuat `src/lib/isochrones.ts` secara dinamis. Modul ini memeriksa tipe geometri, batas koordinat Jabodetabek, penutupan cincin, ID stasiun dan tiga radius unik sebelum membuat indeks. Data hilang, gagal dibaca atau tidak lengkap menghasilkan “Belum tersedia”. Menutup semua pin lalu menaruh pin lagi mencoba ulang pemuatan yang gagal.
 
-`WalkingReport` membandingkan jarak lurus dengan zona terkecil yang memuat pin untuk stasiun terdekat sesuai filter. Kolom berdampingan dan angka tabular memudahkan pembacaan. Kolom bertumpuk jika lebar isi di bawah 260 px. Uji titik dalam poligon memperhitungkan lubang dan bagian terpisah. Pengguna bisa menampilkan tiga zona untuk masing-masing dari tiga stasiun terdekat per pin. Warna zona mengikuti pin saat membandingkan beberapa lokasi. Sakelar awalnya mati. Fokus gerbang tol menyembunyikan lapisan sementara seperti `visiblePlan`. Jarak, waktu dan lingkaran 400/800/1.500 m di laporan lama, skor transit serta SAW tetap memakai perhitungan yang sama.
+`WalkingReport` membandingkan jarak lurus dengan zona terkecil yang memuat pin untuk stasiun terdekat sesuai filter. Kolom berdampingan dan angka tabular memudahkan pembacaan. Kolom bertumpuk jika lebar isi di bawah 260 px. Uji titik dalam poligon memperhitungkan lubang dan bagian terpisah. Pengguna bisa menampilkan tiga zona untuk masing-masing dari tiga stasiun terdekat per pin. Warna zona mengikuti pin saat membandingkan beberapa lokasi. Sakelar awalnya mati. Fokus akses masuk tol menyembunyikan lapisan sementara seperti `visiblePlan`. Jarak, waktu dan lingkaran 400/800/1.500 m di laporan lama, skor transit serta SAW tetap memakai perhitungan yang sama.
 
 Saat zona aktif, peta menyembunyikan lingkaran jarak lurus dan label radius agar poligon mudah dibaca. Mematikan zona memulihkan lingkaran. Label garis putus-putus dan daftar stasiun menyebut estimasi lurus. Keduanya tetap memakai hasil `analyze`.
 
@@ -117,7 +125,7 @@ Sakelar **Zona jalan kaki TJ** di laporan memuat `src/lib/tjIsochrones.ts` secar
 
 ### Mode TransJakarta saja
 
-Di tab Transit, `src/main.tsx` membuka Rel Saja kecuali saat menerima tautan TJ yang valid. Kedua mode membaca koordinat pin yang sama. Mode TJ menyembunyikan penanda, garis, zona jalan kaki dan hotspot rel tanpa mengubah pilihan moda. Tol, Gabungan dan SAW tetap memakai masukan semula. Beralih ke Tol atau Gabungan mengakhiri mode TJ.
+Di tab Transit, `src/main.tsx` membuka Kereta kecuali saat menerima tautan TJ yang valid. Kedua mode membaca koordinat pin yang sama. Mode TJ menyembunyikan penanda, garis, zona jalan kaki dan hotspot rel tanpa mengubah pilihan moda. Tol, Gabungan dan SAW tetap memakai masukan semula. Beralih ke Tol atau Gabungan mengakhiri mode TJ.
 
 `src/lib/tj.ts` memulai permintaan GeoJSON dan impor dinamis `src/tj-scoring.js` saat TJ pertama kali dipilih. Pemanggilan bersamaan berbagi satu promise. Indeks tetap tersedia selama sesi halaman. Kegagalan mengosongkan promise agar pengguna dapat mencoba lagi. `src/TjReport.tsx` mengabaikan hasil yang terlambat setelah pengguna kembali ke rel. `src/main.tsx` membalik koordinat GeoJSON menjadi lintang, bujur untuk `score()` dan membagikan hasil per pin ke panel dan peta.
 
@@ -163,7 +171,7 @@ Klik JUTPI menyaring kandidat pada grid piksel dunia. Filter atau perubahan zoom
 
 - `public/data/planned-lines.geojson` menyimpan LineString dan moda. `planned-stations.geojson` menyimpan Point dan ID koridor terkait. Validator memeriksa ID, geometri, batas wilayah, kecocokan titik dengan simpul garis, serta nilai persis `status`, `source` dan `disclaimer`. Simpul yang berimpit dengan stasiun aktif seperti Harjamukti cukup disimpan sebagai koordinat garis. Validator menolak status `planned` di berkas aktif.
 - `scripts/jutpi3-network.mjs` menyelesaikan kedua ujung setiap segmen melalui 415 referensi di `docs/jutpi3/coordinates.json`. Generator menjaga lengkungan QGIS, membuang langkah nol dan memotong pengulangan di Pasar Senen. Sinkronisasi titik melindungi posisi koridor eksisting. Pemeriksaan GIS-02 menerapkan toleransi 1 m dan hanya mengecualikan L-19 serta PT-08 karena keduanya diposisikan manual pada trase usulan. Validator membandingkan regenerasi dengan berkas publik dan memeriksa dua peringatan Rangkasbitung.
-- `App` meneruskan `visiblePlan = focus ? null : planned` ke menu, indikator dan peta. Fokus gerbang menyimpan pilihan pengguna. Mengaktifkan jaringan saat fokus memulihkan pilihan tersebut. Tier 1 aktif saat pertama dibuka. Status melalui `aria-live` membedakan pemuatan, kegagalan dengan tombol coba lagi, pilihan kosong dan fitur yang tampil.
+- `App` meneruskan `visiblePlan = focus ? null : planned` ke menu, indikator dan peta. Fokus akses masuk tol menyimpan pilihan pengguna. Mengaktifkan jaringan saat fokus memulihkan pilihan tersebut. Tier 1 aktif saat pertama dibuka. Status melalui `aria-live` membedakan pemuatan, kegagalan dengan tombol coba lagi, pilihan kosong dan fitur yang tampil.
 - `loadPlanned()` memeriksa koleksi, kunci unik, tipe geometri, koordinat WGS84, kode lin, tier, warna dan metadata sebelum menyimpan fitur. `MapView` membatasi pemuatan modul melalui Suspense dan error boundary lokal. Mematikan lapisan membatalkan permintaan dan melepas grup, renderer, popup serta pendengar kejadian.
 - `JutpiLayer` memakai satu Canvas pada pane tersendiri (padding 0,5). Klik peta memilih geometri terdekat dalam 22 px agar urutan gambar tidak menentukan pilihan. Filter mempertahankan segmen dengan kunci yang sama dan titik dengan simpul, posisi serta anggota yang sama. Saat data dimuat, `routeGroups` mengindeks pasangan searah dan terbalik sekali. Filter hanya mengecek anggota yang terlihat.
 - Satu pendengar `zoomend` mengatur detail. Di bawah zoom 12, garis 1,5 px dan titik kecil mengurangi beban gambar. Mulai zoom 12, tujuh pasangan yang tampil lengkap bergeser ±4 px, pola moda dan cincin koridor terlihat penuh. Garis dengan kontras di bawah 3:1 terhadap putih mendapat tepi gelap. Penjelajah mencari seluruh hasil filter, memasang 90 hasil per tahap dan melepas daftar saat ditutup.
@@ -172,21 +180,23 @@ Klik JUTPI menyaring kandidat pada grid piksel dunia. Filter atau perubahan zoom
 - `JutpiOptions` menampilkan legenda dan sakelar KRL, MRT, LRT serta KA Lokal/Trem. Semua moda 2045 aktif saat layer dibuka. `src/lib/planned.ts` memetakan kode lin ke moda, pola, ketebalan dan judul popup. Filter moda diterapkan sebelum pengelompokan simpul agar popup hanya memuat lin yang terlihat. LB memakai variasi garis panjang dan pendek KRL untuk membedakannya dari LT.
 - Klik pada fitur usulan membuka popup tanpa meneruskan klik ke penempatan pin. Data usulan tidak masuk ke `loadNetwork()`, indeks pencarian, favorit atau dependensi memo laporan pin. `analyze()` di `src/lib/scoring.ts` hanya menerima koordinat pin, `network.stations` dan filter moda aktif.
 
-## Gerbang tol, arteri dan indeks Gabungan
+## Akses masuk tol, jalan utama dan indeks Kereta + Tol
 
 Vite membentuk `ROAD_FILES` dari keberadaan `public/data/toll-gates.geojson` dan `public/data/arterial-roads.geojson` saat server mulai atau saat build. Setelah perubahan ketersediaan berkas, mulai ulang Vite atau buat build baru. Lihat [panduan persiapan data](docs/TOLL_AND_ARTERIAL.md) untuk skema, kueri dan pemeriksaan QGIS.
 
 * `python scripts/build-toll-access.py --production` membaca `tmp/osm-tol-raw.json` dan menulis hanya akses `entry` dan `both` ke `public/data/toll-gates.geojson`. SAW menghitung semua titik dalam berkas itu. Penelusuran mengikuti arah ramp hingga 4.000 m atau 60 way. Node dalam `scripts/toll-exclusions.json` memutus jalur. `scripts/toll-name-overrides.json` mengatur nama dan status verifikasi tanpa mengubah `gate_names`. Setelah regenerasi, sesuaikan jumlah fitur, waktu snapshot dan SHA-256 di manifest.
-* `gateLabel` di `src/lib/saw.ts` memberi label “Nama belum tersedia” untuk nama kosong atau ID OSM di tooltip, daftar gerbang dan ringkasan berbagi. Diagram PNG melewati penanda tambahan tanpa nama. ID asli tetap tersimpan di GeoJSON.
+* `gateLabel` di `src/lib/saw.ts` memakai nama terkurasi, kemudian nama jalan dengan awalan “Akses masuk · ”, lalu “Akses masuk tol tanpa nama”. Referensi OSM dan petunjuk tujuan tidak ditampilkan. Dari 79 fitur tanpa nama, 78 memakai nama jalan. Titik `toll-access-11100962830` tidak memiliki keduanya. Akses masuk dimulai di jalan umum dan bisa mendahului gardu pembayaran.
+* `nearestGates` memberi nomor sementara untuk label yang sama dalam tiga hasil terdekat per pin. Nomor mengikuti urutan jarak dan tidak mengubah data asal. Tabel, WhatsApp dan PNG mengambil nama yang sama dari hasil tersebut. `src/lib/distance.ts` menampilkan meter sampai 999 m, kemudian kilometer dengan maksimal satu angka desimal. Perhitungan dan kolom meter CSV tetap memakai data numerik.
 * Kedua sakelar awalnya mati. `useRoadData` di `src/Roads.tsx` memuat data saat ada pin atau sakelar terkait aktif. Visibilitas garis arteri terpisah dari koreksi skor.
 * Berkas yang absen tidak memicu permintaan. Permintaan yang tidak diperlukan lagi dibatalkan dengan AbortController. Hasil yang berhasil dimuat tetap tersedia dalam memori komponen. Selama pemuatan, panel menampilkan status. Data kosong atau gagal dimuat menghasilkan pemberitahuan dan nilai kosong, sehingga ketiadaan data tidak berubah menjadi skor nol.
-* `src/main.tsx` mengurutkan tiga gerbang terdekat per pin. Hanya gerbang pertama menentukan skor. Tombol × di Tol dan Gabungan menghapus pin beserta laporannya. Single memakai pin A. Bandingkan memakai dua sampai lima pin. `src/AccessIndex.tsx` dan `src/MapView.tsx` menerima hasil yang sama, termasuk nama, koordinat, jarak dan skor. Perubahan bobot tidak memicu pencarian ulang.
-* Leaflet membalik koordinat untuk tampilan. Grup tiap pin memuat hingga tiga garis putus-putus noninteraktif dan satu cincin per gerbang tujuan. Tautan Rute membuka Google Maps dengan koordinat asal dan tujuan. Garis dan cincin gerbang hilang saat inspector terbuka atau pengguna kembali ke Transit. Sakelar Gerbang Tol mengatur semua titik gerbang secara terpisah.
-* Fokus gerbang menyembunyikan lapisan lain sementara. Aksi Hanya ini mengaktifkan jalan dan tol, mematikan bus, hotspot serta rencana dan menyembunyikan rel dengan mempertahankan filter skor. Pemilih peta dasar berada di luar daftar yang bergulir.
+* `src/main.tsx` mengurutkan tiga akses masuk tol terdekat per pin. Hanya akses pertama menentukan skor. Tombol × di Tol dan Gabungan menghapus pin beserta laporannya. Satu lokasi memakai pin A. Bandingkan memakai dua sampai lima pin. `src/AccessIndex.tsx` dan `src/MapView.tsx` menerima hasil yang sama, termasuk nama, koordinat, jarak dan skor. Perubahan bobot tidak memicu pencarian ulang.
+* Untuk pin aktif, `placeLabel` di `src/MapView.tsx` berbagi ruang antara nama stasiun dan akses tol. Jika dua ujung garis berjarak kurang dari 40 piksel, label akses terdekat didahulukan. Peta menghitung ulang ruang saat pengguna menggeser atau memperbesar peta.
+* Leaflet membalik koordinat untuk tampilan. Grup tiap pin memuat hingga tiga garis putus-putus noninteraktif dan satu cincin per titik akses. Tautan Rute membuka Google Maps dengan koordinat asal dan tujuan. Garis dan cincin akses tol hilang saat inspector terbuka atau pengguna kembali ke Transit. Sakelar Akses masuk tol mengatur semua titik akses secara terpisah.
+* Fokus akses masuk tol menyembunyikan lapisan lain sementara. Aksi Hanya ini mengaktifkan jalan dan tol, mematikan bus, hotspot serta rencana dan menyembunyikan rel dengan mempertahankan filter skor. Pemilih peta dasar berada di luar daftar yang bergulir.
 
 ### Perbandingan dan koreksi arteri
 
-Dua pin mempertahankan tampilan berdampingan. Untuk 3–5 pin, `src/Ranking.tsx` memakai `rankAlternatives` sesuai indeks aktif. Urutan pin memecah seri secara stabil. Skor kosong berada paling bawah. Memilih baris mengaktifkan pin dan membuka indikator. Drawer dan CSV menggunakan data SAW yang sama, termasuk bobot dan skor sebelum koreksi. CSV menggunakan UTF-8 dengan BOM, pemisah titik koma dan desimal koma.
+Dua pin mempertahankan tampilan berdampingan. Untuk 3–5 pin, `src/Ranking.tsx` memakai `rankAlternatives` sesuai indeks aktif. Urutan pin memecah seri secara stabil. Tabel hanya muncul setelah skor indeks aktif tersedia untuk semua pin. Memilih baris mengaktifkan pin dan membuka indikator. Drawer dan CSV menggunakan data SAW yang sama, termasuk bobot dan skor sebelum koreksi. CSV menggunakan UTF-8 dengan BOM, pemisah titik koma dan desimal koma.
 
 `arterialLines` menyaring kelas OSM trunk dan primary. `nearestArterial` memproyeksikan pin ke tiap segmen pada bidang lokal dan membatasi proyeksi ke kedua ujungnya. Faktor 1 berlaku hingga 250 m, lalu turun linear hingga 0,75 pada 2.000 m dan tetap di sana. Tanpa ruas yang memenuhi syarat, jarak bernilai null dan faktor tetap 1.
 
@@ -194,9 +204,9 @@ Dua pin mempertahankan tampilan berdampingan. Untuk 3–5 pin, `src/Ranking.tsx`
 
 `nearestGate` mencari minimum jarak Euclidean pada bidang lokal. Selisih bujur dikalikan kosinus lintang rata-rata. Panjang vektor sudut dalam radian dikalikan radius bumi 6.371.008,8 m. Panel membulatkan jarak ke meter. `tollScore` memakai jarak sebelum pembulatan dan menghitung `round(100 × max(0, 1 − jarak / 5000))`. Proksi ini mengabaikan jaringan jalan, arah akses dan kemacetan.
 
-`weights` membulatkan dan membatasi persentase Transit pada 0–100. Persentase Tol adalah sisanya. Naik transportasi umum memakai 70/30, Seimbang 50/50 (awal) dan Prioritas akses tol 30/70. Semua pin memakai bobot yang sama. `saw` menghitung rata-rata berbobot, mengalikannya dengan faktor arteri lalu membulatkan satu kali. Kedua indeks harus tersedia, termasuk saat salah satu bobot nol.
+`weights` membulatkan dan membatasi persentase Transit pada 0–100. Persentase Tol adalah sisanya. Fokus kereta memakai 70/30, Seimbang 50/50 (awal) dan Fokus mobil 30/70. Semua pin memakai bobot yang sama. `saw` menghitung rata-rata berbobot, mengalikannya dengan faktor arteri lalu membulatkan satu kali. Kedua indeks harus tersedia, termasuk saat salah satu bobot nol.
 
-`classify` memakai skor asli agar perubahan prioritas tidak mengubah kategori wilayah. Jika kedua skor di bawah 40, hasilnya Akses terbatas. Jika tidak, keunggulan minimal 20 poin untuk rel berarti Ramah transportasi umum dan untuk tol berarti Lebih enak bawa mobil. Hasil lainnya Akses seimbang. Rincian hitungan menampilkan klasifikasi dan skor asli. Ambang klasifikasi dan jarak 5 km merupakan asumsi analisis.
+`classify` memakai skor asli agar perubahan prioritas tidak mengubah kategori wilayah. Jika kedua skor di bawah 40, hasilnya Akses terbatas. Jika tidak, keunggulan minimal 20 poin untuk rel berarti Akses kereta lebih unggul dan untuk tol berarti Akses tol lebih unggul. Hasil lainnya Akses seimbang. Rincian hitungan menampilkan klasifikasi dan skor asli. Ringkasan memakai predikat kualitas skor akhir dengan ambang yang sama seperti skor kereta. Ambang klasifikasi dan jarak 5 km merupakan asumsi analisis.
 
 ## Antarmuka dan lokasi
 
@@ -227,7 +237,7 @@ Header global `Content-Security-Policy-Report-Only` memberi peringatan tanpa mem
 
 ## Favorit di IndexedDB
 
-`src/Favorites.tsx` memanggil `src/lib/storage.ts`. Database `transitscope` versi 2 memiliki object store `favorites` dengan kunci `id` berupa UUID. Rekaman menyimpan `name`, `a`, `b`, `modes` dan `updatedAt`. Pin B bernilai null pada Single. Kolom opsional `extra` menyimpan hingga tiga koordinat tambahan dan `labels` menyimpan label setiap pin. Cadangan lama tetap valid. Setiap pembacaan memvalidasi ulang struktur dan waktu pembaruan. Aplikasi melewati rekaman rusak. Daftar diurutkan dari perubahan terbaru. Saat pemulihan, aplikasi mencocokkan moda dengan jaringan saat ini dan menghitung ulang laporan. Skor, geometri gerbang, bobot dan tile tidak disalin ke favorit.
+`src/Favorites.tsx` memanggil `src/lib/storage.ts`. Database `transitscope` versi 2 memiliki object store `favorites` dengan kunci `id` berupa UUID. Rekaman menyimpan `name`, `a`, `b`, `modes` dan `updatedAt`. Pin B bernilai null pada Satu lokasi. Kolom opsional `extra` menyimpan hingga tiga koordinat tambahan dan `labels` menyimpan label setiap pin. Cadangan lama tetap valid. Setiap pembacaan memvalidasi ulang struktur dan waktu pembaruan. Aplikasi melewati rekaman rusak. Daftar diurutkan dari perubahan terbaru. Saat pemulihan, aplikasi mencocokkan moda dengan jaringan saat ini dan menghitung ulang laporan. Skor, geometri gerbang, bobot dan tile tidak disalin ke favorit.
 
 Setiap operasi menunggu transaksi selesai sebelum menutup koneksi. Ekspor menghasilkan JSON berformat Jangkau versi 1. Impor juga menerima cadangan TransitScope versi 1. Impor memeriksa format, versi, isi setiap rekaman serta ID ganda sebelum menulis. Transaksi menambahkan ID baru dan melewati ID yang sudah tersimpan. Favorit bertahan antar-sesi pada profil browser dan origin yang sama selama data situs tersedia. Penghapusan data situs menghapus favorit lokal. Gunakan ekspor untuk cadangan dan perpindahan perangkat.
 
@@ -241,7 +251,7 @@ Setiap operasi menunggu transaksi selesai sebelum menutup koneksi. Ekspor mengha
 | Pasangan rute dan halte bus | NetworkFirst di `transitscope-bus` | Tiap kategori memerlukan kedua berkas yang pernah dimuat. |
 | `data/tj-isochrones.geojson` | NetworkFirst 4 detik, `transitscope-tj-isochrones-v1`, satu berkas hingga 30 hari | Skor memakai jarak lurus jika salinan valid tidak tersedia. |
 | `data/tj-stops.geojson` | Aturan NetworkFirst tersendiri di `transitscope-bus`, batas tunggu 4 detik | Memakai salinan sebelumnya jika tersedia. Aturan lapisan bus tetap tanpa batas waktu. |
-| Gerbang dan arteri | NetworkFirst di `transitscope-roads` | Hanya berkas yang sudah dimuat dan masih tersimpan dapat digunakan. |
+| Akses tol dan jalan utama | NetworkFirst di `transitscope-roads` | Hanya berkas yang sudah dimuat dan masih tersimpan dapat digunakan. |
 | Zona jalan kaki | StaleWhileRevalidate di `transitscope-walking-<versi>` | Versi cache bergantung pada isi berkas stasiun dan zona. |
 | Tile CARTO dan OSM | CacheFirst di `transitscope-tiles`, maksimal 600 entri selama 14 hari | Detail jalan dapat kosong di lokasi atau zoom yang belum tersimpan. |
 
@@ -261,4 +271,6 @@ Dengan Node 24 dan lingkungan Python aktif yang memuat dependensi `scripts/requi
 2. `node scripts/validate-tj-data.mjs` memeriksa halte untuk skor TJ secara terpisah dari enam berkas bus visual.
 3. Setelah memasang `scripts/requirements-osm.txt`, jalankan `python scripts/validate-walk-isochrones.py` dan `python scripts/build-tj-isochrones.py validate --mode full` untuk memeriksa zona rel dan TJ.
 
-Jalankan `npm test` untuk tes Node termasuk konverter GTFS, lalu `npm run build` untuk TypeScript dan produksi PWA. Uji browser bus dan hotspot tersedia di `tests/bus_ui.py` dan `tests/hotspot_ui.py`. Jalankan `python tests/ranking_ui.py` dengan Vite di localhost:5173, Playwright dan Chromium untuk memeriksa Single, Bandingkan, tautan rute, tabel dan ekspor CSV di empat ukuran layar.
+Sesudah build, jalankan `npm run preview -- --host 127.0.0.1` dan `python tests/credibility_ui.py` dengan Playwright dan Chromium. Tes memeriksa dua ukuran ponsel, kegagalan data per lapisan, cakupan, label akses Tomang, pergantian profil, keluaran WhatsApp dan unduhan PNG.
+
+Jalankan `npm test` untuk tes Node termasuk konverter GTFS, lalu `npm run build` untuk TypeScript dan produksi PWA. Uji browser bus dan hotspot tersedia di `tests/bus_ui.py` dan `tests/hotspot_ui.py`. Jalankan `python tests/ranking_ui.py` dengan Vite di localhost:5173, Playwright dan Chromium untuk memeriksa Satu lokasi, Bandingkan, tautan rute, tabel dan ekspor CSV di empat ukuran layar.

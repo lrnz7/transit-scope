@@ -62,8 +62,18 @@ header h1 {
   filter: none;
 }
 .pill-switch button:focus-visible {
-  outline: 3px solid #172554;
-  outline-offset: 1px;
+  position: relative;
+  outline: 2px solid #142137;
+  outline-offset: 0;
+}
+.pill-switch button:focus-visible::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border: 2px solid white;
+  border-radius: inherit;
+  pointer-events: none;
 }
 .pill-label {
   display: flex;
@@ -384,7 +394,7 @@ footer:has(.save) > .save {
 }
 .favorites input[type='text'] {
   width: 100%;
-  border: 1px solid #8999ad;
+  border: 1px solid #708096;
   border-radius: 8px;
   padding: 10px 12px;
   font-size: 16px;
@@ -573,6 +583,8 @@ footer:has(.save) > .save {
 }
 .index-tabs button {
   flex: 1;
+  padding-inline: 2px;
+  white-space: nowrap;
   font-weight: 650;
   color: var(--muted);
   border-radius: 0;
@@ -614,6 +626,10 @@ footer:has(.save) > .save {
   padding-inline: 8px;
   color: var(--blue);
   font-weight: 650;
+}
+.access-index .tj-error button {
+  width: auto;
+  padding-inline: 4px;
 }
 .access-index > button {
   justify-content: space-between;
@@ -768,8 +784,11 @@ footer:has(.save) > .save {
   font-size: 12px;
 }
 @media (width < 760px) and (height >= 565px) {
+  main:has(.access-index) {
+    --peek: 256px;
+  }
   main.comparing:has(.access-index) {
-    --peek: 260px;
+    --peek: 292px;
   }
 }
 @media (width < 760px) {
@@ -809,7 +828,7 @@ footer:has(.save) > .save {
   padding-block: 8px;
   border-bottom: 1px solid var(--rule);
 }
-.gate-list li span:last-child {
+.gate-list li span:last-of-type {
   color: var(--muted);
   white-space: nowrap;
 }
@@ -855,7 +874,7 @@ footer:has(.save) > .save {
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-.slot-pair button span { padding-right: 16px; }
+.slot-pair button[aria-pressed="true"] span { padding-right: 24px; }
 .ranking {
   width: 100%;
   table-layout: fixed;
@@ -899,17 +918,15 @@ footer:has(.save) > .save {
   font-weight: 650;
   white-space: nowrap;
 }
-.arterial {
-  display: inline-block;
-  padding: 2px 6px;
-  background: #eef1f5;
+.access-distances {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
   color: #43546a;
   font-size: 12px;
-  font-weight: 650;
-  border-radius: 6px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-.arterial[data-band='near'] { background: #e3f6ee; color: #086144; }
-.arterial[data-band='far'] { background: #fff3e8; color: var(--rust); }
 .calculation, .calculation section {
   margin-top: 8px;
   border-top: 1px solid var(--rule);
@@ -949,7 +966,6 @@ footer:has(.save) > .save {
   }
   main:not(.expanded) .rank-summary { display: inline; }
   main:not(.expanded) .slot-pair button span {
-    padding-right: 0;
     display: block;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -1047,6 +1063,30 @@ main {
 .tj-error {
   align-items: center;
 }
+.tj-error button {
+  min-height: 44px;
+  font-weight: 700;
+}
+.bus-error {
+  position: absolute;
+  z-index: 1100;
+  top: max(16px, env(safe-area-inset-top));
+  right: 76px;
+  padding: 2px 12px;
+}
+@media (width < 760px) {
+  .bus-error {
+    top: calc(130px + env(safe-area-inset-top));
+    right: 64px;
+  }
+  .index-tabs button { font-size: 14px; }
+}
+.ranking:has(td small) :is(th, td):nth-child(3) { width: 78px; }
+.ranking td small {
+  display: block;
+  font-size: 12px;
+  white-space: nowrap;
+}
 .tj-legend {
   display: grid;
   gap: 4px;
@@ -1092,6 +1132,8 @@ main {
   .tj-score { gap: 12px; }
 }
 @media (width < 760px) and (height >= 565px) {
+  main:has(.access-index):has(.tj-error) { --peek: 314px; }
+  main:has(.access-index):has(.tj-error ~ .tj-error, .tj-error ~ .access-index .tj-error) { --peek: 360px; }
   main:has(.score-mode) { --peek: 256px; }
   main:has(.score-mode):has(.score) { --peek: 340px; }
   main:has(.score-mode):has(.tj-score) { --peek: 354px; }

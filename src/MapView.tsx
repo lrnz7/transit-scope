@@ -1,3 +1,4 @@
+import { metersText } from './lib/distance'
 import { pinLayout } from './lib/pinLayout'
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ComponentProps } from 'react'
 import { createPortal } from 'react-dom'
@@ -5,7 +6,7 @@ import { CornersOut, Crosshair, Minus, Plus } from '@phosphor-icons/react'
 import L from 'leaflet'
 import type { Position } from 'geojson'
 import { attachBase, type Base } from './lib/basemap'
-import { mapBounds } from './lib/geocoding'
+import { MAP_BOUNDS } from './lib/geocoding'
 import { BusLayer, type BusCategory } from './BusLayer'
 import { slots } from './lib/saw'
 import { RoadLayer, type RoadLayers } from './Roads'
@@ -36,7 +37,6 @@ function resetView(map: L.Map) {
   map.setView(monas, 11, { animate: false })
 }
 const ll = ([x, y]: Position) => L.latLng(y, x)
-export const metersText = (n: number) => n.toLocaleString('id-ID') + ' m'
 
 const mobile = () => window.innerWidth < 760
 const homeZoom = () => (mobile() ? 14 : window.innerHeight < 700 ? 14 : 14.5)
@@ -156,7 +156,7 @@ export function MapView(props: Props) {
       }
       clearTimeout(timeout)
       label.textContent = `Pin ${slots[hit.slot]} · ${hit.stop.stop_name} · ${metersText(Math.round(hit.stop.distanceM))}` +
-        (hit.outside ? ' · Di luar 1.200 m' : '')
+        (hit.outside ? ' · Di luar 1,2 km' : '')
       tip.setLatLng(event.latlng).setContent(label).addTo(map)
       if (tap) timeout = window.setTimeout(hide, 2400)
       return true
@@ -218,7 +218,7 @@ export function MapView(props: Props) {
       markerZoomAnimation: true,
       wheelDebounceTime: 55,
       wheelPxPerZoomLevel: 110,
-      maxBounds: mapBounds,
+      maxBounds: MAP_BOUNDS,
       maxBoundsViscosity: 1,
     })
     resetView(view)
@@ -520,7 +520,7 @@ function Markers({
     }
   }, [])
   useLayoutEffect(() => {
-    const labels = map.getPane('markerPane')!.querySelectorAll<HTMLElement>('.station-tag.detail')
+    const labels = map.getPane('markerPane')!.querySelectorAll<HTMLElement>('.station-tag.detail, .gate-tag')
     const panels = document.querySelectorAll(
       '.layers, .panel header, .sheet, .map-tools, .hint, .credit',
     )
@@ -649,8 +649,66 @@ function Markers({
     ) / 100
     return <>{pills}{ringLabel(center, tjRadiusM / metersPerPixel, tjRadiusM)}</>
   }
+  function placeLabel(pt: L.Point, width: number, height: number, alongLine: boolean, gap = 14) {
+    const dx = width / 2 + gap,
+      dy = height / 2 + gap
+    const dir = center && pt.x <= center.x ? -1 : 1
+    const side = center && pt.y < center.y ? -1 : 1
+    const options = [
+      [dir * dx, 0],
+      [0, side * dy],
+      [-dir * dx, 0],
+      [0, -side * dy],
+      [dir * dx, side * dy],
+      [-dir * dx, side * dy],
+      [dir * dx, -side * dy],
+      [-dir * dx, -side * dy],
+    ]
+    const candidates = options.map(([x, y]) => pt.add([x, y]))
+    if (alongLine && center && available.contains(center)) {
+      for (const portion of [0.85, 0.68, 0.5, 0.35, 0.2, 0.1]) {
+        const along = center.add(pt.subtract(center).multiplyBy(portion))
+        candidates.push(along, along.add([0, dy]), along.subtract([0, dy]))
+      }
+      // A small viewport can put the station beyond the end of the visible spoke.
+      const edge = frame.right - width / 2 - 3
+      const anchor = map.layerPointToContainerPoint(pt)
+      const x = Math.max(frame.left + width / 2 + 3, Math.min(edge, anchor.x))
+      const y = Math.max(frame.top + dy, Math.min(frame.bottom - dy, anchor.y))
+      for (const shift of [0, 28, -28, 56, -56, 84, -84, 112, -112]) {
+        for (const horizontal of [0, -64, 64, -120, 120]) {
+          candidates.push(toLayer(x + horizontal, y + shift))
+        }
+      }
+    }
+    return candidates.find((t) => {
+      const delta = L.point(width / 2 + 2, height / 2 + 2)
+      const box = L.bounds(t.subtract(delta), t.add(delta))
+      if (!clear(box)) return false
+      boxes.push(box)
+      return true
+    })
+  }
+
+  const labeled: L.Point[] = []
+  const gateLabels = report && nearest[active]?.map(({ name, coordinates, meters }) => {
+    const pt = pos(coordinates)
+    if (!available.contains(pt) || labeled.some(other => other.distanceTo(pt) < 40)) return null
+    const width = Math.min(mobile() ? 144 : 216, Math.max(124, name.length * 8))
+    const height = 18 + 16 * Math.ceil(name.length * 8 / width)
+    const target = placeLabel(pt, width, height, false, 18)
+    if (!target) return null
+    labeled.push(pt)
+    return (
+      <span className="station-tag gate-tag" key={name} style={{ ...css(target), maxWidth: width }}>
+        <b>{name}</b>
+        {metersText(meters)} garis lurus
+      </span>
+    )
+  })
   return (
     <>
+      {gateLabels}
       {stops.map(({ station, pt, near }) => {
         const p = station.properties
         const current = selected === station
@@ -666,44 +724,7 @@ function Markers({
           : p.name.length * 7 + 9
         const compact = mobile() && h <= 565
         const height = detail ? (compact ? 28 : 50) : 20
-        const dx = width / 2 + 14,
-          dy = height / 2 + 14
-        const dir = center && pt.x <= center.x ? -1 : 1
-        const side = center && pt.y < center.y ? -1 : 1
-        const options = [
-          [dir * dx, 0],
-          [0, side * dy],
-          [-dir * dx, 0],
-          [0, -side * dy],
-          [dir * dx, side * dy],
-          [-dir * dx, side * dy],
-          [dir * dx, -side * dy],
-          [-dir * dx, -side * dy],
-        ]
-        const candidates = options.map(([x, y]) => pt.add([x, y]))
-        if (detail && center && available.contains(center)) {
-          for (const portion of [0.85, 0.68, 0.5, 0.35, 0.2, 0.1]) {
-            const along = center.add(pt.subtract(center).multiplyBy(portion))
-            candidates.push(along, along.add([0, dy]), along.subtract([0, dy]))
-          }
-          // A small viewport can put the station beyond the end of the visible spoke.
-          const edge = frame.right - width / 2 - 3
-          const anchor = map.layerPointToContainerPoint(pt)
-          const x = Math.max(frame.left + width / 2 + 3, Math.min(edge, anchor.x))
-          const y = Math.max(frame.top + dy, Math.min(frame.bottom - dy, anchor.y))
-          for (const shift of [0, 28, -28, 56, -56, 84, -84, 112, -112]) {
-            for (const horizontal of [0, -64, 64, -120, 120]) {
-              candidates.push(toLayer(x + horizontal, y + shift))
-            }
-          }
-        }
-        const target = candidates.find((t) => {
-          const delta = L.point(width / 2 + 2, height / 2 + 2)
-          const box = L.bounds(t.subtract(delta), t.add(delta))
-          if (!clear(box)) return false
-          boxes.push(box)
-          return true
-        })
+        const target = placeLabel(pt, width, height, detail)
         const show = target && (zoom >= 12.75 || p.is_hub || current || detail)
         return (
           <div
@@ -734,8 +755,8 @@ function Markers({
               >
                 {(!compact || !detail) && <b>{p.name}</b>}
                 {detail && (
-                  <span>
-                    Lurus {metersText(near.meters)} · ~{near.minutes} mnt
+                  <span title={'Sekitar ' + near.minutes + ' menit jika jalurnya langsung'}>
+                    {metersText(near.meters)} garis lurus
                   </span>
                 )}
               </span>

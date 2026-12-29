@@ -73,17 +73,17 @@ test('Ringkasan TJ memeriksa klaster terdekat, membedakan zona, luar zona dan da
     const snap = buildSummary({ ...source, zones }, [{ ...pins[0], other }])
     const pin = snap.pins[0]
     assert.equal(pin.score, results[0].total)
-    assert.equal(pin.walk, radius ? 'Masuk zona jalan kaki ≤' + radius.toLocaleString('id-ID') + ' m'
+    assert.equal(pin.walk, radius ? 'Masuk zona jalan kaki ≤' + ({ 800: '800 m', 1000: '1 km', 1200: '1,2 km' })[radius]
       : radius === null ? 'Di luar zona jalan kaki' : 'Garis lurus saja')
     const text = formatWhatsapp(snap, base)
-    for (const s of ['Rel terdekat', 'garis lurus', 'Mikrotrans', 'BisKita', 'kebisingan', 'banjir', pin.walk])
+    for (const s of ['Kereta terdekat', 'garis lurus', 'Mikrotrans', 'BisKita', 'kebisingan', 'banjir', pin.walk])
       assert.ok(text.includes(s))
     assert.ok(text.endsWith(base))
     assert.doesNotMatch(text, /Bobot|gabungan/)
   }
   const snap = buildSummary(source, [pins[1]])
   assert.equal(snap.pins[0].label, 'Jatibening 2')
-  assert.doesNotMatch(formatWhatsapp(snap, base), /Rel terdekat|OSM/)
+  assert.doesNotMatch(formatWhatsapp(snap, base), /Kereta terdekat|OSM/)
 })
 
 test('Mode Rel memakai jarak lurus filtrasi meski pin masuk zona jalan kaki', () => {

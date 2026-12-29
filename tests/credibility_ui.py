@@ -1,0 +1,243 @@
+"""Production preview. Simulate missing datasets without changing files on disk."""
+import os
+from playwright.sync_api import expect, sync_playwright
+from pins_addresses_ui import URL, button, start
+
+TOMANG = '&p=-6.1802147,106.7960184'
+OUTSIDE = 'Lokasi ini di luar cakupan penilaian Jangkau.'
+
+
+def rejected(page):
+    expect(page.get_by_role('alert')).to_contain_text(OUTSIDE)
+    expect(page.locator('.pin, .score, .ranking, .index-score, .walk-report, .calculation, '
+                        '.save-address, .save, .share-open, .share-panel')).to_have_count(0)
+    expect(button(page, 'Kembali')).to_be_in_viewport(ratio=1)
+
+
+def visual_patch(browser, width, height):
+    page, errors = start(browser, width, height)
+
+    def fits():
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        assert page.locator('.sheet-body').evaluate('e => e.scrollWidth <= e.clientWidth')
+
+    page.goto(URL + '/?m=gabungan&t=25&p=-6.1754,106.8272')
+    expect(page.locator('.index-score strong')).to_have_text('37/100')
+    expect(page.locator('.access-distances span')).to_have_text(['Jalan utama 339 m', 'Akses tol 3,3 km'])
+    expect(page.locator('.access-distances')).to_be_in_viewport(ratio=1)
+    assert page.locator('.access-distances').evaluate('e => e.children[0].offsetTop === e.children[1].offsetTop')
+    fits()
+    page.keyboard.press('/')
+    search = page.locator('#search')
+    expect(search).to_be_focused()
+    assert search.evaluate("""input => {
+        const field = getComputedStyle(input), wrapper = input.closest('label'), ring = getComputedStyle(wrapper)
+        return field.outlineStyle === 'none' && field.boxShadow === 'none' &&
+            wrapper.matches(':focus-within') && parseFloat(ring.borderRadius) > 0 &&
+            ring.outlineColor === 'rgb(20, 33, 55)' && ring.outlineWidth === '2px' &&
+            ring.boxShadow.includes('rgb(255, 255, 255)')
+    }""")
+    fits()
+    page.goto(URL + '/?m=gabungan&p=-6.224175,106.82')
+    expect(page.locator('.arterial')).to_have_text('Jalan utama >250 m')
+    expect(page.locator('.calculation')).to_contain_text('potongan <0,01%')
+
+    page.goto(URL + '/?m=tol' + TOMANG)
+    tags = page.locator('.gate-tag:visible')
+    labels = [f'Akses {i} · Simpang Susun Tomang {m} m garis lurus'
+              for i, m in enumerate([0, 58, 79], 1)]
+    expect(tags).to_have_text(labels[:1], use_inner_text=True)
+    button(page, 'Kereta + Tol').click()
+    expect(tags).to_have_text(labels[:1], use_inner_text=True)
+    pin = page.locator('.pin').bounding_box()
+    page.mouse.move(pin['x'] + pin['width'] / 2, pin['y'] + pin['height'])
+    for delta in (-430, -200):
+        page.evaluate("""() => {
+            const pane = document.querySelector('.leaflet-marker-pane')
+            window.zoomDone = new Promise(resolve => {
+                const observer = new MutationObserver(() => {
+                    if (!pane.classList.contains('moving')) {
+                        observer.disconnect()
+                        resolve()
+                    }
+                })
+                observer.observe(pane, {attributes: true, attributeFilter: ['class']})
+            })
+        }""")
+        page.mouse.wheel(0, delta)
+        page.wait_for_function('window.zoomDone.then(() => true)')
+    expect(tags).to_have_text(labels, use_inner_text=True)
+    assert tags.evaluate_all("""tags => {
+        const others = [...document.querySelectorAll('.station-tag, .pin, .ring-label')]
+        return tags.every(tag => {
+            const a = tag.getBoundingClientRect()
+            return getComputedStyle(tag).pointerEvents === 'none' && others.every(el => {
+                const b = el.getBoundingClientRect()
+                return el === tag || getComputedStyle(el).visibility === 'hidden' ||
+                    a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom
+            })
+        })
+    }""")
+    fits()
+    button(page, 'Transit').click()
+    expect(page.locator('.gate-tag')).to_have_count(0)
+    assert not errors, errors
+    page.close()
+    print(width, 'search focus, Monas, rounding and Tomang 1 → 3 labels OK')
+
+
+def mobile(browser, width, height):
+    page, errors = start(browser, width, height)
+    page.goto(URL + '/?m=rel' + TOMANG)
+    expect(page.locator('.score')).to_be_visible()
+    expect(page.locator('.walk-report')).to_have_count(1)
+    expect(page.locator('.calculation, .arterial')).to_have_count(0)
+    for label in ('Tol', 'Kereta + Tol'):
+        tab = button(page, label)
+        tab.click()
+        expect(page.locator('main')).to_have_attribute('data-sheet', 'half')
+        assert tab.evaluate("""e => {
+            const range = document.createRange()
+            range.selectNodeContents(e)
+            return range.getClientRects().length === 1 && e.scrollWidth <= e.clientWidth &&
+              e.offsetHeight === 44 && e.offsetWidth >= 44
+        }""")
+        expect(page.locator('.index-score strong')).to_contain_text('/100')
+        if label == 'Tol':
+            expect(page.locator('.index-score')).to_contain_text('garis lurus')
+            expect(page.locator('.walk-report, .calculation, .arterial')).to_have_count(0)
+            routes = page.locator('.gate-list a')
+            expect(routes).to_have_count(3)
+            for i in range(3):
+                expect(routes.nth(i)).to_have_attribute('aria-label',
+                    f'Rute ke Akses {i+1} · Simpang Susun Tomang dari Pin A, pilihan {i+1}')
+    expect(page.locator('.arterial')).to_be_in_viewport(ratio=1)
+    expect(page.locator('.index-score span')).to_be_in_viewport(ratio=1)
+    expect(page.locator('.walk-report, .calculation')).to_have_count(2)
+    button(page, 'Lapisan peta').click()
+    switches = page.locator('.layer-list button[role=switch]:has(.swatch)')
+    assert switches.count() > 0
+    for switch in switches.all():
+        switch.click()
+    button(page, 'Lapisan peta').click()
+    expect(button(page, 'Aktifkan kereta')).to_be_in_viewport(ratio=1)
+    expect(page.locator('.calculation, .share-open')).to_have_count(0)
+    button(page, 'Aktifkan kereta').click()
+    expect(page.locator('.index-score strong')).to_contain_text('/100')
+    button(page, 'Buka laporan lengkap').click()
+    for name, percent in [('Fokus kereta', 70), ('Seimbang', 50), ('Fokus mobil', 30)]:
+        option = page.get_by_role('button', name=name)
+        option.click()
+        expect(option).to_have_attribute('aria-pressed', 'true')
+        expect(page.locator('.calculation')).to_contain_text(f'Bobot kereta {percent}%')
+    grade = page.locator('.index-score span').inner_text()
+    button(page, 'Bagikan').click()
+    expect(page.locator('.share-panel')).to_contain_text(grade)
+    expect(page.locator('.share-panel')).to_contain_text('Kereta 30%')
+    expect(button(page, 'Unduh PNG')).to_be_enabled()
+    page.context.grant_permissions(['clipboard-read', 'clipboard-write'])
+    button(page, 'Salin Teks WA').click()
+    expect(page.locator('.share-feedback')).to_contain_text('disalin')
+    message = page.evaluate('navigator.clipboard.readText()')
+    assert 'Akses 1 · Simpang Susun Tomang' in message and grade in message and 't=30' in message
+    button(page, 'Salin Teks WA').press('Shift+Tab')
+    link = button(page, 'Salin Link')
+    expect(link).to_be_focused()
+    assert link.evaluate("""e => getComputedStyle(e).outlineColor === 'rgb(20, 33, 55)' &&
+        getComputedStyle(e).boxShadow.includes('rgb(255, 255, 255)')""")
+    page.keyboard.press('Escape')
+    button(page, 'Tol').click()
+    expect(page.locator('main')).to_have_attribute('data-sheet', 'full')
+    button(page, 'Bagikan').click()
+    expect(page.locator('.share-panel')).to_contain_text('Akses 1 · Simpang Susun Tomang')
+    with page.expect_download() as download:
+        button(page, 'Unduh PNG').click()
+    assert download.value.path().read_bytes().startswith(b'\x89PNG')
+    button(page, 'Tutup panel bagikan').click()
+
+    page.goto(URL + '/?m=rel' + TOMANG + ',ABCDEFGHIJKLMNOPQRSTUVWXYZ&p=-6.2035,106.8225')
+    active = page.locator('.slot-pair button[aria-pressed=true]')
+    expect(active).to_be_visible()
+    assert active.evaluate("""b => {
+        const label = b.querySelector('span')
+        const right = label.getBoundingClientRect().right - parseFloat(getComputedStyle(label).paddingRight)
+        return right <= b.querySelector(':scope > svg').getBoundingClientRect().left
+    }""")
+    page.goto(URL + '/?m=tol' + TOMANG + '&p=-6,106.8')
+    rejected(page)
+    button(page, 'Kembali').click()
+    page.locator('.map').press('Enter')
+    expect(page.locator('.score')).to_be_visible()
+    page.context.grant_permissions(['geolocation'])
+    page.context.set_geolocation({'latitude': -6.91, 'longitude': 107.61})
+    button(page, 'Posisi Saat Ini').click()
+    rejected(page)
+    button(page, 'Kembali').click()
+    page.route('**/search?**', lambda r: r.fulfill(json=[
+        {'display_name': 'Bandung, Jawa Barat', 'lon': '107.61', 'lat': '-6.91'}]))
+    page.locator('#search').fill('Contoh Bandung')
+    expect(page.get_by_text('Belum ada stasiun yang cocok. Cari sebagai alamat?')).to_be_visible()
+    page.locator('.address-search').click()
+    page.get_by_text('Bandung, Jawa Barat', exact=True).click()
+    rejected(page)
+    assert not errors, errors
+    page.close()
+    print(width, height, 'tabs, badge, filters, Tomang, PNG, link, GPS and address OK')
+
+
+def recovery(browser):
+    page, _ = start(browser, 360, 740)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+
+    def corrupt(route):
+        data = route.fetch().json()
+        data['features'][-1]['geometry'] = None
+        route.fulfill(json=data)
+
+    # At the initial zoom this tap falls north of the coastline.
+    page.locator('.map').tap(position={'x': 180, 'y': 95})
+    rejected(page)
+    page.route('**/data/toll-gates.geojson', corrupt, times=1)
+    page.goto(URL + '/?m=rel' + TOMANG)
+    expect(page.locator('.score')).to_be_visible()
+    expect(page.get_by_role('alert')).to_have_count(0)
+    button(page, 'Tol').click()
+    expect(page.get_by_role('alert')).to_contain_text('akses masuk tol gagal dimuat')
+    expect(button(page, 'Coba lagi')).to_be_in_viewport(ratio=1)
+    assert page.locator('.tj-error').evaluate('e => e.scrollWidth <= e.clientWidth')
+    button(page, 'Coba lagi').click()
+    expect(page.locator('.index-score strong')).to_have_text('100/100')
+    page.route('**/data/lines.geojson', lambda r: r.fulfill(json={}), times=1)
+    page.goto(URL + '/?m=rel' + TOMANG)
+    expect(page.get_by_role('alert')).to_contain_text('Data kereta gagal dimuat')
+    expect(page.locator('.score')).to_have_count(0)
+    button(page, 'Tol').click()
+    expect(page.locator('.index-score strong')).to_have_text('100/100')
+    expect(page.get_by_role('alert')).to_have_count(0)
+    button(page, 'Transit').click()
+    button(page, 'Coba lagi').click()
+    expect(page.locator('.score')).to_be_visible()
+    page.route('**/data/bus-brt-routes.geojson', lambda r: r.fulfill(json={}), times=1)
+    button(page, 'Lapisan peta').click()
+    page.get_by_role('switch', name='Bus koridor utama (1–14)').click()
+    button(page, 'Lapisan peta').click()
+    expect(page.locator('.bus-error')).to_be_visible()
+    with page.expect_response('**/data/bus-brt-routes.geojson') as response:
+        button(page, 'Coba lagi').click()
+    assert response.value.ok
+    expect(page.locator('.bus-error')).to_have_count(0)
+    assert not errors, errors
+    page.close()
+    print('Independent rail, toll geometry and bus retries OK')
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium'))
+        for viewport in [(360, 740), (390, 844), (1280, 800)]:
+            visual_patch(browser, *viewport)
+        recovery(browser)
+        for viewport in [(360, 740), (390, 844)]:
+            mobile(browser, *viewport)
+        browser.close()

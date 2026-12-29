@@ -28,10 +28,10 @@ async function read<T>(name: string, signal: AbortSignal): Promise<T[]> {
 }
 
 export const busCategories = [
-  { key: 'brt', label: 'BRT (Koridor 1–14)', color: '#176b78', minZoom: 13, weight: 4 },
+  { key: 'brt', label: 'Bus koridor utama (1–14)', color: '#176b78', minZoom: 13, weight: 4 },
   {
     key: 'transjabo',
-    label: 'Transjabodetabek (B/D/S/T/P)',
+    label: 'Bus lintas kota (B/D/S/T/P)',
     color: '#68599b',
     minZoom: 15,
     weight: 3,
@@ -48,6 +48,7 @@ type Feed = {
 
 function useFeed(category: Category, enabled: boolean) {
   const [data, setData] = useState<Feed | null>()
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     if (!enabled) return
     const controller = new AbortController()
@@ -66,8 +67,8 @@ function useFeed(category: Category, enabled: boolean) {
       controller.abort()
       setData(undefined)
     }
-  }, [category, enabled])
-  return enabled ? data : undefined
+  }, [category, enabled, attempt])
+  return [enabled ? data : undefined, () => setAttempt(n => n + 1)] as const
 }
 
 function routeLabel(route: Route) {
@@ -83,9 +84,9 @@ type Props = {
 }
 
 export function BusLayer({ map, enabled, reset }: Props) {
-  const brt = useFeed(busCategories[0], enabled.includes('brt'))
-  const transjabo = useFeed(busCategories[1], enabled.includes('transjabo'))
-  const nonbrt = useFeed(feeder, enabled.includes('brt') && enabled.includes('nonbrt'))
+  const [brt, retryBrt] = useFeed(busCategories[0], enabled.includes('brt'))
+  const [transjabo, retryRegional] = useFeed(busCategories[1], enabled.includes('transjabo'))
+  const [nonbrt, retryFeeder] = useFeed(feeder, enabled.includes('brt') && enabled.includes('nonbrt'))
   const [selection, select] = useState<Selection>()
   const [content] = useState(() => document.createElement('div'))
 
@@ -264,6 +265,8 @@ export function BusLayer({ map, enabled, reset }: Props) {
       .setContent(content)
       .openOn(map)
       .on('remove', close)
+    popup.getElement()?.querySelector('.leaflet-popup-close-button')
+      ?.setAttribute('aria-label', 'Tutup informasi bus')
     return () => {
       popup.off('remove', close)
       popup.remove()
@@ -272,8 +275,13 @@ export function BusLayer({ map, enabled, reset }: Props) {
 
   if (!selection && (brt === null || transjabo === null || nonbrt === null))
     return (
-      <div className="credit" role="alert">
+      <div className="bus-error surface tj-error" role="alert">
         Data bus gagal dimuat.
+        <button onClick={() => {
+          if (brt === null) retryBrt()
+          if (transjabo === null) retryRegional()
+          if (nonbrt === null) retryFeeder()
+        }}>Coba lagi</button>
       </div>
     )
   if (!selection) return null

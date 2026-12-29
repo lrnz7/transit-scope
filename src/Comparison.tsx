@@ -1,6 +1,6 @@
 import { CheckCircle, MapPin, PersonSimpleWalk } from '@phosphor-icons/react'
 import { compare, type Report, type Reports, type Slot } from './lib/scoring'
-import { metersText } from './MapView'
+import { metersText } from './lib/distance'
 
 interface Props {
   labels: string[]
@@ -22,8 +22,8 @@ export function Comparison({ labels, reports, active, choose, swap }: Props) {
           <>
             <b>{station.properties.name}</b>
             <small>
-              {metersText(meters)} · <PersonSimpleWalk aria-hidden />
-              {minutes} mnt
+              {metersText(meters)} garis lurus · <PersonSimpleWalk aria-hidden />
+              sekitar {minutes} menit jika jalurnya langsung
             </small>
           </>
         )

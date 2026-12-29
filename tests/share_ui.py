@@ -65,7 +65,7 @@ def save(page, name, errors):
 
 def verify(browser):
     page, requests, errors = start(browser, '?m=tj&p=-6.2,106.8,%ZZ&p=NaN,0')
-    expect(button(page, 'Rel Saja')).to_have_attribute('aria-pressed', 'true')
+    expect(button(page, 'Kereta')).to_have_attribute('aria-pressed', 'true')
     expect(button(page, 'Bagikan')).to_have_count(0)
     page.locator('.map').press('Enter')
     button(page, 'Buka laporan lengkap').click()
@@ -73,7 +73,7 @@ def verify(browser):
     assert STOPS not in requests and ZONES not in requests
     p = panel(page)
     expect(p).to_contain_text('Kost Menteng')
-    expect(p).to_contain_text('TJ terdekat')
+    expect(p).to_contain_text('TransJakarta terdekat')
     page.screenshot(path=OUT / 'panel-bagikan.png')
     button(page, 'Salin Link').click()
     expect(p).to_contain_text('Link disalin')
@@ -111,11 +111,11 @@ def verify(browser):
         p = panel(page)
         print(p.inner_text(), requests, flush=True)
         expect(p).to_contain_text(expected)
-        expect(p).to_contain_text('Rel terdekat')
+        expect(p).to_contain_text('Kereta terdekat')
         assert requests.count(REL) == requests.count(ZONES) == 1 and 'lines.geojson' not in requests
         save(page, name, errors)
         button(page, 'Tutup panel bagikan').click()
-        button(page, 'Rel Saja').click()
+        button(page, 'Kereta').click()
         expect(page.locator('.walk-report')).to_be_visible()
         assert requests.count(REL) == 1 and not errors
         page.close()

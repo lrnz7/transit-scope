@@ -2,8 +2,9 @@ import { MapPin, X } from '@phosphor-icons/react'
 import { supportsPopover } from './lib/popover'
 import { useRef, useState, type CSSProperties } from 'react'
 import { presets, slots, weights, type Alternative, type NearestGates } from './lib/saw'
-import { ArterialChip, GateList } from './Ranking'
-import { metersText } from './MapView'
+import { GateList } from './Ranking'
+import { metersText, roadDistanceText } from './lib/distance'
+import { rating } from './lib/scoring'
 
 export type IndexTab = 'Transit' | 'Tol' | 'Gabungan'
 
@@ -19,7 +20,8 @@ type Props = {
   active: number
   removePin: (slot: number) => void
   choose: (slot: number) => void
-  transitEnabled: boolean
+  enableRail?: () => void
+  retryGates?: () => void
   focus: boolean
   toggleFocus: () => void
 }
@@ -45,13 +47,13 @@ function PriorityHelp() {
         onClick={native ? undefined : () => setOpen(!open)} aria-label="Tentang fokus penilaian">
         <span aria-hidden>?</span>
       </button>
-      <span className="weight-order">Transit / Tol</span>
+      <span className="weight-order">Kereta / Tol</span>
       <div id="priority-help" popover={native ? 'auto' : undefined} hidden={!native && !open}>
         <b>Cara menghitung skor</b>
         <p>Jarak ke jalan utama bisa mengurangi skor gabungan.</p>
         <p>
-          <b>Naik transportasi umum</b> memberi bobot 70% pada rel. <b>Seimbang</b> memberi
-          masing-masing 50%. <b>Prioritas akses tol</b> memberi bobot 70% pada tol.
+          <b>Fokus kereta</b> memberi bobot 70% pada kereta. <b>Seimbang</b> memberi
+          masing-masing 50%. <b>Fokus mobil</b> memberi bobot 70% pada tol.
         </p>
         <button popoverTarget={native ? 'priority-help' : undefined}
           popoverTargetAction={native ? 'hide' : undefined} onClick={native ? undefined : close}>
@@ -74,7 +76,8 @@ export function AccessIndex({
   active,
   choose,
   removePin,
-  transitEnabled,
+  enableRail,
+  retryGates,
   focus,
   toggleFocus,
 }: Props) {
@@ -84,15 +87,22 @@ export function AccessIndex({
   return (
     <section
       className="access-index"
-      aria-label={combined ? 'Simple Additive Weighting' : 'Akses gerbang tol'}
+      aria-label={combined ? 'Skor kereta dan tol' : 'Akses masuk tol'}
     >
-      {gateStatus !== 'ready' && (
-        <p role="status">
-          {gateStatus === 'missing' ? 'Data gerbang tol belum tersedia.' : 'Memuat gerbang tol…'}
-        </p>
+      {gateStatus === 'missing' && (
+        <div className="tj-error" role="alert">
+          <span>Data akses masuk tol gagal dimuat.</span>
+          {retryGates && <button onClick={retryGates}>Coba lagi</button>}
+        </div>
       )}
-      {combined && loadingRoads && <p role="status">Memuat jalan arteri. Skor sementara tanpa koreksi arteri.</p>}
-      {combined && !transitEnabled && <p>Aktifkan moda rel untuk melihat skor gabungan.</p>}
+      {gateStatus === 'loading' && <p role="status">Memuat akses masuk tol…</p>}
+      {combined && enableRail && (
+        <div className="tj-error" role="status">
+          <span>Semua jenis kereta nonaktif.</span>
+          <button onClick={enableRail}>Aktifkan kereta</button>
+        </div>
+      )}
+      {combined && loadingRoads && <p role="status">Memuat jalan utama. Skor masih sementara.</p>}
       {rows.length <= 2 && (
         <div className="index-pins" aria-live="polite">
           {Array.from({ length: comparing ? 2 : 1 }, (_, index) => {
@@ -128,15 +138,26 @@ export function AccessIndex({
                   <>
                     <div className="index-score">
                       <strong>{row.score == null ? '–' : row.score + '/100'}</strong>
-                      {!combined && gate && <span>{metersText(gate.meters)}</span>}
+                      {combined && row.score !== null && <span>{rating(row.score)}</span>}
+                      {!combined && gate && <span>{metersText(gate.meters)} garis lurus</span>}
                     </div>
-                    {combined && !loadingRoads && <ArterialChip meters={row.arterialMeters} />}
+                    {combined && (
+                      <div className="access-distances">
+                        {!loadingRoads && <span className="arterial">
+                          {row.arterialMeters == null ? 'Data jalan belum tersedia' : 'Jalan utama ' + roadDistanceText(row.arterialMeters)}
+                        </span>}
+                        {gate && <span>Akses tol {metersText(gate.meters)}</span>}
+                      </div>
+                    )}
                   </>
                 )}
               </div>
             )
           })}
         </div>
+      )}
+      {!combined && gateStatus === 'ready' && (
+        <p className="gate-note">Akses masuk tol dimulai dari jalan umum, bisa sebelum gardu pembayaran.</p>
       )}
       {!combined &&
         rows.length <= 2 &&
@@ -164,11 +185,11 @@ export function AccessIndex({
           <button aria-expanded={manual} onClick={() => setManual(!manual)}>
             Atur perbandingan <span>{manual ? '−' : '+'}</span>
           </button>
-          {manual && <p>Geser untuk atur porsi transportasi umum vs akses tol.</p>}
+          {manual && <p>Geser untuk atur porsi kereta dan akses masuk tol.</p>}
           {(manual || !presets.some((p) => p.transit === percent)) && (
             <p className="weight-labels">
               <span className="toll-weight">Tol {w.toll}%</span>
-              <span>Transit {w.transit}%</span>
+              <span>Kereta {w.transit}%</span>
             </p>
           )}
           {manual && (
@@ -176,8 +197,8 @@ export function AccessIndex({
               type="range"
               min="0"
               max="100"
-              aria-label="Bobot Transit"
-              aria-valuetext={w.transit === 50 ? 'Seimbang, Transit 50%, Tol 50%' : `Transit ${w.transit}%, Tol ${w.toll}%`}
+              aria-label="Bobot kereta"
+              aria-valuetext={w.transit === 50 ? 'Seimbang, Kereta 50%, Tol 50%' : `Kereta ${w.transit}%, Tol ${w.toll}%`}
               data-priority={w.transit === 50 ? 'balanced' : w.transit > 50 ? 'transit' : 'toll'}
               style={{ '--transit': w.transit / 100 } as CSSProperties}
               value={percent}
@@ -188,7 +209,7 @@ export function AccessIndex({
       ) : (
         gateStatus === 'ready' && (
           <button aria-pressed={focus} onClick={toggleFocus}>
-            {focus ? 'Pulihkan lapisan peta' : 'Fokus gerbang tol'}
+            {focus ? 'Pulihkan lapisan peta' : 'Fokus akses masuk tol'}
           </button>
         )
       )}

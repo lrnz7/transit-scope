@@ -7,31 +7,19 @@ import {
   type Alternative,
   type NearestGates,
 } from './lib/saw'
-import { metersText } from './MapView'
+import { correctionText, metersText, roadDistanceText } from './lib/distance'
+import { rating } from './lib/scoring'
+import type { IndexTab } from './AccessIndex'
 
 function pinLabel(index: number, label: string) {
   return label === 'Pin ' + slots[index] ? label : slots[index] + ' · ' + label
-}
-
-export function ArterialChip({ meters }: { meters: number | null }) {
-  if (meters === null) return <span className="arterial">Data jalan belum tersedia</span>
-  const band = meters <= 300 ? 'near' : meters <= 1000 ? 'middle' : 'far'
-  return (
-    <span className="arterial" data-band={band}>
-      {band === 'near'
-        ? 'Dekat jalan utama'
-        : band === 'middle'
-          ? 'Agak jauh dari jalan utama'
-          : 'Jauh dari jalan utama'}
-    </span>
-  )
 }
 
 export function GateList({ row, gates }: { row: Alternative; gates: NearestGates[number] }) {
   const [lon, lat] = row.point
   if (!gates.length) return null
   return (
-    <ol className="gate-list" aria-label={'Gerbang terdekat Pin ' + slots[row.index]}>
+    <ol className="gate-list" aria-label={'Akses masuk tol terdekat, jarak garis lurus dari Pin ' + slots[row.index]}>
       {gates.map(({ name, meters, coordinates: [x, y] }, i) => (
         <li key={i}>
           <span>{name}</span>
@@ -39,7 +27,7 @@ export function GateList({ row, gates }: { row: Alternative; gates: NearestGates
           <a
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={'Rute ke ' + name}
+            aria-label={'Rute ke ' + name + ' dari Pin ' + slots[row.index] + ', pilihan ' + (i + 1)}
             href={`https://www.google.com/maps/dir/?api=1&origin=${lat},${lon}&destination=${y},${x}`}
           >
             Rute ↗
@@ -56,14 +44,14 @@ export function Ranking({
   choose,
   remove,
   nearest,
-  showGates,
+  tab,
 }: {
   rows: Alternative[]
   active: number
   choose: (i: number) => void
   remove: (i: number) => void
   nearest: NearestGates
-  showGates: boolean
+  tab: IndexTab
 }) {
   const [expanded, setExpanded] = useState<number | null>(null)
   return (
@@ -94,7 +82,7 @@ export function Ranking({
                     <span className="rank-summary">Pin {slots[index]} · Peringkat {rank + 1} dari {rows.length}</span>
                   </button>
                 </td>
-                <td>{score ?? '–'}</td>
+                <td><span>{score ?? '–'}</span>{tab === 'Gabungan' && score !== null && <small>{rating(score)}</small>}</td>
                 <td>
                   <button
                     aria-label={'Hapus Pin ' + slots[index]}
@@ -112,14 +100,13 @@ export function Ranking({
                 <tr>
                   <td colSpan={4}>
                     <div className="indicators" role="group" aria-label={pinLabel(index, label)}>
-                      <span>Transit {transit ?? '–'}</span>
-                      <span>Tol {toll ?? '–'}</span>
-                      <span>
-                        Arteri{' '}
-                        {arterialMeters == null ? '–' : metersText(Math.round(arterialMeters))}
-                      </span>
+                      {tab !== 'Tol' && <span>Kereta {transit ?? '–'}</span>}
+                      {tab !== 'Transit' && <span>Tol {toll ?? '–'}</span>}
+                      {tab === 'Gabungan' && <span>
+                        Jalan utama {arterialMeters == null ? '–' : roadDistanceText(arterialMeters)}
+                      </span>}
                     </div>
-                    {showGates && <GateList row={row} gates={nearest[index]} />}
+                    {tab !== 'Transit' && <GateList row={row} gates={nearest[index]} />}
                   </td>
                 </tr>
               )}
@@ -154,35 +141,33 @@ export function Calculation({
     <details className="calculation">
       <summary>Rincian hitungan</summary>
       <p>
-        Bobot Transit {w.transit}% · Tol {w.toll}%
+        Bobot kereta {w.transit}% · Tol {w.toll}%
       </p>
       {rows.map(({ index, label, transit, toll, arterialMeters, result }) => (
         <section key={index}>
           <b>{pinLabel(index, label)}</b>
           <div>
-            Transit {transit ?? '–'} · Tol {toll ?? '–'}
+            Kereta {transit ?? '–'} · Tol {toll ?? '–'}
           </div>
           <div>Skor dasar: {result?.rawSawScore.toLocaleString('id-ID') ?? '–'}</div>
           <div>
-            Jarak ke jalan utama:{' '}
+            Jarak garis lurus ke jalan utama:{' '}
             {arterialMeters == null
               ? 'tidak tersedia (tidak dipotong)'
-              : (arterialMeters / 1000).toLocaleString('id-ID') + ' km'}
+              : roadDistanceText(arterialMeters)}
             {arterialMeters !== null &&
               result &&
               (arterialMeters <= 250
-                ? ' (tidak dipotong)'
-                : ' (−' +
-                  result.correction.toLocaleString('id-ID') +
-                  '% karena lokasi agak masuk ke dalam)')}
+                ? ' (hingga 250 m tanpa potongan)'
+                : ' (potongan ' + correctionText(result) + ' di atas 250 m)')}
           </div>
           <strong>{result?.provisional ? 'Skor sementara' : 'Skor akhir'}: {result?.score ?? '–'}</strong>
-          {result && <span> · {result.label}</span>}
+          {result && <div>{result.label}</div>}
         </section>
       ))}
       {loading && <p role="status">Memuat data jalan…</p>}
       <button disabled={loading || rows.some(row => row.result?.provisional)} onClick={download}>
-        Export CSV
+        Unduh CSV
       </button>
     </details>
   )

@@ -1,3 +1,4 @@
+import { requireCoverage } from '../../coverage.ts'
 import type { Gate } from '../../saw.ts'
 import type { ComparisonSnapshot } from '../buildSummary.ts'
 import { buildReceipt } from './builder.ts'
@@ -5,6 +6,7 @@ import { width } from './layout.ts'
 import { colors } from './themes.ts'
 
 export async function renderPng(snapshot: ComparisonSnapshot, gates: Gate[] = []) {
+  requireCoverage(snapshot.pins)
   await document.fonts.ready
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')

@@ -34,7 +34,7 @@ interface Props {
 
 function message(error: unknown) {
   if (error instanceof SyntaxError)
-    return 'JSON tidak terbaca. Pilih berkas backup Jangkau yang utuh.'
+    return 'Cadangan tidak terbaca. Pilih berkas Jangkau yang utuh.'
   if (error instanceof RangeError) return error.message
   if (error instanceof DOMException && error.name === 'QuotaExceededError')
     return 'Ruang penyimpanan penuh. Kosongkan ruang lalu coba lagi.'
@@ -103,8 +103,8 @@ export function Favorites({ initial, close, restore }: Props) {
       invalid = count
       setSkipped(count)
     })
-    if (invalid && !window.confirm(invalid + ' favorit tidak valid akan dilewati. Lanjutkan ekspor?'))
-      return 'Ekspor dibatalkan.'
+    if (invalid && !window.confirm(invalid + ' favorit tidak valid akan dilewati. Tetap unduh cadangan?'))
+      return 'Unduhan cadangan dibatalkan.'
     const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
     const link = document.createElement('a')
     link.download = 'jangkau-favorit.json'
@@ -147,24 +147,24 @@ export function Favorites({ initial, close, restore }: Props) {
         {view.page === 'list' ? (
           <>
             <p>
-              Favorit tersimpan di browser ini. Ekspor backup sebelum menghapus data situs atau
+              Favorit tersimpan di browser ini. Unduh cadangan sebelum menghapus data situs atau
               berpindah perangkat.
             </p>
-            {skipped > 0 && <p role="alert">{skipped} favorit tidak valid dan tidak disertakan dalam backup.</p>}
+            {skipped > 0 && <p role="alert">{skipped} favorit tidak valid dan tidak disertakan dalam cadangan.</p>}
             <div className="backup-actions">
               <button disabled={busy || !items?.length} onClick={() => run(download)}>
                 <DownloadSimple />
-                Export .json
+                Unduh cadangan
               </button>
               <button disabled={busy} onClick={() => file.current?.click()}>
                 <UploadSimple />
-                Import .json
+                Pulihkan cadangan
               </button>
               <input
                 hidden
                 ref={file}
                 type="file"
-                aria-label="Pilih backup JSON"
+                aria-label="Pilih berkas cadangan"
                 accept=".json,application/json"
                 onChange={(e) => {
                   const backup = e.target.files?.[0]
@@ -174,15 +174,15 @@ export function Favorites({ initial, close, restore }: Props) {
                       checkBackupSize(backup.size)
                       const { added, skipped } = await importBackup(await backup.text())
                       return (
-                        added + ' favorit ditambahkan. ' + skipped + ' ID sudah ada dan dilewati.'
+                        added + ' favorit ditambahkan. ' + skipped + ' sudah tersimpan dan dilewati.'
                       )
                     })
                 }}
               />
             </div>
             <small>
-              Impor mempertahankan favorit lokal dengan ID yang sama. Berkas berisi koordinat
-              pribadi.
+              Saat dipulihkan, cadangan tidak menimpa favorit yang sudah ada.
+              Berkas ini berisi koordinat pribadi.
             </small>
             {items === null ? (
               error ? (
@@ -213,7 +213,7 @@ export function Favorites({ initial, close, restore }: Props) {
                         <small>
                           {item.b
                             ? 'Bandingkan · ' + (2 + (item.extra?.length ?? 0)) + ' pin'
-                            : 'Single · A'}
+                            : 'Satu lokasi · Pin A'}
                         </small>
                       </span>
                     </button>
@@ -263,7 +263,7 @@ export function Favorites({ initial, close, restore }: Props) {
                   <p>
                     {view.locations.b
                       ? 'Bandingkan · ' + (2 + (view.locations.extra?.length ?? 0)) + ' pin'
-                      : 'Lokasi A'}{' '}
+                      : 'Satu lokasi · Pin A'}{' '}
                     · {view.locations.modes.join(', ')}
                   </p>
                 )}

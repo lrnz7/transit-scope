@@ -15,21 +15,23 @@ def recover(browser, width):
     if width < 760:
         button(page, 'Buka laporan lengkap').click()
     with page.expect_request('**/data/lines.geojson'):
-        button(page, 'Rel Saja').click()
+        button(page, 'Kereta').click()
+    expect(page.get_by_text('Memuat data kereta…')).to_be_visible()
     button(page, 'TransJakarta saja').click()
-    expect(page.get_by_text('Memuat jaringan rel…')).to_be_visible()
     held.pop().continue_()
-    expect(page.get_by_text('Memuat jaringan rel…')).to_have_count(0)
+    expect(page.get_by_text('Memuat data kereta…')).to_have_count(0)
     expect(button(page, 'TransJakarta saja')).to_have_attribute('aria-pressed', 'true')
     page.unroute('**/data/lines.geojson')
 
     page.route('**/data/arterial-roads.geojson', lambda r: r.fulfill(status=503), times=1)
-    button(page, 'Gabungan').click()
+    page.goto(URL + '/?m=gabungan' + point)
+    if width < 760:
+        button(page, 'Buka laporan lengkap').click()
     expect(page.get_by_role('alert')).to_contain_text('sementara')
     page.locator('.calculation summary').click()
-    expect(button(page, 'Export CSV')).to_be_disabled()
+    expect(button(page, 'Unduh CSV')).to_be_disabled()
     button(page, 'Coba lagi').click()
-    expect(button(page, 'Export CSV')).to_be_enabled()
+    expect(button(page, 'Unduh CSV')).to_be_enabled()
     expect(page.locator('.calculation')).to_contain_text('Skor akhir')
     expect(page.get_by_role('alert')).to_have_count(0)
 
@@ -42,9 +44,10 @@ def recover(browser, width):
     # Simulate failure on both the original fetch and the integrity refresh.
     page.route('**/data/stations.geojson*', corrupt, times=2)
     page.goto(URL)
-    expect(page.get_by_role('alert')).to_contain_text('tidak konsisten')
-    expect(page.locator('.map')).to_have_count(0)
-    button(page, 'Muat ulang').click()
+    expect(page.get_by_role('alert')).to_contain_text('Data kereta gagal dimuat')
+    expect(page.locator('.map')).to_be_visible()
+    button(page, 'Coba lagi').click()
+    expect(page.get_by_text('Memuat data kereta…')).to_have_count(0)
     page.locator('#search').fill('Manggarai')
     page.locator('.result-list button').first.click()
     expect(page.locator('.inspector')).to_contain_text('Manggarai')

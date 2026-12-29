@@ -1,5 +1,6 @@
+import { metersText } from '../../distance.ts'
 import type { Position } from 'geojson'
-import { gateName, type Gate } from '../../saw.ts'
+import { gateLabel, type Gate } from '../../saw.ts'
 import { polygons } from '../../isochrones.ts'
 import type { Candidate } from '../buildSummary.ts'
 import { colors as c, font } from './themes.ts'
@@ -72,10 +73,11 @@ export function diagram(pin: Candidate, radii: number[], gates: Gate[]): Paint {
     const markers = [
       { point: pin.nearest.point, name: pin.nearest.name, color: c.blue },
       ...(pin.other ? [{ point: pin.other.point, name: pin.other.name, color: c.body }] : []),
-      ...gates.flatMap(g => {
-        const name = gateName(g.properties.name)
-        return name && !/^gerbang tol$/i.test(name) ? [{ point: g.geometry.coordinates, name, color: c.muted }] : []
-      }),
+      ...gates.map(g => ({
+        point: g.geometry.coordinates,
+        name: gateLabel(g.properties.name, g.properties.highway_name),
+        color: c.muted,
+      })),
     ].map(marker => {
       const [x, y] = xy(marker.point)
       return { ...marker, x: Math.round(x), y: Math.round(y) }
@@ -91,7 +93,7 @@ export function diagram(pin: Candidate, radii: number[], gates: Gate[]): Paint {
     ctx.textBaseline = 'middle'
     ctx.font = font(18, 600)
     for (const radius of radii) {
-      const label = radius === 1500 ? '1,5 km' : radius.toLocaleString('id-ID') + ' m'
+      const label = metersText(radius)
       const half = Math.ceil(ctx.measureText(label).width / 2) + 6
       for (const angle of [0, -0.6, 0.6, Math.PI, -1.2, 1.2, 2.4, -2.4]) {
         const x = Math.round(cx + Math.sin(angle) * radius * scale)

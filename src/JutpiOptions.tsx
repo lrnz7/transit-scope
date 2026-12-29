@@ -138,7 +138,7 @@ export default function JutpiOptions({
   retry: () => void
 }) {
   return (
-    <div className="jutpi-options" role="group" aria-label="Jaringan Rel 2045" ref={revealOptions}>
+    <div className="jutpi-options" role="group" aria-label="Rencana jalur kereta 2045" ref={revealOptions}>
       {state.status === 'error' && (
         <button onClick={retry}>Jaringan 2045 gagal dimuat · Coba lagi</button>
       )}
@@ -177,9 +177,9 @@ export default function JutpiOptions({
       </div>
       {(
         [
-          ['tier1', 'Tier 1 · Sambungan dan stasiun sisipan'],
-          ['tier2', 'Tier 2 · Jalur baru dan penghubung'],
-          ['tier3', 'Tier 3 · Jalur tumpang tindih dan jangka panjang'],
+          ['tier1', 'Sambungan dan stasiun sisipan'],
+          ['tier2', 'Jalur baru dan penghubung'],
+          ['tier3', 'Jalur tumpang tindih dan jangka panjang'],
           ['partial', 'Tampilkan data yang perlu diperiksa'],
         ] as const
       ).map(([key, label]) => (

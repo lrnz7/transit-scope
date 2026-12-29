@@ -1,6 +1,8 @@
+import { inArea, requireCoverage } from '../coverage.ts'
 import type { Position } from 'geojson'
 import { slots } from '../saw.ts'
 
+export { inArea }
 export const labelLimit = 24
 export type Mode = 'rel' | 'tj' | 'tol' | 'gabungan'
 export type SharedPin = { point: Position; label: string }
@@ -12,11 +14,8 @@ export function cleanLabel(value: string, editing = false) {
   return editing ? short : short.trimEnd()
 }
 
-export function inArea([lon, lat]: Position) {
-  return lon >= 106.2 && lon <= 107.35 && lat >= -6.95 && lat <= -5.85
-}
-
 export function encodeShareUrl(base: string, { mode, pins, filters, w, percent }: SharedView) {
+  requireCoverage(pins)
   const url = new URL(base)
   url.hash = ''
   url.search = '?m=' + mode
@@ -24,7 +23,6 @@ export function encodeShareUrl(base: string, { mode, pins, filters, w, percent }
   if (mode === 'gabungan') url.searchParams.set('t', String(percent ?? 50))
   if ((mode === 'rel' || mode === 'gabungan') && filters?.length) url.searchParams.set('f', filters.join(','))
   for (const { point, label } of pins.slice(0, slots.length)) {
-    if (!inArea(point)) throw new RangeError('Lokasi di luar Jabodetabek')
     const [lon, lat] = point
     const name = cleanLabel(label)
     url.searchParams.append('p', [lat, lon, ...(name ? [name] : [])].join(','))
@@ -32,7 +30,7 @@ export function encodeShareUrl(base: string, { mode, pins, filters, w, percent }
   return url.href
 }
 
-export function decodeShareUrl(search: string): SharedView | undefined {
+export function decodeShareUrl(search: string, onOutside?: () => void): SharedView | undefined {
   if (search.length > 4096 || /%(?![0-9a-f]{2})/i.test(search)) return
   const params = new URLSearchParams(search)
   const mode = params.get('m')
@@ -42,7 +40,11 @@ export function decodeShareUrl(search: string): SharedView | undefined {
     const parts = /^(-?\d{1,2}(?:\.\d{1,16})?),(\d{1,3}(?:\.\d{1,16})?)(?:,([\s\S]*))?$/.exec(raw)
     if (!parts || raw.includes('\uFFFD')) continue
     const point = [Number(parts[2]), Number(parts[1])]
-    if (inArea(point)) pins.push({ point, label: cleanLabel(parts[3] ?? '') })
+    if (!inArea(point)) {
+      onOutside?.()
+      return
+    }
+    pins.push({ point, label: cleanLabel(parts[3] ?? '') })
   }
   if (!pins.length) return
   const methods = params.getAll('w')

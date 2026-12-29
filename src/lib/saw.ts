@@ -1,6 +1,6 @@
 import type { Feature, Point, Position } from 'geojson'
 
-export type Gate = Feature<Point, { id: string; name: string | null }>
+export type Gate = Feature<Point, { id: string; name: string | null; highway_name?: string | null }>
 
 export function weights(percent: number) {
   const transit = Number.isFinite(percent) ? Math.max(0, Math.min(100, Math.round(percent))) : 50
@@ -8,39 +8,54 @@ export function weights(percent: number) {
 }
 
 export const presets = [
-  { name: 'Naik transportasi umum', ...weights(70) },
+  { name: 'Fokus kereta', ...weights(70) },
   { name: 'Seimbang', ...weights(50) },
-  { name: 'Prioritas akses tol', ...weights(30) },
+  { name: 'Fokus mobil', ...weights(30) },
 ]
 
 export function tollScore(meters: number) {
   return Math.round(100 * Math.max(0, 1 - Math.max(0, meters) / 5000))
 }
 
-export function gateName(name: string | null) {
-  const label = name?.trim()
+export function validGate(gate: Gate) {
+  const geometry = gate?.geometry
+  return gate?.type === 'Feature' && !!gate.properties && geometry?.type === 'Point' &&
+    Array.isArray(geometry.coordinates) && geometry.coordinates.length === 2 &&
+    geometry.coordinates.every(Number.isFinite)
+}
+
+export function gateName(name?: string | null) {
+  const label = typeof name === 'string' ? name.trim() : ''
   return !label || /^(node|way|relation)\/\d+$/i.test(label) ? null : label
 }
 
-export function gateLabel(name: string | null) {
-  return gateName(name) ?? 'Nama belum tersedia'
+export function gateLabel(name?: string | null, highway?: string | null) {
+  const road = gateName(highway)
+  return gateName(name) ?? (road ? 'Akses masuk · ' + road : 'Akses masuk tol tanpa nama')
 }
 
 export function nearestGates([lon, lat]: Position, gates?: Gate[] | null) {
   const scale = (Math.PI * 6371008.8) / 180
-  return (gates ?? [])
+  const closest = (gates ?? [])
+    .filter(validGate)
     .map(({ geometry, properties }) => {
       const [x, y] = geometry.coordinates
       const dx = (x - lon) * Math.cos(((y + lat) * Math.PI) / 360)
       return {
-        name: gateLabel(properties.name),
+        name: gateLabel(properties.name, properties.highway_name),
         coordinates: geometry.coordinates,
         meters: scale * Math.hypot(dx, y - lat),
       }
     })
     .sort((a, b) => a.meters - b.meters)
     .slice(0, 3)
-    .map((gate) => ({ ...gate, meters: Math.round(gate.meters), score: tollScore(gate.meters) }))
+  return closest.map((gate) => {
+    const matches = closest.filter(item => item.name === gate.name)
+    const name = matches.length > 1
+      ? 'Akses ' + (matches.indexOf(gate) + 1) + ' · ' + gate.name.replace(/^Akses masuk · /, '')
+      : gate.name
+    return { ...gate, name, meters: Math.round(gate.meters), score: tollScore(gate.meters) }
+  })
 }
 
 export function nearestGate(point: Position, gates?: Gate[] | null) {
@@ -51,8 +66,8 @@ export type NearestGates = ReturnType<typeof nearestGates>[]
 
 export function classify(transit: number, toll: number) {
   if (Math.max(transit, toll) < 40) return 'Akses terbatas'
-  if (transit - toll >= 20) return 'Ramah transportasi umum'
-  if (toll - transit >= 20) return 'Lebih enak bawa mobil'
+  if (transit - toll >= 20) return 'Akses kereta lebih unggul'
+  if (toll - transit >= 20) return 'Akses tol lebih unggul'
   return 'Akses seimbang'
 }
 
@@ -122,12 +137,12 @@ export function sawCsv(rows: Alternative[], percent: number) {
     'Label',
     'Lintang',
     'Bujur',
-    'Bobot Transit (%)',
+    'Bobot Kereta (%)',
     'Bobot Tol (%)',
-    'Transit',
+    'Kereta',
     'Tol',
-    'SAW awal',
-    'Arteri (m)',
+    'Skor dasar',
+    'Jalan utama (m)',
     'Potongan (%)',
     'Skor akhir',
   ]
