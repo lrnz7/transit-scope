@@ -20,9 +20,18 @@ const integrity = existsSync(zoneFile)
   : ''
 
 export const precacheExclusions = [
-  '**/bus-*.geojson', '**/toll-*.geojson', '**/arterial-roads.geojson',
+  '**/admin-boundaries.topojson', '**/bus-*.geojson', '**/toll-*.geojson', '**/arterial-roads.geojson',
   '**/walk-isochrones.geojson', '**/tj-stops.geojson', '**/tj-isochrones.geojson',
 ]
+export const adminBoundaryRule = {
+  urlPattern: /\/data\/admin-boundaries\.topojson$/,
+  handler: 'NetworkFirst' as const,
+  options: {
+    cacheName: 'transitscope-admin',
+    networkTimeoutSeconds: 4,
+    cacheableResponse: { statuses: [200] },
+  },
+}
 export const tjZoneRule = {
   urlPattern: /\/data\/tj-isochrones\.geojson$/,
   handler: 'NetworkFirst' as const,
@@ -78,10 +87,11 @@ export default defineConfig(({ mode }) => ({
         })),
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2,png,geojson}'],
+        globPatterns: ['**/*.{js,css,html,woff2,png,geojson,topojson}'],
         globIgnores: precacheExclusions,
         runtimeCaching: [
           tjZoneRule,
+          adminBoundaryRule,
           {
             urlPattern: /\/data\/walk-isochrones\.geojson$/,
             handler: 'StaleWhileRevalidate',

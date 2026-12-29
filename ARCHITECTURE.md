@@ -16,6 +16,14 @@ Peta langsung dibuka. Pemilihan tab berlaku seketika dan mempertahankan posisi l
 
 `useRoadData` membedakan idle, loading, ready dan error. Permintaan dibatalkan setelah 15 detik. Setiap fitur tol harus berupa Point dengan tepat dua angka hingga. Satu fitur rusak menahan penilaian tol sampai berkas yang valid berhasil dimuat. Tombol coba lagi memuat ulang lapisan yang gagal. Selama jarak jalan utama belum tersedia, `saw` menandai skor gabungan dengan `provisional` dan panel menahan ekspor. Rincian, koreksi dan CSV hanya muncul pada Kereta + Tol. Laporan jalan kaki tersedia pada Kereta dan Kereta + Tol.
 
+## Batas administratif
+
+`scripts/build-admin-boundaries.py` membaca JSON atau gzip Overpass yang SHA-256 dan waktu sumbernya cocok dengan manifest. Builder merangkai way menjadi ring, memeriksa cakupan provinsi, lalu menyederhanakan batas bersama dengan Shapely. `scripts/encode-admin.mjs` menyimpan tiap arc sekali di `public/data/admin-boundaries.topojson`. Satu arc per baris menjaga waktu pemindaian Tailwind tetap singkat.
+
+`parseAdminBoundaries(data)` di `src/lib/adminBoundaries.ts` menghasilkan dua MultiLineString (`province` dan `regency_city`) serta fungsi `lookupAdminBoundary(lat, lon)`. Setiap bagian poligon memiliki kotak pembatas sendiri. Setelah menyaring kandidat, fungsi memakai `contains` dari modul isokron untuk memeriksa semua ring. Hasilnya objek wilayah atau `null` jika tidak ada kecocokan tunggal. ID wilayah dan provinsi berasal dari relasi OpenStreetMap.
+
+Workbox memakai NetworkFirst untuk berkas ini dan melewatinya saat instalasi. Belum ada pemanggilan dari UI, penilaian, atau penentuan cakupan skor. [Audit batas wilayah](docs/admin-boundaries.md) mencatat cara membangun ulang, sumber nama, celah cakupan, dan hasil uji.
+
 ## Komparasi dan berbagi
 
 `src/lib/compare/shareUrl.ts` membaca parameter `m=rel|tj|tol|gabungan`, filter rel opsional `f` dan hingga lima parameter `p=lat,lon,nama` sebelum inisialisasi peta. Nama maksimal 24 karakter. Koordinat memakai representasi desimal asli JavaScript. Tautan tidak menyimpan skor atau poligon. Pengguna mengaktifkan sendiri sakelar zona TJ untuk memeriksa bonus. Parameter lokasi dikeluarkan dari Analytics. Aksi Hapus semua menghapus seluruh parameter `p` melalui `history.replaceState`.

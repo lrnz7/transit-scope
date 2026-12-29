@@ -235,5 +235,20 @@
     "sha256": "5460a77631ce6666165b132b70d84e9320ca1a519d1282c3f044590cced8e774",
     "dependsOn": ["toll-roads"],
     "knownWarnings": []
+  },
+  {
+    "id": "admin-boundaries",
+    "file": "admin-boundaries.topojson",
+    "geometry": ["Polygon", "MultiPolygon"],
+    "required": true,
+    "expectedFeatures": 22,
+    "source": "© OpenStreetMap contributors (ODbL), Overpass relations admin_level 4/5",
+    "snapshot": "2026-12-29T23:13:39Z",
+    "osm_source_date": "2026-12-29T23:13:39Z",
+    "note": "indikatif untuk orientasi peta, bukan rujukan hukum",
+    "sourceSha256": "9847f7f4d9e3f133d64f78b73698526462353ad9303a4dcbba8355b875f66f7d",
+    "sha256": "19d8c58cd105231189520d197bdeab9f239a366a47c98ed779fb242052d2c37a",
+    "dependsOn": [],
+    "knownWarnings": []
   }
 ]

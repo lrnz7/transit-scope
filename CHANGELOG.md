@@ -1,5 +1,10 @@
 # Riwayat Jangkau
 
+## [Unreleased]
+
+### Added
+* Dataset batas wilayah untuk 22 kabupaten dan kota di tiga provinsi, beserta builder, validasi dan pencarian wilayah offline. Data belum tampil di peta dan tidak memengaruhi skor.
+
 ## [8.0.0] - 2026-12-30
 
 ### Added
