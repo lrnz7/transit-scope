@@ -83,8 +83,7 @@ with sync_playwright() as playwright, TemporaryDirectory() as folder:
         assert page.locator('.gate-list a').count() == 3
         check_size()
         click('Atur bobot sendiri')
-        page.get_by_text('Geser untuk atur porsi kereta dan akses masuk tol.').wait_for()
-        page.get_by_label('Bobot kereta').press('ArrowRight')
+        page.get_by_label('Bobot tol').press('ArrowLeft')
         page.get_by_text('Rincian hitungan').click()
         assert 'kereta 51%' in page.locator('.calculation').inner_text()
         assert page.locator('.calculation section').count() == 5

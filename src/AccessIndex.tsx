@@ -9,6 +9,7 @@ import { rating } from './lib/scoring'
 export type IndexTab = 'Transit' | 'Tol' | 'Gabungan'
 
 type Props = {
+  expandSheet: () => void
   percent: number
   setPercent: (percent: number) => void
   tab: 'Tol' | 'Gabungan'
@@ -88,6 +89,7 @@ function Distances({ row, gate, loading }: {
 }
 
 export function AccessIndex({
+  expandSheet,
   percent,
   setPercent,
   tab,
@@ -104,6 +106,17 @@ export function AccessIndex({
   toggleFocus,
 }: Props) {
   const [manual, setManual] = useState(false)
+  const profiles = useRef<HTMLDivElement>(null)
+  function openProfiles() {
+    expandSheet()
+    requestAnimationFrame(() => {
+      const group = profiles.current
+      if (!group) return
+      const target = group.querySelector<HTMLButtonElement>('button[aria-pressed="true"]') ?? group.querySelector('button')
+      target?.focus({ preventScroll: true })
+      group.scrollIntoView({ block: 'nearest' })
+    })
+  }
   const w = weights(percent)
   const combined = tab === 'Gabungan'
   const ranked = rows.length > 2 && rows.find(row => row.index === active)
@@ -148,7 +161,9 @@ export function AccessIndex({
                     <>
                       <MapPin size={21} weight="fill" aria-hidden />
                       <b>Pin A</b>
-                      {profile}
+                      {profile && <button className="profile-link" onClick={openProfiles}>
+                        {profile}
+                      </button>}
                     </>
                   )}
                   {row && (
@@ -195,7 +210,7 @@ export function AccessIndex({
       {combined ? (
         <>
           <PriorityHelp />
-          <div className="profiles" role="group" aria-label="Profil penilaian">
+          <div ref={profiles} className="profiles" role="group" aria-label="Profil penilaian">
             {presets.map(p => (
               <button key={p.name} aria-pressed={preset === p}
                 onClick={() => setPercent(p.transit)}>
@@ -208,11 +223,11 @@ export function AccessIndex({
             Atur bobot sendiri <span aria-hidden>{manual ? '−' : '+'}</span>
           </button>
           {!manual && !preset && <p>Kereta {w.transit}% · Tol {w.toll}%</p>}
-          {manual && <p>Geser untuk atur porsi kereta dan akses masuk tol.</p>}
+          {manual && <p id="weight-help">Geser ke kiri untuk menambah bobot kereta, ke kanan untuk tol.</p>}
           {manual && (
-            <p className="weight-labels">
-              <span className="toll-weight">Tol {w.toll}%</span>
+            <p className="weight-labels" style={{ '--rail-share': w.transit + '%' } as CSSProperties}>
               <span>Kereta {w.transit}%</span>
+              <span className="toll-weight">Tol {w.toll}%</span>
             </p>
           )}
           {manual && (
@@ -220,12 +235,11 @@ export function AccessIndex({
               type="range"
               min="0"
               max="100"
-              aria-label="Bobot kereta"
+              aria-label="Bobot tol"
+              aria-describedby="weight-help"
               aria-valuetext={w.transit === 50 ? 'Seimbang, Kereta 50%, Tol 50%' : `Kereta ${w.transit}%, Tol ${w.toll}%`}
-              data-priority={w.transit === 50 ? 'balanced' : w.transit > 50 ? 'transit' : 'toll'}
-              style={{ '--transit': w.transit / 100 } as CSSProperties}
-              value={percent}
-              onChange={(e) => setPercent(e.target.valueAsNumber)}
+              value={w.toll}
+              onChange={(e) => setPercent(100 - e.target.valueAsNumber)}
             />
           )}
         </>

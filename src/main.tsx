@@ -1271,6 +1271,7 @@ function App() {
               <p className="empty">Pilih lokasi di peta atau cari alamat untuk melihat skor aksesnya.</p>
             ) : tab !== 'Transit' ? (
               <AccessIndex
+                expandSheet={() => expand(true)}
                 percent={percent}
                 setPercent={setPercent}
                 tab={tab}

@@ -11,6 +11,7 @@
 * Transit menunda unduhan akses tol dan jalan utama sampai pengguna memilih tab atau lapisan yang memerlukannya.
 
 ### Fixed
+* Kolom nama pin mendapat satu baris penuh di desktop. Ketuk profil Pin A untuk membuka pilihan bobot. Bar biru dan oranye menunjukkan porsi kereta dan tol sesuai urutan label.
 * Ketukan di dekat stasiun pada zoom jauh bisa menaruh pin. Ketukan tepat di marker tetap membuka informasi stasiun.
 * Label akses tol terdekat tetap terbaca dari Monas. Saat peta diperbesar ke Tomang, tiga label mendapat ruang di samping kontrol zoom.
 
