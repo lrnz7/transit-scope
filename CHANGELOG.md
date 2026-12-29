@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+* Sakelar Konstruksi & rencana tol memuat 134 ruas konstruksi dan 32 ruas rencana dari OpenStreetMap. Ketuk garis mulai zoom 13 untuk melihat status dan keterangan sumber. Status belum diverifikasi BPJT. Layer ini tidak memengaruhi skor.
+
 ## [7.10.0] - 2026-12-29
 
 ### Added

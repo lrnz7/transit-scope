@@ -221,5 +221,19 @@
     "sha256": "952485c19cc9313784bea2d8f5c43c2135a56e4574352a67cf4326f78ce8db88",
     "dependsOn": ["toll-roads"],
     "knownWarnings": []
+  },
+  {
+    "id": "toll-roads-planned",
+    "file": "toll-roads-planned.geojson",
+    "geometry": ["LineString"],
+    "required": true,
+    "expectedFeatures": 166,
+    "source": "OpenStreetMap contributors (ODbL), toll-roads-planned-raw.geojson",
+    "sourceSha256": "f53ebe0521d27e63c807eb81f568e2fabef3c17c78c34003720c49271b1dda8f",
+    "snapshot": null,
+    "verification_status": "osm_only_unverified",
+    "sha256": "5460a77631ce6666165b132b70d84e9320ca1a519d1282c3f044590cced8e774",
+    "dependsOn": ["toll-roads"],
+    "knownWarnings": []
   }
 ]

@@ -50,7 +50,7 @@ import { Favorites } from './Favorites'
 import { AccessIndex, type IndexTab } from './AccessIndex'
 import { nearestGates, saw, slots, type Alternative } from './lib/saw'
 import { Ranking, Calculation } from './Ranking'
-import { useRoadData } from './Roads'
+import { futureSource, futureStyles, useRoadData } from './Roads'
 import { Comparison } from './Comparison'
 import { SharePanel } from './SharePanel'
 import { cleanLabel, decodeShareUrl, labelLimit } from './lib/compare/shareUrl'
@@ -322,6 +322,9 @@ function Filters({
   visibility,
   unavailable,
   retryCorridors,
+  future,
+  showFuture,
+  toggleFuture,
   toggleRoad,
   roadsOnly,
   network,
@@ -344,6 +347,9 @@ function Filters({
   visibility: Record<RoadKey, boolean>
   unavailable: Record<RoadKey, boolean>
   retryCorridors?: () => void
+  future: ReturnType<typeof useRoadData<'toll-roads-planned'>>
+  showFuture: boolean
+  toggleFuture: () => void
   toggleRoad: (key: RoadKey) => void
   roadsOnly: () => void
   network: Network
@@ -527,7 +533,7 @@ function Filters({
                 )}
               </div>
             ))}
-            <h3>Rencana 2045</h3>
+            <h3>Konstruksi &amp; rencana</h3>
             <button
               className="planned-toggle"
               role="switch"
@@ -541,6 +547,34 @@ function Filters({
               Rencana jalur kereta 2045
               <span className="switch" aria-hidden><i /></span>
             </button>
+            <button
+              className="planned-toggle future-toggle"
+              role="switch"
+              aria-label="Konstruksi &amp; rencana tol"
+              aria-describedby="future-note"
+              aria-checked={showFuture}
+              onClick={toggleFuture}
+            >
+              <svg width="27" height="18" aria-hidden>
+                {Object.entries(futureStyles).map(([status, style], i) => (
+                  <line key={status} x1="0" x2="27" y1={5 + i * 8} y2={5 + i * 8}
+                    stroke={style.color} strokeWidth={style.weight} strokeDasharray={style.dashArray} />
+                ))}
+              </svg>
+              <span>Konstruksi &amp; rencana tol
+                <small id="future-note">{futureSource}<br />Belum masuk hitungan skor</small>
+              </span>
+              <span className="switch" aria-hidden><i /></span>
+            </button>
+            {showFuture && future.status === 'loading' && (
+              <p className="bus-note" role="status">Memuat konstruksi dan rencana tol…</p>
+            )}
+            {showFuture && future.status === 'error' && (
+              <p className="bus-note" role="alert">
+                Data konstruksi dan rencana tol belum tersedia.
+                {future.retry && <button onClick={future.retry}>Coba lagi</button>}
+              </p>
+            )}
             {planned && (
               <JutpiOptions planned={planned} setPlanned={setPlanned} state={planState}
                 retry={retryPlan} dismiss={() => setOpen(false)} />
@@ -827,6 +861,9 @@ function App() {
   const [focus, setFocus] = useState(false)
   const [hideRail, setHideRail] = useState(false)
   const [visibility, setVisibility] = useState({ gates: false, roads: false })
+  const [futureEnabled, setFutureEnabled] = useState(false)
+  const showFuture = !focus && futureEnabled
+  const future = useRoadData('toll-roads-planned', showFuture)
   const [manualCorridors, setManualCorridors] = useState<boolean>()
   const [detailed, setDetailed] = useState(false)
   const corridors = manualCorridors ?? (tab !== 'Transit')
@@ -1398,6 +1435,12 @@ function App() {
         visibility={focus ? { gates: true, roads: false, corridors } : { ...visibility, corridors }}
         unavailable={{ gates: gates === null, roads: roads === null, corridors: !!failedCorridors }}
         retryCorridors={failedCorridors?.retry}
+        future={future}
+        showFuture={showFuture}
+        toggleFuture={() => {
+          setFocus(false)
+          setFutureEnabled(!showFuture)
+        }}
         toggleRoad={(key) => {
           if (key === 'corridors') return setManualCorridors(!corridors)
           setFocus(false)
@@ -1407,6 +1450,7 @@ function App() {
           setFocus(false)
           setVisibility({ gates: true, roads: true })
           setManualCorridors(true)
+          setFutureEnabled(false)
           setHideRail(true)
           setBus([])
           setShowStops(false)
@@ -1455,6 +1499,7 @@ function App() {
         nearest={tab !== 'Transit' && !selected ? nearest : noGates}
         onDetailChange={setDetailed}
         tollOnly={tab === 'Tol'}
+        futureRoads={showFuture ? future.data : undefined}
         motorway={corridors ? motorway.data : undefined}
         ramps={corridors && detailed ? ramps.data : undefined}
         gates={focus || visibility.gates ? gates : undefined}

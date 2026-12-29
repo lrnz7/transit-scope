@@ -778,6 +778,13 @@ article p {
   margin-top: 4px;
   font-weight: 400;
 }
+.future-toggle svg {
+  flex-shrink: 0;
+}
+.future-toggle small {
+  color: var(--muted);
+  font-size: 12px;
+}
 .planned-sample {
   flex-shrink: 0;
   width: 27px;
