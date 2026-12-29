@@ -41,9 +41,14 @@ def verify(browser, width, height):
     def switch(label):
         return page.get_by_role('switch', name=label, exact=True)
 
+    def zoom(label, level):
+        button(label).click()
+        page.wait_for_function("z => window.tollMap?.getZoom() === z && !tollMap._animatingZoom",
+                               arg=level)
+
     def styles(weight, opacity, detailed=False):
-        expected = [(CASING, 391, '#ffffff', weight + (1.6 if weight == 1.8 else 2), 1),
-                    (MAIN, 392, '#66615b', weight, opacity)]
+        expected = [(CASING, 391, '#ffffff', weight + 2, 1),
+                    (MAIN, 392, '#48443f', weight, opacity)]
         if detailed:
             expected.extend([(LINKS, 390, '#78716c', 1.7, 1), (MEDIAN, 393, '#ffffff', 1, 1)])
         else:
@@ -76,48 +81,48 @@ def verify(browser, width, height):
       return true
     }''')
     layers(True)
-    expect(switch('Jalur tol')).not_to_be_checked()
+    expect(switch('Jalur tol aktif')).not_to_be_checked()
     assert ROAD not in files and LINK not in files
     layers(False)
+    page.evaluate("""() => L.Canvas.addInitHook(function() {
+      if (this.options.pane === 'toll-main-fill') this.once('add', () => window.tollMap = this._map)
+    })""")
     button('Tol').click()
     page.wait_for_selector(MAIN)
     assert ROAD in files
-    styles(3, 0.92)
+    styles(3.8, 1)
     snapshot('tol')
     button('Kereta + Tol').click()
     layers(True)
-    expect(switch('Jalur tol')).to_be_checked()
+    expect(switch('Jalur tol aktif')).to_be_checked()
     switch('Akses masuk tol').check()
     layers(False)
-    styles(2.4, 0.72)
+    styles(3.4, 1)
     snapshot('overview')
-    button('Perkecil').click()
-    styles(1.8, 0.72)
-    page.wait_for_function("!document.querySelector('.leaflet-zoom-anim')")
-    button('Perbesar').click()
-    styles(2.4, 0.72)
-    page.wait_for_function("!document.querySelector('.leaflet-zoom-anim')")
+    zoom('Perkecil', 10)
+    styles(3.4, 1)
+    zoom('Perbesar', 11)
+    styles(3.4, 1)
     assert LINK not in files
     expect(page.locator(LINKS)).to_have_count(0)
-    for _ in range(2):
-        button('Perbesar').click()
-        page.wait_for_timeout(400)
+    zoom('Perbesar', 12)
+    zoom('Perbesar', 13)
     page.wait_for_selector(LINKS)
     assert LINK in files
-    styles(4.6, 0.86, True)
+    styles(5.2, 1, True)
     layers(True)
-    switch('Jalur tol').click()
+    switch('Jalur tol aktif').click()
     for pane in (MAIN, LINKS, MEDIAN, CASING):
         expect(page.locator(pane)).to_have_count(0)
     expect(switch('Akses masuk tol')).to_be_checked()
     layers(False)
     button('Tol').click()
     layers(True)
-    expect(switch('Jalur tol')).not_to_be_checked()
-    switch('Jalur tol').click()
+    expect(switch('Jalur tol aktif')).not_to_be_checked()
+    switch('Jalur tol aktif').click()
     layers(False)
     page.wait_for_selector(LINKS)
-    button('Perkecil').click()
+    zoom('Perkecil', 12)
     expect(page.locator(LINKS)).to_have_count(0)
 
     for name, point in [('tomang', '-6.1802147,106.7960184'),
@@ -149,7 +154,7 @@ def verify(browser, width, height):
             layers(True)
             switch('Akses masuk tol').check()
             layers(False)
-        styles(5, 0.92, True)
+        styles(5.6, 1, True)
         if name == 'rangkasbitung':
             expect(page.locator('.gate-tag').first).to_contain_text('Rangkasbitung')
             ramp = page.evaluate('''async () => (await (await fetch('/data/toll-road-links.geojson')).json())

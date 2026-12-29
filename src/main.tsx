@@ -50,7 +50,7 @@ import { Favorites } from './Favorites'
 import { AccessIndex, type IndexTab } from './AccessIndex'
 import { nearestGates, saw, slots, type Alternative } from './lib/saw'
 import { Ranking, Calculation } from './Ranking'
-import { futureSource, futureStyles, useRoadData } from './Roads'
+import { activeStyles, futureLabels, futureSource, futureStyles, useRoadData } from './Roads'
 import { Comparison } from './Comparison'
 import { SharePanel } from './SharePanel'
 import { cleanLabel, decodeShareUrl, labelLimit } from './lib/compare/shareUrl'
@@ -308,14 +308,51 @@ function Search({
   )
 }
 
-const roadLabels = { gates: 'Akses masuk tol', corridors: 'Jalur tol', roads: 'Jalan utama' }
+const roadLabels = {
+  roads: 'Jalan utama',
+  gates: 'Akses masuk tol',
+  corridors: 'Jalur tol aktif',
+}
 type RoadKey = keyof typeof roadLabels
+
+function ActiveTollSample({ detailed, tollOnly }: { detailed: boolean; tollOnly: boolean }) {
+  const styles = activeStyles(detailed, tollOnly)
+  return (
+    <svg width="28" height="12" strokeLinecap="round" aria-hidden>
+      {Object.entries(styles).map(([key, line]) => line && (
+        <line key={key} x1="4" x2="24" y1="6" y2="6" stroke={line.color} strokeWidth={line.weight} />
+      ))}
+    </svg>
+  )
+}
+
+function FutureTollSamples() {
+  return (
+    <span className="future-lines">
+      {(['construction', 'proposed'] as const).map(status => {
+        const { color, weight, dashArray } = futureStyles[status]
+        return (
+          <span key={status}>
+            <svg width="28" height="12" aria-hidden>
+              <line x1="0" x2="28" y1="6" y2="6" stroke={color} strokeWidth={weight}
+                strokeDasharray={dashArray} />
+            </svg>
+            {futureLabels[status]}
+          </span>
+        )
+      })}
+    </span>
+  )
+}
+
 const noModes: string[] = []
 const noGates: ReturnType<typeof nearestGates>[] = []
 
 const loadingPlan: PlanState = {status:'loading',visibleCount:0}
 
 function Filters({
+  detailed,
+  tollOnly,
   tj,
   showStops,
   toggleStops,
@@ -341,6 +378,8 @@ function Filters({
   base,
   setBase,
 }: {
+  detailed: boolean
+  tollOnly: boolean
   tj: boolean
   showStops: boolean
   toggleStops: () => void
@@ -519,7 +558,9 @@ function Filters({
                   aria-checked={visibility[key]}
                   onClick={() => toggleRoad(key)}
                 >
-                  <span className={'sample-' + key} aria-hidden />
+                  {key === 'roads' && <span className="sample-roads" aria-hidden />}
+                  {key === 'gates' && <span className="gate-symbol" data-detail={detailed} aria-hidden />}
+                  {key === 'corridors' && <ActiveTollSample detailed={detailed} tollOnly={tollOnly} />}
                   {roadLabels[key]}
                   <span className="switch" aria-hidden>
                     <i />
@@ -533,7 +574,30 @@ function Filters({
                 )}
               </div>
             ))}
-            <h3>Konstruksi &amp; rencana</h3>
+            <button
+              className="planned-toggle"
+              role="switch"
+              aria-label="Konstruksi &amp; rencana tol"
+              aria-describedby="future-note"
+              aria-checked={showFuture}
+              onClick={toggleFuture}
+            >
+              <FutureTollSamples />
+              <span className="switch" aria-hidden><i /></span>
+            </button>
+            <p id="future-note">
+              Ruas konstruksi dan rencana tol belum diverifikasi BPJT dan tidak memengaruhi skor. {futureSource}.
+            </p>
+            {showFuture && future.status === 'loading' && (
+              <p className="bus-note" role="status">Memuat konstruksi dan rencana tol…</p>
+            )}
+            {showFuture && future.status === 'error' && (
+              <p className="bus-note" role="alert">
+                Data konstruksi dan rencana tol belum tersedia.
+                {future.retry && <button onClick={future.retry}>Coba lagi</button>}
+              </p>
+            )}
+            <h3>Rencana kereta</h3>
             <button
               className="planned-toggle"
               role="switch"
@@ -547,34 +611,6 @@ function Filters({
               Rencana jalur kereta 2045
               <span className="switch" aria-hidden><i /></span>
             </button>
-            <button
-              className="planned-toggle future-toggle"
-              role="switch"
-              aria-label="Konstruksi &amp; rencana tol"
-              aria-describedby="future-note"
-              aria-checked={showFuture}
-              onClick={toggleFuture}
-            >
-              <svg width="27" height="18" aria-hidden>
-                {Object.entries(futureStyles).map(([status, style], i) => (
-                  <line key={status} x1="0" x2="27" y1={5 + i * 8} y2={5 + i * 8}
-                    stroke={style.color} strokeWidth={style.weight} strokeDasharray={style.dashArray} />
-                ))}
-              </svg>
-              <span>Konstruksi &amp; rencana tol
-                <small id="future-note">{futureSource}<br />Belum masuk hitungan skor</small>
-              </span>
-              <span className="switch" aria-hidden><i /></span>
-            </button>
-            {showFuture && future.status === 'loading' && (
-              <p className="bus-note" role="status">Memuat konstruksi dan rencana tol…</p>
-            )}
-            {showFuture && future.status === 'error' && (
-              <p className="bus-note" role="alert">
-                Data konstruksi dan rencana tol belum tersedia.
-                {future.retry && <button onClick={future.retry}>Coba lagi</button>}
-              </p>
-            )}
             {planned && (
               <JutpiOptions planned={planned} setPlanned={setPlanned} state={planState}
                 retry={retryPlan} dismiss={() => setOpen(false)} />
@@ -773,12 +809,34 @@ function Method({ save, tj }: { save?: () => void; tj: boolean }) {
             Titiknya bisa sebelum gardu pembayaran. Skor turun dari 100 di titik masuk
             hingga 0 pada jarak 5 km. Arah jalan dan kemacetan belum diperhitungkan.
           </p>
+          <p>
+            Hanya akses masuk ke jalur tol aktif yang dihitung. Garis di peta menunjukkan
+            jalurnya. Dari 280 titik akses, 79 belum tercatat namanya. Untuk titik ini,
+            Jangkau menampilkan nama ruas jika tersedia.
+          </p>
+          <h3>Konstruksi &amp; rencana tol</h3>
+          <p>
+            Data OpenStreetMap (OSM) ini baru dimuat saat kamu menyalakan lapisannya.
+            Garis putus-putus hanya untuk referensi dan tidak memengaruhi skor.
+            Status ruas belum diverifikasi BPJT. {futureSource}. Jika ada, tanggal
+            “Cek OSM terakhir” di peta hanya berlaku untuk ruas yang kamu pilih.
+          </p>
           <h3>Kereta + Tol</h3>
           <p>
             Skor kereta dan tol dijumlahkan sesuai bobot pilihanmu. Jarak garis lurus ke jalan
             utama terdekat menentukan potongan. Jalan tol tidak termasuk. Hingga 250 m, skor
             tetap. Potongan naik bertahap hingga 25% pada 2 km, lalu tetap. Skor dibulatkan
             setelah potongan. Tanpa data jalan utama, skor masih sementara.
+          </p>
+          <p>
+            Batas data jalan utama diperluas ke barat, selatan, dan timur hingga mencakup
+            semua titik akses tol. Batas utara tetap. Di tiga sudut wilayah berbentuk persegi
+            panjang ini, jalan utama terdekat masih berjarak 6–15 km.
+          </p>
+          <p>
+            Jangkau memakai dua kelas jalan di OpenStreetMap untuk memperkirakan letak
+            jalan arteri utama. Di sekitar Kosambi 2, skor bisa tetap terpotong jika arteri
+            jauh dari pin, meski jalan lain ada di dekatnya.
           </p>
           <p>
             Skor di bawah 45 tergolong terbatas, 45–69 cukup, 70–84 baik, dan 85–100 sangat baik.
@@ -1426,6 +1484,8 @@ function App() {
         />
       )}
       <Filters
+        detailed={detailed}
+        tollOnly={tab === 'Tol'}
         tj={tj}
         showStops={showStops}
         toggleStops={() => setShowStops(value => !value)}

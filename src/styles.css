@@ -636,18 +636,16 @@ article p {
   color: var(--blue);
   font-weight: 700;
 }
-.sample-gates {
-  margin-inline: 8px;
-  width: 12px;
-  height: 12px;
-  background: var(--blue);
-  border-radius: 50%;
+.gate-symbol {
+  background: url('./toll-gate.svg') no-repeat center / 14px;
 }
-.sample-corridors {
-  width: 28px;
-  height: 5px;
-  background: linear-gradient(#66615b 0 2px, #fff 2px 3px, #66615b 3px);
-  border-radius: 2px;
+.gate-detail .gate-symbol,
+.gate-symbol[data-detail='true'] {
+  background-size: 20px;
+}
+.layer-list .gate-symbol {
+  flex: 0 0 28px;
+  height: 20px;
 }
 .sample-roads {
   width: 28px;
@@ -701,6 +699,7 @@ article p {
   opacity: 1;
   color: #536278;
 }
+.leaflet-tooltip.gate-tooltip,
 .leaflet-tooltip.rail-tooltip,
 .leaflet-tooltip.bus-tooltip,
 .leaflet-tooltip.hotspot-tooltip {
@@ -713,7 +712,9 @@ article p {
   font-variant-numeric: tabular-nums;
   color: #142137;
 }
-.leaflet-tooltip.rail-tooltip { max-width: min(280px, 43vw); }
+.leaflet-tooltip:is(.gate-tooltip, .rail-tooltip) {
+  max-width: min(280px, 43vw);
+}
 .bus-tooltip > span > span {
   display: block;
 }
@@ -736,7 +737,8 @@ article p {
 .map[data-hotspot='true'] .osm-tiles {
   filter: grayscale(80%) brightness(1.05);
 }
-.bus-note {
+.bus-note,
+#future-note {
   margin: 0 9px 6px;
   color: #475569;
   font-size: 13px;
@@ -773,17 +775,15 @@ article p {
   padding-block: 8px;
   line-height: 1.35;
 }
-.planned-toggle small {
-  display: block;
-  margin-top: 4px;
-  font-weight: 400;
+.future-lines {
+  display: grid;
+  row-gap: 6px;
 }
-.future-toggle svg {
-  flex-shrink: 0;
-}
-.future-toggle small {
-  color: var(--muted);
-  font-size: 12px;
+.future-lines > span {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+  column-gap: 8px;
 }
 .planned-sample {
   flex-shrink: 0;

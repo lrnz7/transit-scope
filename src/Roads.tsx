@@ -9,6 +9,17 @@ export const futureStyles = {
   construction: { color: '#a16207', weight: 3, dashArray: '7 4' },
   proposed: { color: '#b89362', weight: 2, dashArray: '9 7' },
 }
+export const futureLabels = { construction: 'Konstruksi', proposed: 'Rencana (OSM)' }
+
+export function activeStyles(detailed: boolean, tollOnly: boolean) {
+  const weight = tollOnly ? (detailed ? 5.6 : 3.8) : (detailed ? 5.2 : 3.4)
+  return {
+    casing: { color: '#ffffff', weight: 2 + weight },
+    fill: { color: '#48443f', weight },
+    median: detailed && { color: '#ffffff', weight: 1 },
+  }
+}
+
 type FutureRoad = GeoJSON.Feature<GeoJSON.LineString, Corridor['properties'] & {
   status: keyof typeof futureStyles
   osm_source_date: string | null
@@ -140,7 +151,7 @@ function showCorridor(map: L.Map, lines: L.Polyline[], popup: L.Popup, e: L.Leaf
   const title = document.createElement('strong')
   title.textContent = name || ref || 'Jalur tol'
   content.append(title, ' · Beroperasi', document.createElement('br'),
-    'Skor SAW memakai jarak ke titik Akses masuk tol.')
+    'Jarak ke akses masuk terdekat menentukan skor tol.')
   popup.setLatLng(e.latlng).setContent(content).openOn(map)
   return true
 }
@@ -165,8 +176,7 @@ function drawFutureRoads(map: L.Map, data: FutureRoad[], hit: Hit) {
     const title = document.createElement('strong')
     title.textContent = p.name || p.ref || 'Jalur tol'
     content.append(title)
-    const status = p.status === 'construction' ? 'Konstruksi' : 'Rencana (OSM)'
-    for (const text of [status, futureSource, p.check_date && 'Cek OSM terakhir ' + p.check_date,
+    for (const text of [futureLabels[p.status], futureSource, p.check_date && 'Cek OSM terakhir ' + p.check_date,
       'Belum diverifikasi BPJT', 'Tidak memengaruhi skor']) {
       if (text) content.append(document.createElement('br'), text)
     }
@@ -182,6 +192,29 @@ function drawFutureRoads(map: L.Map, data: FutureRoad[], hit: Hit) {
   }
 }
 
+const gatePane = 'toll-gates'
+
+function drawGates(map: L.Map, gates: Gate[]) {
+  const pane = map.getPane(gatePane) ?? map.createPane(gatePane)
+  pane.style.zIndex = '455'
+  const target = matchMedia('(any-pointer: coarse)').matches ? 44 : 20
+  const icon = L.divIcon({ className: 'gate-symbol', iconSize: L.point(target, target) })
+  const group = L.layerGroup().addTo(map)
+  for (const { geometry, properties } of gates) {
+    const [lon, lat] = geometry.coordinates
+    const label = gateLabel(properties.name, properties.highway_name)
+    const tooltip = document.createElement('span')
+    tooltip.textContent = label
+    const marker = L.marker([lat, lon], {
+      pane: gatePane, icon, bubblingMouseEvents: true, keyboard: false,
+    }).bindTooltip(tooltip, { className: 'gate-tooltip', offset: [9, 0] }).addTo(group)
+    const symbol = marker.getElement()
+    symbol?.setAttribute('role', 'img')
+    symbol?.setAttribute('aria-label', label)
+  }
+  return () => { group.remove() }
+}
+
 export function RoadLayer({
   map, gates, roads, motorway, ramps, hit, futureRoads, futureHit, zoom, tollOnly,
 }: RoadLayers & { map: L.Map; hit: Hit; futureHit: Hit; zoom: number }) {
@@ -189,19 +222,13 @@ export function RoadLayer({
     if (futureRoads) return drawFutureRoads(map, futureRoads, futureHit)
   }, [map, futureRoads, futureHit])
   const detailed = zoom >= 13
-  const overview = zoom <= 10
-  const weight = detailed ? (tollOnly ? 5 : 4.6) : overview ? (tollOnly ? 2.4 : 1.8) : (tollOnly ? 3 : 2.4)
-  const opacity = tollOnly ? 0.92 : detailed ? 0.86 : 0.72
 
   useEffect(() => {
     if (!motorway) return
-    const casing = tollStroke(map, 'toll-main-casing', '391', motorway, {
-      color: '#ffffff', weight: weight + (overview ? 1.6 : 2),
-    })
-    const main = tollStroke(map, 'toll-main-fill', '392', motorway, { color: '#66615b', weight, opacity })
-    const median = detailed && tollStroke(map, 'toll-main-median', '393', motorway, {
-      color: '#ffffff', weight: 1,
-    })
+    const styles = activeStyles(detailed, tollOnly)
+    const casing = tollStroke(map, 'toll-main-casing', '391', motorway, styles.casing)
+    const main = tollStroke(map, 'toll-main-fill', '392', motorway, styles.fill)
+    const median = styles.median && tollStroke(map, 'toll-main-median', '393', motorway, styles.median)
     const lines = main.layer.getLayers() as L.Polyline[]
     const popup = L.popup()
     const close = () => popup.remove()
@@ -215,7 +242,7 @@ export function RoadLayer({
       casing.remove()
       if (median) median.remove()
     }
-  }, [map, motorway, hit, detailed, overview, weight, opacity])
+  }, [map, motorway, hit, detailed, tollOnly])
   useEffect(() => {
     if (!ramps || !detailed) return
     const links = tollStroke(map, 'toll-links', '390', ramps, { color: '#78716c', weight: 1.7 })
@@ -233,25 +260,10 @@ export function RoadLayer({
     }
   }, [map, roads])
   useEffect(() => {
-    if (!gates) return
-    const group = L.layerGroup().addTo(map)
-    for (const gate of gates) {
-      const name = document.createElement('span')
-      name.textContent = gateLabel(gate.properties.name, gate.properties.highway_name)
-      const [lon, lat] = gate.geometry.coordinates
-      L.circleMarker([lat, lon], {
-        radius: 6,
-        color: '#fff',
-        weight: 2,
-        fillColor: '#334EAC',
-        fillOpacity: 1,
-      })
-        .bindTooltip(name)
-        .addTo(group)
-    }
-    return () => {
-      group.remove()
-    }
+    if (gates) return drawGates(map, gates)
   }, [map, gates])
+  useEffect(() => {
+    map.getPane(gatePane)?.classList.toggle('gate-detail', detailed)
+  }, [map, gates, detailed])
   return null
 }

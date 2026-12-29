@@ -38,10 +38,11 @@ def check(browser, width, height):
         assert not requests, requests
     print(width, "OFF Tol/Gabungan/Transit: 0 requests")
     switch.scroll_into_view_if_needed()
-    assert switch.evaluate("""el => el.previousElementSibling.textContent.includes('Rencana jalur kereta 2045')
+    assert switch.evaluate("""el => el.previousElementSibling.textContent.includes('Jalur tol aktif')
         && el.clientHeight >= 44 && el.scrollWidth <= el.clientWidth""")
-    expect(switch).to_contain_text("Tanggal sumber belum tersedia")
-    expect(switch).to_contain_text("Belum masuk hitungan skor")
+    expect(switch.locator(".future-lines > span")).to_have_text(["Konstruksi", "Rencana (OSM)"])
+    for label in ("Tanggal sumber belum tersedia", "tidak memengaruhi skor", "belum diverifikasi BPJT"):
+        expect(page.locator("#future-note")).to_contain_text(label)
     assert switch.locator("svg line").evaluate_all("""lines => lines.map(l =>
         [l.getAttribute('stroke'), l.getAttribute('stroke-dasharray')])""") == [
             ["#a16207", "7 4"], ["#b89362", "9 7"]]

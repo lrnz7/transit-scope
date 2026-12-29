@@ -95,7 +95,8 @@ with sync_playwright() as playwright, TemporaryDirectory() as folder:
         data = target.read_text(encoding='utf-8-sig')
         assert 'Kos B' in data and len(data.splitlines()) == 7
         assert 'Skor dasar:' in page.locator('.calculation').inner_text()
-        assert 'Jarak garis lurus ke jalan utama:' in page.locator('.calculation').inner_text()
+        for detail in page.locator('.calculation section').all_inner_texts():
+            assert 'Jalan utama ' in detail and 'potongan' in detail
         assert 'Skor akhir:' in page.locator('.calculation').inner_text()
         check_size()
         click('Hapus semua')
