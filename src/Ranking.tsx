@@ -7,7 +7,7 @@ import {
   type Alternative,
   type NearestGates,
 } from './lib/saw'
-import { correctionText, metersText, roadDistanceText } from './lib/distance'
+import { correctionText, metersText, arterialLabel } from './lib/distance'
 import { rating } from './lib/scoring'
 import type { IndexTab } from './AccessIndex'
 
@@ -103,7 +103,7 @@ export function Ranking({
                       {tab !== 'Tol' && <span>Kereta {transit ?? '–'}</span>}
                       {tab !== 'Transit' && <span>Tol {toll ?? '–'}</span>}
                       {tab === 'Gabungan' && <span>
-                        Jalan utama {arterialMeters == null ? '–' : roadDistanceText(arterialMeters)}
+                        {arterialMeters == null ? 'Jalan utama –' : arterialLabel(row.point, arterialMeters)}
                       </span>}
                     </div>
                     {tab !== 'Transit' && <GateList row={row} gates={nearest[index]} />}
@@ -143,7 +143,7 @@ export function Calculation({
       <p>
         Bobot kereta {w.transit}% · Tol {w.toll}%
       </p>
-      {rows.map(({ index, label, transit, toll, arterialMeters, result }) => (
+      {rows.map(({ index, label, point, transit, toll, arterialMeters, result }) => (
         <section key={index}>
           <b>{pinLabel(index, label)}</b>
           <div>
@@ -151,10 +151,9 @@ export function Calculation({
           </div>
           <div>Skor dasar: {result?.rawSawScore.toLocaleString('id-ID') ?? '–'}</div>
           <div>
-            Jarak garis lurus ke jalan utama:{' '}
             {arterialMeters == null
-              ? 'tidak tersedia (tidak dipotong)'
-              : roadDistanceText(arterialMeters)}
+              ? 'Jalan utama tidak tersedia (tidak dipotong)'
+              : arterialLabel(point, arterialMeters)}
             {arterialMeters !== null &&
               result &&
               (arterialMeters <= 250

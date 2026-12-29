@@ -43,3 +43,12 @@ test('nama gerbang kosong atau berupa ID tidak bocor ke label dan tidak mengubah
     }
   }
 })
+
+test('cakupan jalan utama membatasi label tanpa mengubah jarak untuk SAW', async () => {
+  const { arterialLabel } = await import('../src/lib/distance.ts')
+  const outside = 'Di luar cakupan jalan utama'
+  for (const pin of [[106.7665529, -6.8581067], [106.22552, -6.35], [107.34014, -6.35]])
+    assert.equal(arterialLabel(pin, 19000), outside)
+  for (const pin of [point, [106.43198, -6.72026], [107.29891, -6.017]])
+    assert.equal(arterialLabel(pin, 200), 'Jalan utama 200 m')
+})

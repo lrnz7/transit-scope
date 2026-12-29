@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [7.10.0] - 2026-12-29
+
+### Added
+* Lapisan Jalur tol menampilkan ruas aktif di mode Tol dan Kereta + Tol. Mulai zoom 13, peta juga menampilkan jalur masuk dan keluar. Ketuk ruas utama untuk melihat nama dan status operasinya.
+* Builder offline memeriksa jarak seluruh 280 titik akses ke jaringan tol. PWA memuat garis sesuai kebutuhan.
+
+### Changed
+* Di luar cakupan data jalan utama, panel memberi peringatan dan menyembunyikan angka jarak. Skor Tol, koreksi SAW dan ekspor CSV tetap sama.
+
 ## [7.9.0] - 2026-12-29
 
 ### Changed

@@ -96,6 +96,7 @@ function focusPins(map: L.Map, reports: (Report | null)[]) {
 export type MapNavigation = { point: Position; fly: boolean } | { fitPins: true } | 'reset' | null
 
 interface Props extends RoadLayers, PinLayerProps {
+  onDetailChange: (detailed: boolean) => void
   tj: boolean
   picking: boolean
   showTjStops: boolean
@@ -122,6 +123,7 @@ export function MapView(props: Props) {
   const scale = useRef<HTMLSpanElement>(null)
   const railPaths = useRef(new Map<L.Polyline, string>())
   const resetBus = useRef<(() => void) | null>(null)
+  const tollHit = useRef<((event: L.LeafletMouseEvent) => boolean) | null>(null)
   const planHit = useRef<((event: L.LeafletMouseEvent) => boolean) | null>(null)
   const [map, setMap] = useState<L.Map>()
   const { tjIndex, tjResults, nearbyTj, walking, allZones, nearest } = props
@@ -250,7 +252,7 @@ export function MapView(props: Props) {
     const drop = (e: L.LeafletMouseEvent) => {
       if (picking) place([e.latlng.lng, e.latlng.lat])
       else if (resetBus.current) resetBus.current()
-      else if (!tjHit.current?.(e) && !planHit.current?.(e)) place([e.latlng.lng, e.latlng.lat])
+      else if (!tjHit.current?.(e) && !planHit.current?.(e) && !tollHit.current?.(e)) place([e.latlng.lng, e.latlng.lat])
     }
     map.on('click', drop)
     return () => {
@@ -302,6 +304,8 @@ export function MapView(props: Props) {
     }
   }, [map, modes])
   const detailed = map && map.getZoom() >= 13
+  const { onDetailChange } = props
+  useEffect(() => onDetailChange(!!detailed), [detailed, onDetailChange])
   useLayoutEffect(() => {
     if (!map || !modes.length) return
     const group = L.layerGroup().addTo(map)
@@ -387,7 +391,8 @@ export function MapView(props: Props) {
         <PlanBoundary key={props.planAttempt} map={map} report={props.onPlanState}
           makeSpace={props.makeSpace} filters={props.planned} hit={planHit} />
       )}
-      {map && <RoadLayer map={map} gates={props.gates} roads={props.roads} />}
+      {map && <RoadLayer map={map} gates={props.gates} roads={props.roads}
+        motorway={props.motorway} ramps={detailed ? props.ramps : undefined} hit={tollHit} />}
       {map && props.bus.length > 0 && <BusLayer map={map} enabled={props.bus} reset={resetBus} />}
       {map && createPortal(<Markers {...props} map={map} />, map.getPane('markerPane')!)}
       <div className="credit">

@@ -278,3 +278,23 @@ Dengan Node 24 dan lingkungan Python aktif yang memuat dependensi `scripts/requi
 Sesudah build, jalankan `npm run preview -- --host 127.0.0.1` dan `python tests/credibility_ui.py` dengan Playwright dan Chromium. Tes memeriksa dua ukuran ponsel, kegagalan data per lapisan, cakupan, label akses Tomang, pergantian profil, keluaran WhatsApp dan unduhan PNG.
 
 Jalankan `npm test` untuk tes Node termasuk konverter GTFS, lalu `npm run build` untuk TypeScript dan produksi PWA. Uji browser bus dan hotspot tersedia di `tests/bus_ui.py` dan `tests/hotspot_ui.py`. Jalankan `python tests/ranking_ui.py` dengan Vite di localhost:5173, Playwright dan Chromium untuk memeriksa Satu lokasi, Bandingkan, tautan rute, tabel dan ekspor CSV di empat ukuran layar.
+
+## Jalur tol aktif (7.10.0)
+
+Layer ini memberi konteks visual. Skor Tol tetap memakai jarak garis lurus ke titik akses terdekat di `toll-gates.geojson`. SAW menggabungkan skor kereta dan Tol sesuai bobot pengguna, lalu mengalikan hasilnya dengan faktor jalan utama. Faktor 1 berlaku hingga 250 m, turun linear menjadi 0,75 pada 2 km dan tetap 0,75 setelahnya. Pembulatan skor dilakukan di akhir.
+
+Batas data jalan utama dalam urutan barat, selatan, timur, utara adalah `[106.43198, -6.72026, 107.29891, -6.01700]`. Di luar kotak itu, panel dan rincian menampilkan peringatan cakupan. Potongan SAW dan jarak mentah di CSV tetap mengikuti v7.9.0. Perbarui batas di `src/lib/distance.ts` saat mengganti data arteri. Batas ini tidak mendeteksi kekosongan data di dalam kotak.
+
+### Membangun ulang data
+
+Sumber OpenStreetMap (© OpenStreetMap contributors, ODbL) berupa pilihan ruas aktif dan ekspor Overpass Turbo untuk motorway_link. Simpan dua masukan lokal di `tmp/toll-roads-active-raw.geojson` dan `tmp/toll-roads-links-raw.geojson`. Setelah memasang dependensi dari `scripts/requirements-osm.txt`, jalankan `python scripts/build-toll-roads.py` dari root. Proses berjalan offline.
+
+Builder membulatkan koordinat ke lima desimal dan membuang garis degenerat serta duplikat, termasuk arah terbalik. Pencarian dimulai dari ujung ramp dalam 28 m dari ruas aktif dan menelusuri ramp yang berbagi simpul. Hanya garis dengan nama dan ref yang sama yang digabung melalui simpul tanpa cabang. Douglas-Peucker menjaga simpul percabangan dan ujung ruas dengan toleransi 2 m untuk ruas utama dan 2,7 m untuk ramp. Proyeksi lokal memakai lintang acuan 6,4° LS. Sebelum menulis, builder memeriksa jenis geometri dan jarak setiap titik dari 280 akses ke gabungan kedua jaringan, maksimum 60 m.
+
+Hasil UTF-8 dengan LF masuk ke `public/data/toll-roads.geojson` dan `public/data/toll-road-links.geojson`. Saat sumber berubah, periksa statistik, sesuaikan jumlah fitur dan SHA-256 di `scripts/dataset-manifest.json`, lalu jalankan `node scripts/validate-geojson.mjs`.
+
+### Perilaku peta
+
+PWA mengecualikan data tol dari precache dan menggunakan NetworkFirst setelah permintaan pertama. Aplikasi memuat ruas utama bersama akses tol atau saat pengguna mengaktifkan Jalur tol. Pilihan manual berlaku sampai halaman dimuat ulang. Tanpa pilihan manual, Transit menyembunyikan garis dan kedua mode tol menampilkannya. Ramp hanya dimuat dan digambar saat layer aktif pada zoom 13 ke atas. Dua pane Canvas (390 dan 391) berada di bawah overlay akses dan stasiun. Pada zoom 13 ke atas, ketukan dalam 6 piksel dari garis utama membuka informasi ruas. Pemilihan lokasi eksplisit tetap didahulukan.
+
+Jalankan `python tests/toll_corridors_ui.py` dengan Chromium dan Playwright pada hasil build yang disajikan di port 4173. Screenshot tersimpan di `tmp/verify-v7.10.0/`.

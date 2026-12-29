@@ -20,7 +20,7 @@ const integrity = existsSync(zoneFile)
   : ''
 
 export const precacheExclusions = [
-  '**/bus-*.geojson', '**/toll-gates.geojson', '**/arterial-roads.geojson',
+  '**/bus-*.geojson', '**/toll-*.geojson', '**/arterial-roads.geojson',
   '**/walk-isochrones.geojson', '**/tj-stops.geojson', '**/tj-isochrones.geojson',
 ]
 export const tjZoneRule = {
@@ -47,7 +47,7 @@ export default defineConfig(({ mode }) => ({
     'import.meta.env.RAIL_SNAPSHOT': JSON.stringify(railSnapshot),
     'import.meta.env.TJ_ZONES_INTEGRITY': JSON.stringify(integrity),
     'import.meta.env.ROAD_FILES': JSON.stringify(
-      ['toll-gates', 'arterial-roads'].filter((name) => existsSync(`public/data/${name}.geojson`)),
+      ['toll-gates', 'toll-roads', 'toll-road-links', 'arterial-roads'].filter((name) => existsSync(`public/data/${name}.geojson`)),
     ),
     'import.meta.env.BUS_CATEGORIES': JSON.stringify(
       ['brt', 'transjabo', 'nonbrt'].filter((key) =>
@@ -88,7 +88,7 @@ export default defineConfig(({ mode }) => ({
             options: { cacheName: 'transitscope-walking-' + railVersion, cacheableResponse: { statuses: [200] } },
           },
           {
-            urlPattern: /\/data\/(toll-gates|arterial-roads)\.geojson$/,
+            urlPattern: /\/data\/(toll-gates|toll-roads|toll-road-links|arterial-roads)\.geojson$/,
             handler: 'NetworkFirst',
             options: { cacheName: 'transitscope-roads', cacheableResponse: { statuses: [200] } },
           },

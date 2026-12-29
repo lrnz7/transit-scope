@@ -3,7 +3,13 @@ import L from 'leaflet'
 import { arterialLines, type Road } from './lib/scoring'
 import { gateLabel, validGate, type Gate } from './lib/saw'
 
-type Files = { 'toll-gates': Gate; 'arterial-roads': Road }
+type Corridor = GeoJSON.Feature<GeoJSON.LineString, { name: string | null; ref: string | null }>
+type Files = {
+  'toll-gates': Gate
+  'arterial-roads': Road
+  'toll-roads': Corridor
+  'toll-road-links': Corridor
+}
 
 export function useRoadData<K extends keyof Files>(file: K, enabled: boolean) {
   const [state, setState] = useState<
@@ -32,6 +38,12 @@ export function useRoadData<K extends keyof Files>(file: K, enabled: boolean) {
         if (collection.type !== 'FeatureCollection' || !Array.isArray(features) || !features.length)
           throw new Error(file)
         if (file === 'toll-gates' && !features.every(validGate)) throw new Error(file)
+        if (file === 'toll-roads' || file === 'toll-road-links') {
+          if (!features.every(f => f?.geometry?.type === 'LineString' && f.properties &&
+            Array.isArray(f.geometry.coordinates) && f.geometry.coordinates.length >= 2 &&
+            f.geometry.coordinates.every((p: unknown) => Array.isArray(p) && p.length === 2 &&
+              p.every(Number.isFinite)))) throw new Error(file)
+        }
         if (file === 'arterial-roads') {
           const segments = arterialLines(features)
           if (!segments.length || !segments.every(line => Array.isArray(line) && line.length >= 2 &&
@@ -57,9 +69,80 @@ export function useRoadData<K extends keyof Files>(file: K, enabled: boolean) {
   }
 }
 
-export type RoadLayers = { gates?: Gate[] | null; roads?: Road[] | null }
+export type RoadLayers = {
+  gates?: Gate[] | null
+  roads?: Road[] | null
+  motorway?: Corridor[] | null
+  ramps?: Corridor[] | null
+}
 
-export function RoadLayer({ map, gates, roads }: RoadLayers & { map: L.Map }) {
+type Hit = { current: ((e: L.LeafletMouseEvent) => boolean) | null }
+
+function tollRenderer(map: L.Map, pane: string, order: string) {
+  const element = map.getPane(pane) ?? map.createPane(pane)
+  element.style.zIndex = order
+  element.style.pointerEvents = 'none'
+  return L.canvas({ pane }).addTo(map)
+}
+
+function showCorridor(map: L.Map, lines: L.Polyline[], popup: L.Popup, e: L.LeafletMouseEvent) {
+  if (map.getZoom() < 13) return false
+  let best = 6
+  const bounds = map.getBounds()
+  let match: Corridor | undefined
+  for (const line of lines) {
+    if (!bounds.intersects(line.getBounds())) continue
+    const point = line.closestLayerPoint(e.layerPoint)
+    if (point && point.distanceTo(e.layerPoint) < best) {
+      best = point.distanceTo(e.layerPoint)
+      match = line.feature as Corridor
+    }
+  }
+  if (!match) return false
+  const { name, ref } = match.properties
+  const content = document.createElement('div')
+  const title = document.createElement('strong')
+  title.textContent = name || ref || 'Jalur tol'
+  content.append(title, ' · Beroperasi', document.createElement('br'),
+    'Skor SAW memakai jarak ke titik Akses masuk tol.')
+  popup.setLatLng(e.latlng).setContent(content).openOn(map)
+  return true
+}
+
+export function RoadLayer({ map, gates, roads, motorway, ramps, hit }: RoadLayers & { map: L.Map; hit: Hit }) {
+  useEffect(() => {
+    if (!motorway) return
+    const renderer = tollRenderer(map, 'tollMain', '390')
+    const options = { interactive: false, renderer, smoothFactor: 0.3 }
+    const casing = L.geoJSON(motorway, { ...options, style: { color: '#fff', weight: 5 } }).addTo(map)
+    const main = L.geoJSON(motorway, { ...options, style: { color: '#506e87', weight: 3 } }).addTo(map)
+    const lines = main.getLayers() as L.Polyline[]
+    const popup = L.popup()
+    const close = () => popup.remove()
+    map.on('zoomstart', close)
+    hit.current = e => showCorridor(map, lines, popup, e)
+    return () => {
+      map.off('zoomstart', close)
+      close()
+      hit.current = null
+      main.remove()
+      casing.remove()
+      renderer.remove()
+    }
+  }, [map, motorway, hit])
+  useEffect(() => {
+    if (!ramps) return
+    const renderer = tollRenderer(map, 'tollLinks', '391')
+    const options = {
+      interactive: false, renderer, smoothFactor: 0.3,
+      style: { color: '#506e87', weight: 1.8, opacity: 0.8 },
+    }
+    const links = L.geoJSON(ramps, options).addTo(map)
+    return () => {
+      links.remove()
+      renderer.remove()
+    }
+  }, [map, ramps])
   useEffect(() => {
     if (!roads) return
     const layer = L.geoJSON(roads, {

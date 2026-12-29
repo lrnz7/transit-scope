@@ -1,3 +1,11 @@
+import type { Position } from 'geojson'
+
+export function arterialLabel([lon, lat]: Position, meters: number) {
+  if (lon < 106.43198 || lon > 107.29891 || lat < -6.72026 || lat > -6.017)
+    return 'Di luar cakupan jalan utama'
+  return 'Jalan utama ' + roadDistanceText(meters)
+}
+
 const kilometers = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 })
 
 export function metersText(meters: number) {
