@@ -10464,7 +10464,7 @@
           }
         },
         "access_type": "entry",
-        "road_class": "secondary|tertiary",
+        "road_class": "secondary",
         "highway_name": "Jalan Tol Kamal–Balaraja",
         "highway_ref": null,
         "oneway_assumed": false,
@@ -10474,8 +10474,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          106.6962152,
-          -6.0676534
+          106.6963453,
+          -6.0677014
         ]
       }
     },
@@ -12622,8 +12622,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          106.6960296,
-          -6.0675896
+          106.6960484,
+          -6.0676016
         ]
       }
     }

@@ -70,7 +70,19 @@
     "expectedFeatures": 280,
     "source": "OpenStreetMap contributors / Overpass API (ODbL)",
     "snapshot": "2026-12-28T15:46:21Z",
-    "sha256": "020414c16d017b18679741c15f03d09ee6f05d257d6d050529bbc1121154c55a",
+    "partialPatch": {
+      "note": "Patch parsial terarah Kosambi 2 di atas snapshot 28 Desember 2026. Tidak ada ekstraksi ulang seluruh Jabodetabek.",
+      "changeset": 193973951,
+      "editedAt": "2026-12-29T12:33:23Z",
+      "source": "kosambi.json (https://overpass.kumi.systems/api/interpreter)",
+      "snapshot": "2026-12-30T13:26:21Z",
+      "sourceSha256": "fc617e3ba8a04ce09db9e601f440aba04ac506371cd0d1e4c60eede0ecf9eb6d",
+      "fields": {
+        "node/7946410271": ["coordinates", "road_class"],
+        "node/13962275667": ["coordinates"]
+      }
+    },
+    "sha256": "94d069351e144ffbb67aac59c43c05759ccb3efc51f144b6bae731b81e1fb4dc",
     "dependsOn": [],
     "knownWarnings": []
   },

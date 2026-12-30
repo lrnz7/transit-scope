@@ -2,6 +2,8 @@
 
 Basis resmi v8.1.1, `3196d84` (parents `005941f`, `1514f48`). Hanya inventaris dan simulasi. Koordinat ditulis bujur, lintang. © OpenStreetMap contributors, ODbL.
 
+[Hasil rekonsiliasi dan keputusan cakupan pada Commit 2](commit-2.md)
+
 [Inventaris per garis dan persilangan](geometri.md) · [33 titik pengujian](koridor.md) · [Nilai mesin](koridor.json)
 
 ## Kesimpulan dan batas bukti
