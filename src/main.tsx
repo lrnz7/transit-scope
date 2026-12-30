@@ -822,6 +822,10 @@ function Method({ save, tj }: { save?: () => void; tj: boolean }) {
             jalurnya. Dari 280 titik akses, 79 belum tercatat namanya. Untuk titik ini,
             Jangkau menampilkan nama ruas jika tersedia.
           </p>
+          <p>
+            Data tol 28 Des 2026 hingga 6,89° LS.<br />
+            Dua titik Kosambi 2 diperbarui 29 Des.
+          </p>
           <h3>Konstruksi &amp; rencana tol</h3>
           <p>
             Data OpenStreetMap (OSM) ini baru dimuat saat kamu menyalakan lapisannya.

@@ -1,0 +1,957 @@
+{
+  "base": "3196d84",
+  "weightsTransit": [
+    30,
+    50,
+    70
+  ],
+  "rows": [
+    {
+      "name": "Cilincing (null)",
+      "point": [
+        106.9350174,
+        -6.1342724
+      ],
+      "before": {
+        "nearest": "node/1709788869",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      },
+      "scenario": "tetap",
+      "id": "node/1709788869",
+      "expected": {
+        "nearest": "node/1709788869",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      }
+    },
+    {
+      "name": "Caringin",
+      "point": [
+        106.8253731,
+        -6.703158
+      ],
+      "before": {
+        "nearest": "node/6109547321",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      },
+      "scenario": "tetap",
+      "id": "node/6109547321",
+      "expected": {
+        "nearest": "node/6109547321",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      }
+    },
+    {
+      "name": "Telaga Asih",
+      "point": [
+        107.0970165,
+        -6.2731184
+      ],
+      "before": {
+        "nearest": "node/6993999197",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          74,
+          57,
+          40
+        ]
+      },
+      "scenario": "tetap",
+      "id": "node/6993999197",
+      "expected": {
+        "nearest": "node/6993999197",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          74,
+          57,
+          40
+        ]
+      }
+    },
+    {
+      "name": "Caringin",
+      "point": [
+        106.8256184,
+        -6.703056
+      ],
+      "before": {
+        "nearest": "node/7216745845",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      },
+      "scenario": "tetap",
+      "id": "node/7216745845",
+      "expected": {
+        "nearest": "node/7216745845",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      }
+    },
+    {
+      "name": "Ciawi Selatan",
+      "point": [
+        106.8453061,
+        -6.6596437
+      ],
+      "before": {
+        "nearest": "node/7305062632",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      },
+      "scenario": "tetap",
+      "id": "node/7305062632",
+      "expected": {
+        "nearest": "node/7305062632",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      }
+    },
+    {
+      "name": "Ciawi Selatan",
+      "point": [
+        106.845418,
+        -6.659388
+      ],
+      "before": {
+        "nearest": "node/7305062655",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      },
+      "scenario": "tetap",
+      "id": "node/7305062655",
+      "expected": {
+        "nearest": "node/7305062655",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      }
+    },
+    {
+      "name": "Cigombong 1",
+      "point": [
+        106.7997709,
+        -6.7515199
+      ],
+      "before": {
+        "nearest": "node/7525747299",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      },
+      "scenario": "tetap",
+      "id": "node/7525747299",
+      "expected": {
+        "nearest": "node/7525747299",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      }
+    },
+    {
+      "name": "Cigombong 1",
+      "point": [
+        106.7997996,
+        -6.7513524
+      ],
+      "before": {
+        "nearest": "node/7525747315",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      },
+      "scenario": "tetap",
+      "id": "node/7525747315",
+      "expected": {
+        "nearest": "node/7525747315",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      }
+    },
+    {
+      "name": "Gerbang Tol Kosambi 2",
+      "point": [
+        106.6962152,
+        -6.0676534
+      ],
+      "before": {
+        "nearest": "node/7946410271",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          53,
+          38,
+          23
+        ]
+      },
+      "scenario": "hapus",
+      "id": "node/7946410271",
+      "expected": {
+        "nearest": "node/13962275667",
+        "meters": 22,
+        "toll": 100,
+        "saw": [
+          53,
+          38,
+          23
+        ]
+      }
+    },
+    {
+      "name": "Gerbang Tol Tarumajaya",
+      "point": [
+        106.9901849,
+        -6.1039409
+      ],
+      "before": {
+        "nearest": "node/8005033951",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      },
+      "scenario": "tetap",
+      "id": "node/8005033951",
+      "expected": {
+        "nearest": "node/8005033951",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      }
+    },
+    {
+      "name": "Cibitung 8",
+      "point": [
+        107.0807911,
+        -6.2901934
+      ],
+      "before": {
+        "nearest": "node/8073716235",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          62,
+          44,
+          26
+        ]
+      },
+      "scenario": "tetap",
+      "id": "node/8073716235",
+      "expected": {
+        "nearest": "node/8073716235",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          62,
+          44,
+          26
+        ]
+      }
+    },
+    {
+      "name": "Gerbang Tol Tarumajaya",
+      "point": [
+        106.9904001,
+        -6.1040102
+      ],
+      "before": {
+        "nearest": "node/10038889719",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      },
+      "scenario": "tetap",
+      "id": "node/10038889719",
+      "expected": {
+        "nearest": "node/10038889719",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      }
+    },
+    {
+      "name": "Gerbang Tol Parungkuda",
+      "point": [
+        106.7665529,
+        -6.8581067
+      ],
+      "before": {
+        "nearest": "node/10262616243",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      },
+      "scenario": "tetap",
+      "id": "node/10262616243",
+      "expected": {
+        "nearest": "node/10262616243",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      }
+    },
+    {
+      "name": "Gerbang Tol Rangkasbitung",
+      "point": [
+        106.2255192,
+        -6.3472812
+      ],
+      "before": {
+        "nearest": "node/10971771928",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          51,
+          31
+        ]
+      },
+      "scenario": "tetap",
+      "id": "node/10971771928",
+      "expected": {
+        "nearest": "node/10971771928",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          51,
+          31
+        ]
+      }
+    },
+    {
+      "name": "Gerbang Tol Rangkasbitung",
+      "point": [
+        106.2257311,
+        -6.3475494
+      ],
+      "before": {
+        "nearest": "node/10971771969",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          51,
+          31
+        ]
+      },
+      "scenario": "tetap",
+      "id": "node/10971771969",
+      "expected": {
+        "nearest": "node/10971771969",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          51,
+          31
+        ]
+      }
+    },
+    {
+      "name": "Telaga Asih",
+      "point": [
+        107.096474,
+        -6.2729258
+      ],
+      "before": {
+        "nearest": "node/11383284373",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          74,
+          57,
+          40
+        ]
+      },
+      "scenario": "tetap",
+      "id": "node/11383284373",
+      "expected": {
+        "nearest": "node/11383284373",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          74,
+          57,
+          40
+        ]
+      }
+    },
+    {
+      "name": "Gerbang Tol Gabus",
+      "point": [
+        107.0669052,
+        -6.190568
+      ],
+      "before": {
+        "nearest": "node/11575651340",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          53,
+          38,
+          23
+        ]
+      },
+      "scenario": "tetap",
+      "id": "node/11575651340",
+      "expected": {
+        "nearest": "node/11575651340",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          53,
+          38,
+          23
+        ]
+      }
+    },
+    {
+      "name": "Gerbang Tol Parungkuda",
+      "point": [
+        106.7666628,
+        -6.8584331
+      ],
+      "before": {
+        "nearest": "node/12006460978",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      },
+      "scenario": "tetap",
+      "id": "node/12006460978",
+      "expected": {
+        "nearest": "node/12006460978",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          70,
+          50,
+          30
+        ]
+      }
+    },
+    {
+      "name": "Gerbang Tol Kosambi 2",
+      "point": [
+        106.6898241,
+        -6.0760696
+      ],
+      "before": {
+        "nearest": "node/12254426164",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          53,
+          38,
+          23
+        ]
+      },
+      "scenario": "hapus",
+      "id": "node/12254426164",
+      "expected": {
+        "nearest": "node/13962275667",
+        "meters": 1166,
+        "toll": 77,
+        "saw": [
+          40,
+          29,
+          17
+        ]
+      }
+    },
+    {
+      "name": "Gerbang Tol Kosambi 2",
+      "point": [
+        106.6960296,
+        -6.0675896
+      ],
+      "before": {
+        "nearest": "node/13962275667",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          53,
+          38,
+          23
+        ]
+      },
+      "scenario": "hapus",
+      "id": "node/13962275667",
+      "expected": {
+        "nearest": "node/7946410271",
+        "meters": 22,
+        "toll": 100,
+        "saw": [
+          53,
+          38,
+          23
+        ]
+      }
+    },
+    {
+      "name": "R408 tengah",
+      "point": [
+        106.964599,
+        -6.119401
+      ],
+      "before": {
+        "nearest": "node/8005033951",
+        "meters": 3310,
+        "toll": 34,
+        "saw": [
+          20,
+          14,
+          9
+        ]
+      },
+      "scenario": "tambah",
+      "expected": {
+        "nearest": "simulasi",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          59,
+          42,
+          25
+        ]
+      }
+    },
+    {
+      "name": "R351 25%",
+      "point": [
+        107.050285,
+        -6.118682
+      ],
+      "before": {
+        "nearest": "node/10038889719",
+        "meters": 6819,
+        "toll": 0,
+        "saw": [
+          0,
+          0,
+          0
+        ]
+      },
+      "scenario": "tambah",
+      "expected": {
+        "nearest": "simulasi",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          67,
+          48,
+          29
+        ]
+      }
+    },
+    {
+      "name": "R351 tengah",
+      "point": [
+        107.06917,
+        -6.168901
+      ],
+      "before": {
+        "nearest": "node/11575651340",
+        "meters": 2422,
+        "toll": 52,
+        "saw": [
+          27,
+          20,
+          12
+        ]
+      },
+      "scenario": "tambah",
+      "expected": {
+        "nearest": "simulasi",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          53,
+          38,
+          23
+        ]
+      }
+    },
+    {
+      "name": "R351 75%",
+      "point": [
+        107.085881,
+        -6.221259
+      ],
+      "before": {
+        "nearest": "node/11575651340",
+        "meters": 4006,
+        "toll": 20,
+        "saw": [
+          11,
+          8,
+          5
+        ]
+      },
+      "scenario": "tambah",
+      "expected": {
+        "nearest": "simulasi",
+        "meters": 0,
+        "toll": 100,
+        "saw": [
+          53,
+          38,
+          23
+        ]
+      }
+    },
+    {
+      "name": "SS Tambun Utara L1083",
+      "point": [
+        107.06992,
+        -6.18565
+      ],
+      "before": {
+        "nearest": "node/11575651340",
+        "meters": 640,
+        "toll": 87,
+        "saw": [
+          46,
+          33,
+          20
+        ]
+      },
+      "scenario": "tetap",
+      "expected": {
+        "nearest": "node/11575651340",
+        "meters": 640,
+        "toll": 87,
+        "saw": [
+          46,
+          33,
+          20
+        ]
+      }
+    },
+    {
+      "name": "SS Cibitung L117",
+      "point": [
+        107.08174,
+        -6.28878
+      ],
+      "before": {
+        "nearest": "node/8073716235",
+        "meters": 189,
+        "toll": 96,
+        "saw": [
+          61,
+          43,
+          26
+        ]
+      },
+      "scenario": "tetap",
+      "expected": {
+        "nearest": "node/8073716235",
+        "meters": 189,
+        "toll": 96,
+        "saw": [
+          61,
+          43,
+          26
+        ]
+      }
+    },
+    {
+      "name": "Kosambi timur",
+      "point": [
+        106.6968,
+        -6.0677
+      ],
+      "before": {
+        "nearest": "node/7946410271",
+        "meters": 65,
+        "toll": 99,
+        "saw": [
+          52,
+          37,
+          22
+        ]
+      },
+      "scenario": "hapus",
+      "id": "node/7946410271",
+      "expected": {
+        "nearest": "node/13962275667",
+        "meters": 86,
+        "toll": 98,
+        "saw": [
+          51,
+          37,
+          22
+        ]
+      }
+    },
+    {
+      "name": "Kosambi utara",
+      "point": [
+        106.6955,
+        -6.0675
+      ],
+      "before": {
+        "nearest": "node/13962275667",
+        "meters": 59,
+        "toll": 99,
+        "saw": [
+          52,
+          37,
+          22
+        ]
+      },
+      "scenario": "hapus",
+      "id": "node/13962275667",
+      "expected": {
+        "nearest": "node/7946410271",
+        "meters": 81,
+        "toll": 98,
+        "saw": [
+          51,
+          37,
+          22
+        ]
+      }
+    },
+    {
+      "name": "Kosambi barat",
+      "point": [
+        106.689,
+        -6.076
+      ],
+      "before": {
+        "nearest": "node/12254426164",
+        "meters": 91,
+        "toll": 98,
+        "saw": [
+          51,
+          37,
+          22
+        ]
+      },
+      "scenario": "hapus",
+      "id": "node/12254426164",
+      "expected": {
+        "nearest": "node/13962275667",
+        "meters": 1216,
+        "toll": 76,
+        "saw": [
+          40,
+          29,
+          17
+        ]
+      }
+    },
+    {
+      "name": "Ujung R309",
+      "point": [
+        106.77122,
+        -6.84826
+      ],
+      "before": {
+        "nearest": "node/10262616243",
+        "meters": 1210,
+        "toll": 76,
+        "saw": [
+          49,
+          35,
+          21
+        ]
+      },
+      "scenario": "tetap",
+      "expected": {
+        "nearest": "node/10262616243",
+        "meters": 1210,
+        "toll": 76,
+        "saw": [
+          49,
+          35,
+          21
+        ]
+      }
+    },
+    {
+      "name": "Selatan P145",
+      "point": [
+        106.78019,
+        -6.86982
+      ],
+      "before": {
+        "nearest": "node/12006460978",
+        "meters": 1958,
+        "toll": 61,
+        "saw": [
+          41,
+          29,
+          17
+        ]
+      },
+      "scenario": "tetap",
+      "expected": {
+        "nearest": "node/12006460978",
+        "meters": 1958,
+        "toll": 61,
+        "saw": [
+          41,
+          29,
+          17
+        ]
+      }
+    },
+    {
+      "name": "Selatan P13",
+      "point": [
+        106.8834,
+        -6.89576
+      ],
+      "before": {
+        "nearest": "node/12006460978",
+        "meters": 13539,
+        "toll": 0,
+        "saw": [
+          0,
+          0,
+          0
+        ]
+      },
+      "scenario": "tetap",
+      "expected": {
+        "nearest": "node/12006460978",
+        "meters": 13539,
+        "toll": 0,
+        "saw": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "Kontrol pusat",
+      "point": [
+        106.82715,
+        -6.17535
+      ],
+      "before": {
+        "nearest": "node/1757800703",
+        "meters": 3288,
+        "toll": 34,
+        "saw": [
+          38,
+          41,
+          44
+        ]
+      },
+      "scenario": "tetap",
+      "expected": {
+        "nearest": "node/1757800703",
+        "meters": 3288,
+        "toll": 34,
+        "saw": [
+          38,
+          41,
+          44
+        ]
+      }
+    }
+  ]
+}

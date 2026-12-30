@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [8.2.0] - Menunggu persetujuan rilis
+
+* [Audit jaringan tol](docs/audit-v8.2.0/README.md) mengonfirmasi topologi enam akses Cibitung–Cilincing, tiga akses searah Kosambi 2 dan 28 way historis Bocimi yang tetap berstatus konstruksi.
+* Patch parsial dari changeset `193973951` (29 Des 2026) memperbarui dua koordinat Kosambi 2 dan satu atribut `road_class` di atas snapshot 28 Des 2026. Jumlah akses tetap 280. Metodologi menjelaskan pembaruan ini dan batas selatan data tol.
+* Sebanyak 21 way berada di selatan batas resmi `-6.8884331`, termasuk `1548329754` dan `1548329755` yang keduanya mengarah ke timur. Empat ramp Parungkuda juga ditahan tanpa bukti `toll=yes`. Lapisan tetap 166 fitur (134 construction, 32 proposed). Perluasan Sukabumi Raya hanya opsi backlog.
+* Satu titik acuan statis di `src/lib/coverage.ts` disinkronkan. Sinkronisasi manual ini masih menjadi utang teknis untuk rilis terpisah.
+* Selisih skor baseline dan koridor 0/693. Pada dua pin sensitivitas terpisah, skor Tol mentah bergeser dari 99,252391 ke 99,547307 dan dari 99,525423 ke 99,483205. Keduanya melintasi ambang 99,5. Setelah faktor arteri 0,75, nilai SAW pin pertama naik dari 51,975 ke 52,5 (30/70), 37,125 ke 37,5 (50/50) dan 22,275 ke 22,5 (70/30). Pin kedua bergerak sebaliknya. Pembulatan menghasilkan +1 dan −1 di setiap bobot.
+
 ## [8.1.1] - Menunggu QA lokal
 
 * Batas kabupaten dan kota lebih tegas mulai zoom 11. OSM Standard memakai garis putih di bawah batas dan arsiran pin 8%. Gaya garis provinsi tetap sama.
