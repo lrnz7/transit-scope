@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [8.1.1] - Menunggu QA lokal
+
+* Batas kabupaten dan kota lebih tegas mulai zoom 11. OSM Standard memakai garis putih di bawah batas dan arsiran pin 8%. Gaya garis provinsi tetap sama.
+* CARTO menampilkan label kabupaten dan kota pada zoom 11–13. Label yang bertabrakan disembunyikan.
+* Panel ringkas satu pin di ponsel menampilkan wilayah dan provinsi di bawah jarak akses. Jika data gagal dimuat, pengguna bisa mencoba lagi langsung dari panel.
+* Garis dan contoh legenda Rencana (OSM) kini lebih gelap dan tebal.
+* Keterbacaan dan bayangan garis pada tile asli CARTO dan OSM Standard masih perlu diperiksa secara lokal.
+
 ## [8.1.0] - Menunggu verifikasi
 
 ### Added

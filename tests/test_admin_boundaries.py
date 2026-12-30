@@ -57,3 +57,16 @@ class AdminBoundariesTest(unittest.TestCase):
         self.assertTrue(raw.endswith(b"\n"))
         self.assertNotIn(b"\r", raw)
         self.assertEqual(json.loads(raw)["type"], "Topology")
+
+
+class AdminLabelsTest(unittest.TestCase):
+    def test_shipped_points_inside_matching_regions(self):
+        module = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/build-admin-labels.py"))
+        areas = module["polygons"]()
+        rows = [json.loads(line.strip().rstrip(",")) for line in module["OUTPUT"].read_text().splitlines()
+                if line.startswith("  [")]
+        self.assertEqual(len(rows), 22)
+        self.assertEqual({row[0] for row in rows}, set(areas))
+        self.assertEqual(rows, list(module["labels"]()))
+        for key, label, lat, lon in rows:
+            self.assertTrue(areas[key].contains(shp.Point(lon, lat)), label)

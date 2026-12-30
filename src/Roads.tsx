@@ -7,7 +7,7 @@ import { gateLabel, validGate, type Gate } from './lib/saw'
 type Corridor = GeoJSON.Feature<GeoJSON.LineString, { name: string | null; ref: string | null }>
 export const futureStyles = {
   construction: { color: '#a16207', weight: 3, dashArray: '7 4' },
-  proposed: { color: '#b89362', weight: 2, dashArray: '9 7' },
+  proposed: { color: '#947348', weight: 2.6, dashArray: '9 7' },
 }
 export const futureLabels = { construction: 'Konstruksi', proposed: 'Rencana (OSM)' }
 

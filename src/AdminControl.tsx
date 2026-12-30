@@ -81,7 +81,7 @@ export function AdminControl({ admin, toggle }: {
           <span key={level}>
             <svg width="28" height="8" aria-hidden>
               <line x1="0" x2="28" y1="4" y2="4" stroke={boundaryStyles[level].color}
-                strokeWidth={level === 'province' ? 2 : 1.2} strokeDasharray={boundaryStyles[level].dashArray} />
+                strokeWidth={level === 'province' ? 2 : 1.8} strokeDasharray={boundaryStyles[level].dashArray} />
             </svg>
             {level === 'province' ? 'Provinsi' : 'Kab./Kota'}
           </span>

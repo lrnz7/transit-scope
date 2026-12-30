@@ -82,7 +82,8 @@ def check(browser, width, height):
         expect(page.locator(selector).locator("..")).to_have_css("z-index", z)
     assert page.evaluate("""() => [...paths('admin-lines'), ...paths('admin-tint')]
         .every(p => !p.options.interactive && p.options.renderer instanceof L.Canvas)""")
-    assert page.evaluate("paths('admin-tint').every(p => !p.options.stroke && p.options.fillOpacity === .05)")
+    osm = button(page, "Peta detail").get_attribute("aria-pressed") == "true"
+    assert page.evaluate("a => paths('admin-tint').every(p => !p.options.stroke && p.options.fillOpacity === a)", .08 if osm else .05)
     switch.click()
     expect(page.locator(LINES + "," + TINT)).to_have_count(0)
     switch.click()
@@ -90,8 +91,11 @@ def check(browser, width, height):
     assert counts(requests) == (1, 1, 1), requests
     switch.press("Escape")
     expect(button(page, "Lapisan peta")).to_be_focused()
-    for zoom, opacity in [(10, [.3, .65]), (12, [.44, .68]), (15, [.28, .46])]:
+    for zoom, opacity in [(10, [.3, .65]), (12, [.66, .68]), (15, [.54, .46])]:
         page.evaluate("z => {view.setView([-6.35594,106.83131], z, {animate:false})}", zoom)
+        if osm:
+            opacity.insert(0, .72 if zoom >= 11 else 0)
+        expect(page.locator(".admin-label")).to_have_count(22 if not osm and 11 <= zoom < 14 else 0)
         assert page.evaluate("paths('admin-lines').map(p=>p.options.opacity)") == opacity
     target = page.evaluate("""() => {
       const pt = L.latLng(-6.3561649,106.83136)
@@ -107,6 +111,30 @@ def check(browser, width, height):
     expect(page.locator(LINES + "," + TINT)).to_have_count(0)
     assert not errors, errors
     print(width, "ON/OFF/ON: 1 request, zoom, keyboard, click-through, Hanya ini OK")
+    page.close()
+
+
+def mobile_region(browser, width, height):
+    page, requests, errors = start(browser, width, height)
+    held = []
+    page.route("**" + FILE, lambda route: held.append(route), times=1)
+    page.goto(f"{URL}/?m=rel&p=-6.307846,106.713131")
+    row = page.locator(".peek-region")
+    score = page.locator(".gauge strong")
+    expect(row).to_have_text("Memuat wilayah…")
+    expect(score).to_be_visible()
+    page.wait_for_function("!document.querySelector('.sheet').getAnimations().length")
+    y = score.bounding_box()["y"]
+    held[0].fulfill(status=503)
+    expect(row).to_contain_text("Wilayah belum termuat")
+    assert score.bounding_box()["y"] == y
+    row.get_by_role("button", name="Coba lagi").click()
+    expect(row).to_have_text("Kota Tangerang Selatan · Banten")
+    assert score.bounding_box()["y"] == y
+    expect(row).to_be_in_viewport(ratio=1)
+    assert row.evaluate("e => e.scrollWidth <= e.clientWidth && document.documentElement.scrollWidth <= innerWidth")
+    assert counts(requests) == (2, 1, 0) and not errors, (requests, errors)
+    print(width, "mobile region loading, retry, stable score, full label OK")
     page.close()
 
 
@@ -284,6 +312,8 @@ if __name__ == "__main__":
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM", "/usr/bin/chromium"))
         for size in [(1440, 900), (390, 844), (768, 1024), (360, 740)]:
             check(browser, *size)
+        for size in [(390, 844), (360, 740)]:
+            mobile_region(browser, *size)
         for toggle_first in [False, True]:
             activation_order(browser, toggle_first)
         race(browser)

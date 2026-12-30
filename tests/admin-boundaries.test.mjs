@@ -43,8 +43,8 @@ test('Tint A dan B unik per wilayah, tetap menyimpan pulau dan lubang', () => {
 
 test('Kedua kelas terlihat pada semua zoom dan meredup mulai zoom 14', () => {
   for (const [zoom, province, local] of [
-    [9, 0.65, 0.3], [10, 0.65, 0.3], [11, 0.68, 0.44], [13, 0.68, 0.44],
-    [14, 0.46, 0.28], [15, 0.46, 0.28],
+    [9, 0.65, 0.3], [10, 0.65, 0.3], [11, 0.68, 0.66], [13, 0.68, 0.66],
+    [14, 0.46, 0.54], [15, 0.46, 0.54],
   ]) {
     assert.equal(boundaryStyle('province', zoom).opacity, province)
     assert.equal(boundaryStyle('regency_city', zoom).opacity, local)
