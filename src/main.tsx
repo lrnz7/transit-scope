@@ -24,6 +24,8 @@ import {
 } from '@phosphor-icons/react'
 import type { Position } from 'geojson'
 import { MapView, type MapNavigation } from './MapView'
+import { AdminControl, useAdminLayer } from './AdminControl'
+import { PinLocation, PinLocations } from './PinLocation'
 import { basemaps, defaultBase, type Base } from './lib/basemap'
 import { searchAddress, type Address } from './lib/geocoding'
 import { readAddresses, type Book, type AddressAction } from './lib/savedAddresses'
@@ -351,6 +353,8 @@ const noGates: ReturnType<typeof nearestGates>[] = []
 const loadingPlan: PlanState = {status:'loading',visibleCount:0}
 
 function Filters({
+  admin,
+  toggleAdmin,
   detailed,
   tollOnly,
   tj,
@@ -378,6 +382,8 @@ function Filters({
   base,
   setBase,
 }: {
+  admin: ReturnType<typeof useAdminLayer>
+  toggleAdmin: () => void
   detailed: boolean
   tollOnly: boolean
   tj: boolean
@@ -462,6 +468,7 @@ function Filters({
             ]}
           />
           <div className="layer-scroll">
+            <AdminControl admin={admin} toggle={toggleAdmin} />
             <h3>Angkutan Umum</h3>
             {tj ? (
               <>
@@ -849,6 +856,18 @@ function Method({ save, tj }: { save?: () => void; tj: boolean }) {
             Selisih di bawah 20 poin berarti “Akses seimbang”.
           </p>
           </>}
+          <h3>Batas wilayah</h3>
+          <p>
+            Batas 22 kabupaten dan kota di Jabodetabek dan sekitarnya berasal dari
+            OpenStreetMap (OSM) per <time dateTime="2026-12-29T23:13:39Z">2026-12-29T23:13:39Z</time>.
+            Jangkau menyederhanakan garis sambil menjaga batas bersama antardaerah
+            dan menyimpannya dalam format TopoJSON.
+          </p>
+          <p>
+            Batas ini indikatif untuk orientasi peta, bukan rujukan hukum.
+            Pin di laut atau di luar 22 wilayah, termasuk di sebagian tepi peta,
+            menampilkan “Di luar cakupan wilayah”. Batas wilayah tidak memengaruhi skor SAW.
+          </p>
           <h3>Favorit</h3>
           <p>{favoriteNote} Unduh cadangan sebelum berganti perangkat.</p>
           <h3>Cakupan data</h3>
@@ -920,6 +939,7 @@ function App() {
   const [hideRail, setHideRail] = useState(false)
   const [visibility, setVisibility] = useState({ gates: false, roads: false })
   const [futureEnabled, setFutureEnabled] = useState(false)
+  const [adminEnabled, setAdminEnabled] = useState(false)
   const showFuture = !focus && futureEnabled
   const future = useRoadData('toll-roads-planned', showFuture)
   const [manualCorridors, setManualCorridors] = useState<boolean>()
@@ -950,6 +970,7 @@ function App() {
     return outside ? current.map(() => null) : current
   }, [outside, comparing, pins])
   const points = useMemo(() => visiblePins.map(pin => pin?.point ?? null), [visiblePins])
+  const admin = useAdminLayer(!focus && adminEnabled, points)
   const offeredSlot = Array.isArray(addressPrompt) ? points.indexOf(addressPrompt) : -1
   const tjZones = tjLayer.zones
   const nearbyAt = useMemo(() => tjIndex && tjZones
@@ -1098,6 +1119,7 @@ function App() {
     setLabels([])
     setActive(0)
     setFocus(false)
+    setAdminEnabled(false)
     navigate('reset')
     expand(false)
   }
@@ -1254,6 +1276,7 @@ function App() {
         )}
         <aside className="sheet" aria-label="Analisis akses">
           <SheetHandle state={sheet} snap={setSheet} />
+          <PinLocations.Provider value={admin}>
           <div className="sheet-body" key={selected?.properties.id}>
             {visiblePlan && (
               <div className="jutpi-status" aria-live="polite" aria-atomic="true">
@@ -1414,9 +1437,7 @@ function App() {
                   <div className="row pin-info">
                     <MapPin size={21} weight="fill" aria-hidden />
                     <b>Pin A</b>
-                    <span>
-                      {report.point[1].toFixed(5)}, {report.point[0].toFixed(5)}
-                    </span>
+                    <PinLocation point={report.point} index={0} />
                     <button
                       aria-label="Hapus Pin A"
                       onClick={() => {
@@ -1447,6 +1468,7 @@ function App() {
             )}
             <Method tj={tj} save={canSave ? () => setFavorites('save') : undefined} />
           </div>
+          </PinLocations.Provider>
         </aside>
         {visiblePlan && (
           <button className="plan-compact-off" onClick={() => setPlanned(null)}>
@@ -1461,6 +1483,7 @@ function App() {
       }} />}
       {sharing && shareSource && (
         <SharePanel source={shareSource} points={points} labels={labels} gates={gates}
+          boundaries={admin.outlines} regions={admin.regions}
           loadTj={loadTj} close={() => setSharing(false)} />
       )}
       {favorites && (
@@ -1484,6 +1507,11 @@ function App() {
         />
       )}
       <Filters
+        admin={admin}
+        toggleAdmin={() => {
+          setFocus(false)
+          setAdminEnabled(!admin.enabled)
+        }}
         detailed={detailed}
         tollOnly={tab === 'Tol'}
         tj={tj}
@@ -1511,6 +1539,7 @@ function App() {
           setVisibility({ gates: true, roads: true })
           setManualCorridors(true)
           setFutureEnabled(false)
+          setAdminEnabled(false)
           setHideRail(true)
           setBus([])
           setShowStops(false)
@@ -1544,6 +1573,8 @@ function App() {
         setBase={setBase}
       />
       <MapView
+        admin={admin.layer}
+        adminPoints={points}
         tj={tj}
         picking={picking}
         tjIndex={tj ? tjIndex : null}

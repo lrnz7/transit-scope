@@ -313,10 +313,51 @@ small {
   letter-spacing: -0.4px;
   white-space: nowrap;
 }
-.pin-info span {
+.pin-location {
   color: var(--muted);
   font-size: 13px;
-  letter-spacing: -0.2px;
+  line-height: 18px;
+  font-weight: 400;
+}
+.pin-location,
+.pin-region {
+  display: block;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.pin-location {
+  font-variant-numeric: tabular-nums;
+}
+.pin-region {
+  text-wrap: balance;
+}
+.tj-locations {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.tj-locations .pin-location,
+.slot-pair .pin-location,
+.comparing .index-pins .pin-location {
+  font-size: 12px;
+  line-height: 16px;
+  min-height: 48px;
+}
+.index-pins .pin-location {
+  margin-bottom: 4px;
+}
+.sheet-body button.region-retry {
+  width: auto;
+  font-size: 13px;
+  padding: 0 8px;
+  color: var(--blue);
+  font-weight: 700;
+}
+@media (width < 760px) {
+  main:not(.expanded) :is(.pin-location, .tj-locations, .region-retry) {
+    display: none;
+  }
 }
 .score {
   background: #eff5ff;
@@ -623,6 +664,28 @@ article p {
   font-size: 13px;
   color: var(--muted);
   padding: 12px 8px 8px;
+}
+.admin-control {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 4px;
+}
+.admin-legend,
+.admin-legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.admin-legend {
+  flex-wrap: wrap;
+  column-gap: 20px;
+  margin: 0 8px 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.admin-control .bus-note button {
+  width: auto;
+  color: var(--blue);
+  font-weight: 700;
 }
 .road-heading {
   display: flex;

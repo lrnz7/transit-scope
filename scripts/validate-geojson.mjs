@@ -239,7 +239,7 @@ export function validateBus(routes, stops, category) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const data = loadDatasets(manifest)
-  console.log('Manifest valid. ' + data.size + ' dataset GeoJSON.')
+  console.log('Manifest valid. ' + data.size + ' dataset GeoJSON dan TopoJSON.')
   for (const category of ['brt', 'nonbrt', 'transjabo']) {
     const prefix = 'bus-' + category
     const { shapes, routes, stops } = validateBus(

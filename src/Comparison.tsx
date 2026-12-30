@@ -1,6 +1,7 @@
 import { CheckCircle, MapPin, PersonSimpleWalk } from '@phosphor-icons/react'
 import { compare, type Report, type Reports, type Slot } from './lib/scoring'
 import { metersText } from './lib/distance'
+import { PinLocation, RegionRetry } from './PinLocation'
 
 interface Props {
   labels: string[]
@@ -53,19 +54,20 @@ export function Comparison({ labels, reports, active, choose, swap }: Props) {
     <section className="comparison" aria-label="Perbandingan akses">
       <h2 className="sr-only">Skor Akses Transit</h2>
       <div role="group" aria-label="Pin aktif" className="slot-pair">
-        {slots.map((slot) => (
+        {slots.map((slot, index) => (
           <button
             key={slot}
             data-slot={slot}
             aria-pressed={active === slot}
             aria-label={'Pin ' + slot}
-            aria-describedby={'score-' + slot}
+            aria-describedby={'score-' + slot + (reports[slot] ? ' location-' + index : '')}
             onClick={() => choose(slot)}
           >
             <span>
               <MapPin weight="fill" aria-hidden />{' '}
-              {labels[slot === 'A' ? 0 : 1]?.trim() || 'Pin ' + slot}
+              {labels[index]?.trim() || 'Pin ' + slot}
             </span>
+            {reports[slot] && <PinLocation point={reports[slot].point} index={index} paired />}
             {reports[slot] ? (
               <strong id={'score-' + slot}>
                 {reports[slot].score}
@@ -78,6 +80,7 @@ export function Comparison({ labels, reports, active, choose, swap }: Props) {
           </button>
         ))}
       </div>
+      <RegionRetry />
       <div className="verdict" role="status">
         {result ? (
           <>

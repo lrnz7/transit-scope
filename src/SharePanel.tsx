@@ -2,6 +2,7 @@ import { inArea, outsideMessage } from './lib/coverage'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { X } from '@phosphor-icons/react'
 import type { Position } from 'geojson'
+import type { AdminData } from './lib/adminBoundaries'
 import type { TjIndex } from './tj-scoring.js'
 import { loadStations } from './lib/network'
 import { slots, type Gate } from './lib/saw'
@@ -15,6 +16,8 @@ interface Props {
   points: (Position | null)[]
   labels: string[]
   gates?: Gate[] | null
+  boundaries?: AdminData
+  regions: (string | undefined)[]
   loadTj: () => Promise<TjIndex>
   close: () => void
 }
@@ -43,7 +46,7 @@ export function SharePanel(props: Props) {
   return <ShareDialog {...props} />
 }
 
-function ShareDialog({ source, points, labels, gates, loadTj, close }: Props) {
+function ShareDialog({ source, points, labels, gates, loadTj, close, boundaries, regions }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [other, setOther] = useState<ReturnType<typeof partnerFacts> | null>()
   const road = 'rows' in source
@@ -74,8 +77,8 @@ function ShareDialog({ source, points, labels, gates, loadTj, close }: Props) {
   }, [road, source.mode, locations, loadTj])
 
   const selected = useMemo(() => locations.map(({ point, index }, i) => ({
-    point, index, label: labels[index] ?? '', other: other?.[i],
-  })).filter(l => picked.includes(l.index)), [locations, labels, other, picked])
+    point, index, label: labels[index] ?? '', other: other?.[i], region: regions[index],
+  })).filter(l => picked.includes(l.index)), [locations, labels, other, picked, regions])
   const snapshot = useMemo(() => buildSummary(source, selected), [source, selected])
   const { title, verdict, rows, winners, pins, caveats } = snapshot
   const url = encodeShareUrl(location.href, {
@@ -90,13 +93,13 @@ function ShareDialog({ source, points, labels, gates, loadTj, close }: Props) {
     if (!road && other === undefined) return
     let current = true
     import('./lib/compare/receipt/renderPng')
-      .then(module => module.renderPng(snapshot, gates ?? []))
+      .then(module => module.renderPng(snapshot, gates ?? [], boundaries))
       .then(file => {
         if (current) setCard({ snapshot, file })
       })
       .catch(() => { if (current) setCard({ snapshot, file: null }) })
     return () => { current = false }
-  }, [snapshot, gates, attempt, other, road])
+  }, [snapshot, gates, attempt, other, road, boundaries])
   const file = card?.snapshot === snapshot ? card.file : undefined
 
   function downloadPng() {

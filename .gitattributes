@@ -1,1 +1,2 @@
 *.geojson text eol=lf
+*.topojson text eol=lf

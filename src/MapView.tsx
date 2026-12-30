@@ -10,6 +10,7 @@ import { MAP_BOUNDS } from './lib/geocoding'
 import { BusLayer, type BusCategory } from './BusLayer'
 import { slots } from './lib/saw'
 import { RoadLayer, type RoadLayers } from './Roads'
+import type { LoadedAdminLayer } from './AdminControl'
 import { tjRadiusM } from './lib/tj'
 import { createPinLayers, tjLinks, type PinLayerProps } from './lib/pinLayers'
 import { LocateButton } from './LocateButton'
@@ -96,6 +97,8 @@ function focusPins(map: L.Map, reports: (Report | null)[]) {
 export type MapNavigation = { point: Position; fly: boolean } | { fitPins: true } | 'reset' | null
 
 interface Props extends RoadLayers, PinLayerProps {
+  admin?: LoadedAdminLayer
+  adminPoints: (Position | null)[]
   onDetailChange: (detailed: boolean) => void
   tj: boolean
   picking: boolean
@@ -389,6 +392,7 @@ export function MapView(props: Props) {
           }
         }}
       />
+      {map && props.admin && <props.admin.Layer map={map} data={props.admin.data} points={props.adminPoints} />}
       {map && props.planned && (
         <PlanBoundary key={props.planAttempt} map={map} report={props.onPlanState}
           makeSpace={props.makeSpace} filters={props.planned} hit={planHit} />

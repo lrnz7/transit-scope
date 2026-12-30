@@ -25,11 +25,43 @@ test('Kartu bertambah tinggi untuk nama panjang, termasuk tabel dua dan tiga pin
   const ctx = { measureText: text => ({ width: text.length * 17 }) }
   for (const count of [1, 2, 3]) {
     function height(name) {
-      const pins = Array.from({ length: count }, () => ({ slot: 'A', label: name, nearest: { name, distance: '200 m' } }))
+      const pins = Array.from({ length: count }, () => ({
+        slot: 'A', label: name, point: [106.69, -6.29], region: 'Kota Tangerang Selatan · Banten',
+        nearest: { name, distance: '200 m' },
+      }))
       const rows = Array.from({ length: 6 }, () => ({ key: 'nearest', name, values: pins.map(() => name) }))
       return buildReceipt(ctx, { pins, rows, winners: {}, title: 'Rel', verdict: name, caveats: [] }, [], new Date()).height
     }
     assert.ok(height('A') >= 1350)
     assert.ok(height('W'.repeat(100)) > height('A'))
   }
+})
+
+test('PNG menempatkan wilayah setelah koordinat dan melewati data yang belum tersedia', () => {
+  const lines = []
+  const ctx = {
+    measureText: text => ({ width: text.length * 8 }),
+    fillText: (text, x, y) => lines.push({ text, x, y }),
+    fillRect() {},
+  }
+  const pins = [
+    { slot: 'A', label: 'Rumah', point: [106.69, -6.29], region: 'Kota Tangerang Selatan · Banten' },
+    { slot: 'B', label: 'Laut', point: [106.85, -6.055], region: 'Di luar cakupan wilayah' },
+    { slot: 'C', label: 'Kantor', point: [106.8, -6.25] },
+  ]
+  const snapshot = { pins, rows: [], winners: {}, title: 'Tol', verdict: 'Seri', caveats: [] }
+  const { steps } = buildReceipt(ctx, snapshot, [], new Date())
+  for (const step of steps) step(ctx)
+  for (const [coords, region] of [
+    ['-6.29000, 106.69000', pins[0].region],
+    ['-6.05500, 106.85000', pins[1].region],
+  ]) {
+    const i = lines.findIndex(line => line.text === coords)
+    assert(i >= 0)
+    const wrapped = lines.slice(i + 1).filter(line => line.x === lines[i].x)
+    assert.equal(wrapped.map(line => line.text).join(' '), region)
+    assert(wrapped.every(line => line.y > lines[i].y))
+  }
+  assert.equal(lines.filter(line => line.text === pins[1].region).length, 1)
+  assert(lines.every(line => typeof line.text === 'string'))
 })

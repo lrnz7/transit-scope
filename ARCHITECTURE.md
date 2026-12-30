@@ -16,6 +16,18 @@ Peta langsung dibuka. Pemilihan tab berlaku seketika dan mempertahankan posisi l
 
 `useRoadData` membedakan idle, loading, ready dan error. Permintaan dibatalkan setelah 15 detik. Setiap fitur tol harus berupa Point dengan tepat dua angka hingga. Satu fitur rusak menahan penilaian tol sampai berkas yang valid berhasil dimuat. Tombol coba lagi memuat ulang lapisan yang gagal. Selama jarak jalan utama belum tersedia, `saw` menandai skor gabungan dengan `provisional` dan panel menahan ekspor. Rincian, koreksi dan CSV hanya muncul pada Kereta + Tol. Laporan jalan kaki tersedia pada Kereta dan Kereta + Tol.
 
+## Batas administratif
+
+`scripts/build-admin-boundaries.py` membaca JSON atau gzip Overpass yang SHA-256 dan waktu sumbernya cocok dengan manifest. Builder merangkai way menjadi ring, memeriksa cakupan provinsi, lalu menyederhanakan batas bersama dengan Shapely. `scripts/encode-admin.mjs` menyimpan tiap arc sekali di `public/data/admin-boundaries.topojson`. Satu arc per baris menjaga waktu pemindaian Tailwind tetap singkat.
+
+`parseAdminBoundaries(data)` di `src/lib/adminBoundaries.ts` menghasilkan dua MultiLineString (`province` dan `regency_city`) serta fungsi `lookupAdminBoundary(lat, lon)`. Setiap bagian poligon memiliki kotak pembatas sendiri. Setelah menyaring kandidat, fungsi memakai `contains` dari modul isokron untuk memeriksa semua ring. Hasilnya objek wilayah atau `null` jika tidak ada kecocokan tunggal. ID wilayah dan provinsi berasal dari relasi OpenStreetMap.
+
+Sakelar Batas wilayah mati saat aplikasi dibuka. Pin pertama atau sakelar aktif memicu `useAdminLayer` untuk memuat parser `adminBoundaries` dan TopoJSON. Hanya sakelar aktif yang memuat modul Canvas `AdminLayer`. Peta, laporan dan ekspor memakai data yang sama selama sesi. Permintaan yang masih berjalan dibatalkan bila tidak ada pin dan sakelar mati. Setelah 15 detik atau jika pemuatan gagal, pengguna dapat mencoba lagi.
+
+Lookup mengikuti posisi pin tanpa menunda skor. Kartu menampilkan nama wilayah dan provinsi atau “Di luar cakupan wilayah” bila lookup menghasilkan `null`. Saat data belum tersedia, PNG dan WhatsApp hanya mencantumkan koordinat di bawah nama pin. Setelah data tersedia, keduanya memakai wilayah dari indeks pin semula, termasuk untuk pilihan sebagian pin. Tautan dan CSV tidak menyimpan wilayah.
+
+Canvas di tingkat 355 mengarsir wilayah Pin A dan B sekali per `osm_id`. Canvas di tingkat 360 menggambar kedua kelas garis dengan ketebalan dan kepekatan sesuai zoom. Keduanya meneruskan klik ke peta. Diagram PNG satu pin memakai gaya zoom 12 untuk garis saja. Data wilayah tidak ikut menentukan skor atau cakupannya. [Audit batas wilayah](docs/admin-boundaries.md) mencatat cara membangun ulang, sumber nama, celah cakupan, dan hasil uji.
+
 ## Komparasi dan berbagi
 
 `src/lib/compare/shareUrl.ts` membaca parameter `m=rel|tj|tol|gabungan`, filter rel opsional `f` dan hingga lima parameter `p=lat,lon,nama` sebelum inisialisasi peta. Nama maksimal 24 karakter. Koordinat memakai representasi desimal asli JavaScript. Tautan tidak menyimpan skor atau poligon. Pengguna mengaktifkan sendiri sakelar zona TJ untuk memeriksa bonus. Parameter lokasi dikeluarkan dari Analytics. Aksi Hapus semua menghapus seluruh parameter `p` melalui `history.replaceState`.
@@ -253,7 +265,8 @@ Setiap operasi menunggu transaksi selesai sebelum menutup koneksi. Ekspor mengha
 
 | Sumber | Strategi | Perilaku saat offline |
 | --- | --- | --- |
-| HTML, JS, CSS, font, PNG, GeoJSON rel aktif dan rencana | Precache saat instalasi | Aplikasi dan analisis rel dapat dibuka setelah instalasi berhasil. |
+| HTML, JS selain AdminLayer dan adminBoundaries, CSS, font, PNG, GeoJSON rel aktif dan rencana | Precache saat instalasi | Aplikasi dan analisis rel dapat dibuka setelah instalasi berhasil. |
+| Batas wilayah | NetworkFirst untuk TopoJSON, CacheFirst untuk dua modul JS dengan hash (maksimal empat entri) | Lookup perlu data dan parser tersimpan. Garis dan arsiran juga perlu modul Canvas tersimpan. |
 | Pasangan rute dan halte bus | NetworkFirst di `transitscope-bus` | Tiap kategori memerlukan kedua berkas yang pernah dimuat. |
 | `data/tj-isochrones.geojson` | NetworkFirst 4 detik, `transitscope-tj-isochrones-v1`, satu berkas hingga 30 hari | Skor memakai jarak lurus jika salinan valid tidak tersedia. |
 | `data/tj-stops.geojson` | Aturan NetworkFirst tersendiri di `transitscope-bus`, batas tunggu 4 detik | Memakai salinan sebelumnya jika tersedia. Aturan lapisan bus tetap tanpa batas waktu. |

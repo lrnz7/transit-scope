@@ -31,6 +31,7 @@ export type Source = {
 type Place = { name: string; point: Position; meters: number; distance: string }
 type Zone = { geometry: Polygon | MultiPolygon; properties: { ringMeters: number } }
 export type Candidate = SharedPin & {
+  region?: string
   slot: string
   score: number
   options: number
@@ -93,7 +94,9 @@ function access(source: Exclude<Source, { rows: Alternative[] }>, i: number, poi
     score: report.score, options: report.reachableModes.length }
 }
 
-export function buildSummary(source: Source, input: (SharedPin & { index: number; other?: Place })[]): ComparisonSnapshot {
+export function buildSummary(source: Source, input: (SharedPin & {
+  index: number; other?: Place; region?: string
+})[]): ComparisonSnapshot {
   if ('rows' in source) {
     const combined = source.mode === 'gabungan'
     const title = combined ? 'Kereta + Tol' : 'Tol'
@@ -108,7 +111,7 @@ export function buildSummary(source: Source, input: (SharedPin & { index: number
       if (row.score === null || !gate) throw new Error('Skor belum tersedia')
       const name = gateLabel(gate.name)
       return { slot: slots[i], point: row.point, label: cleanLabel(input[i].label) || 'Pin ' + slots[i],
-        score: row.score, nearest: place(name, gate.coordinates, gate.meters), walk: '', options: 0 }
+        region: input[i].region, score: row.score, nearest: place(name, gate.coordinates, gate.meters), walk: '', options: 0 }
     })
     const rows: ComparisonSnapshot['rows'] = [
       { key: 'score', name: 'Skor / 100', values: pins.map(p =>
@@ -133,13 +136,13 @@ export function buildSummary(source: Source, input: (SharedPin & { index: number
   }
   const tj = source.mode === 'tj'
   const title = tj ? 'TransJakarta' : source.filters?.join(' + ') || 'Kereta'
-  const pins = input.slice(0, 3).map(({ point, label, index, other }, i) => {
+  const pins = input.slice(0, 3).map(({ point, label, index, other, region }, i) => {
     const data = access(source, index, point)
     if (!data) throw new Error('Data akses belum tersedia')
     const { zone, nearest } = data
     const walk = zone ? 'Masuk zona jalan kaki ≤' + meters(zone.properties.ringMeters)
       : zone === null ? 'Di luar zona jalan kaki' : 'Garis lurus saja'
-    return { ...data, slot: slots[i], point, other, walk, label: cleanLabel(label) || nearest.name }
+    return { ...data, slot: slots[i], point, other, region, walk, label: cleanLabel(label) || nearest.name }
   })
   if (!pins.length) throw new Error('Pilih lokasi')
   function best(values: number[], min = false) {

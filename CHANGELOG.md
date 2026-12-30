@@ -1,5 +1,18 @@
 # Riwayat Jangkau
 
+## [Unreleased]
+
+## [8.1.0] - Menunggu verifikasi
+
+### Added
+* Dataset batas wilayah untuk 22 kabupaten dan kota di tiga provinsi, beserta builder, validasi dan pencarian wilayah offline.
+* Sakelar Batas wilayah menampilkan garis provinsi dan kabupaten atau kota serta mengarsir wilayah Pin A dan B. Garis juga tampil di diagram PNG satu pin.
+* Kartu pin, perbandingan, PNG dan teks WhatsApp menampilkan wilayah beserta provinsi. Data dimuat saat pin pertama dipasang atau sakelar dinyalakan. Skor dan kolom CSV tetap sama.
+* Metodologi menjelaskan sumber OSM, cakupan wilayah dan keterbatasan batas administratif.
+
+### Verifikasi sebelum rilis
+* Uji tampilan dengan tile CARTO dan OSM Standard asli masih menunggu pemeriksaan lokal sebelum merge dan tag.
+
 ## [8.0.0] - 2026-12-30
 
 ### Added

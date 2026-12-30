@@ -3,6 +3,7 @@ import { supportsPopover } from './lib/popover'
 import { useRef, useState, type CSSProperties } from 'react'
 import { presets, slots, weights, type Alternative, type NearestGates } from './lib/saw'
 import { GateList } from './Ranking'
+import { PinLocation, RegionRetry } from './PinLocation'
 import { metersText, arterialLabel } from './lib/distance'
 import { rating } from './lib/scoring'
 
@@ -189,6 +190,7 @@ export function AccessIndex({
                   <p>Pilih titik di peta.</p>
                 ) : (
                   <>
+                    <PinLocation point={row.point} index={index} paired={comparing} />
                     <div className={combined ? 'score-line' : undefined}>
                       <div className="index-score">
                         <strong>{row.score == null ? '–' : row.score + '/100'}</strong>
@@ -205,6 +207,7 @@ export function AccessIndex({
           })}
         </div>
       )}
+      {comparing && rows.length <= 2 && <RegionRetry />}
       {!combined && gatesReady && (
         <p className="gate-note">Akses masuk tol dimulai dari jalan umum, bisa sebelum gardu pembayaran.</p>
       )}
