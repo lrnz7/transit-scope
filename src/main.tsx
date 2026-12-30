@@ -25,7 +25,7 @@ import {
 import type { Position } from 'geojson'
 import { MapView, type MapNavigation } from './MapView'
 import { AdminControl, useAdminLayer } from './AdminControl'
-import { PinLocation, PinLocations } from './PinLocation'
+import { PeekRegion, PinLocation, PinLocations } from './PinLocation'
 import { basemaps, defaultBase, type Base } from './lib/basemap'
 import { searchAddress, type Address } from './lib/geocoding'
 import { readAddresses, type Book, type AddressAction } from './lib/savedAddresses'
@@ -659,6 +659,7 @@ function Score({
           <span>{metersText(nearest[0].meters)}</span>
         </div>
       )}
+      <PeekRegion />
       <ScoreBreakdown rows={[
         ['Jarak terdekat', report.proximity, 60],
         ['Keragaman moda', report.diversity, 25],

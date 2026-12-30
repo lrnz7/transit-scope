@@ -26,7 +26,11 @@ Sakelar Batas wilayah mati saat aplikasi dibuka. Pin pertama atau sakelar aktif 
 
 Lookup mengikuti posisi pin tanpa menunda skor. Kartu menampilkan nama wilayah dan provinsi atau “Di luar cakupan wilayah” bila lookup menghasilkan `null`. Saat data belum tersedia, PNG dan WhatsApp hanya mencantumkan koordinat di bawah nama pin. Setelah data tersedia, keduanya memakai wilayah dari indeks pin semula, termasuk untuk pilihan sebagian pin. Tautan dan CSV tidak menyimpan wilayah.
 
-Canvas di tingkat 355 mengarsir wilayah Pin A dan B sekali per `osm_id`. Canvas di tingkat 360 menggambar kedua kelas garis dengan ketebalan dan kepekatan sesuai zoom. Keduanya meneruskan klik ke peta. Diagram PNG satu pin memakai gaya zoom 12 untuk garis saja. Data wilayah tidak ikut menentukan skor atau cakupannya. [Audit batas wilayah](docs/admin-boundaries.md) mencatat cara membangun ulang, sumber nama, celah cakupan, dan hasil uji.
+Canvas di tingkat 355 mengarsir wilayah Pin A dan B sekali per `osm_id`. Canvas di tingkat 360 menggambar kedua kelas garis dengan ketebalan dan kepekatan sesuai zoom. Pada OSM Standard, arsiran memakai opasitas 0,08 dan garis putih digambar sebelum batas kabupaten dan kota mulai zoom 11. CARTO memakai opasitas 0,05 dan menampilkan label di tingkat 365 pada zoom 11–13. Semua lapisan ini meneruskan klik ke peta.
+
+`python scripts/build-admin-labels.py` membaca TopoJSON produksi dan nama dari `scripts/admin-name-overrides.json`. Untuk tiap wilayah, Shapely mencari titik interior terjauh dari tepi pada poligon terbesar. Jalankan ulang jika geometri atau nama berubah. `src/lib/adminLabels.ts` dimuat bersama `AdminLayer`. Setelah peta bergerak, label yang bertabrakan disembunyikan. Panel ringkas membaca wilayah dari konteks pin yang sama dengan panel penuh.
+
+Diagram PNG satu pin memakai gaya zoom 12 untuk garis saja. Data wilayah tidak ikut menentukan skor atau cakupannya. [Audit batas wilayah](docs/admin-boundaries.md) mencatat cara membangun ulang, sumber nama, celah cakupan, dan hasil uji.
 
 ## Komparasi dan berbagi
 

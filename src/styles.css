@@ -1670,3 +1670,35 @@ article p {
     --sheet: calc(var(--peek) + var(--plan-height) + env(safe-area-inset-bottom));
   }
 }
+
+.admin-label span {
+  display: block;
+  width: max-content;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  color: rgb(90 71 90 / 82%);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3px white;
+}
+
+.peek-region {
+  display: none;
+}
+@media (width < 760px) {
+  main[data-sheet='half']:not(.comparing) .peek-region {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 30px;
+    color: #526076;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  main[data-sheet='half'] .peek-region button.region-retry {
+    display: inline-flex;
+  }
+}

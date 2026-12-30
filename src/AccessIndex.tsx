@@ -3,7 +3,7 @@ import { supportsPopover } from './lib/popover'
 import { useRef, useState, type CSSProperties } from 'react'
 import { presets, slots, weights, type Alternative, type NearestGates } from './lib/saw'
 import { GateList } from './Ranking'
-import { PinLocation, RegionRetry } from './PinLocation'
+import { PeekRegion, PinLocation, RegionRetry } from './PinLocation'
 import { metersText, arterialLabel } from './lib/distance'
 import { rating } from './lib/scoring'
 
@@ -200,6 +200,7 @@ export function AccessIndex({
                       {combined && <Components row={row} />}
                     </div>
                     {combined && <Distances row={row} gate={gate} loading={loadingRoads} />}
+                    {!comparing && <PeekRegion />}
                   </>
                 )}
               </div>

@@ -45,7 +45,7 @@ def check(browser, width, height):
         expect(page.locator("#future-note")).to_contain_text(label)
     assert switch.locator("svg line").evaluate_all("""lines => lines.map(l =>
         [l.getAttribute('stroke'), l.getAttribute('stroke-dasharray')])""") == [
-            ["#a16207", "7 4"], ["#b89362", "9 7"]]
+            ["#a16207", "7 4"], ["#947348", "9 7"]]
     page.evaluate("""() => L.Canvas.addInitHook(function() {
         if (this.options.pane === 'future-fill') this.once('add', () => window.view = this._map)
     })""")
@@ -74,7 +74,7 @@ def check(browser, width, height):
           return {x,y, ...line.feature.properties, color:line.options.color, dash:line.options.dashArray}
         }""", status)
         assert (point["color"], point["dash"]) == (("#a16207", "7 4") if status == "construction"
-                                                    else ("#b89362", "9 7"))
+                                                    else ("#947348", "9 7"))
         page.wait_for_function("!document.querySelector('.leaflet-zoom-anim')")
         tap = page.touchscreen.tap if width < 760 else page.mouse.click
         tap(point["x"], point["y"])
@@ -86,7 +86,7 @@ def check(browser, width, height):
             expect(popup).to_contain_text("Cek OSM terakhir " + point["check_date"])
         expect(popup).to_be_in_viewport(ratio=1)
         capture(page, status)
-        page.evaluate("view.closePopup()")
+        page.evaluate("void view.closePopup()")
     target = page.evaluate("""() => {
       const point = Object.values(view._layers).find(l => l.options.pane === 'future-fill'
         && l.feature?.properties.status === 'proposed').getLatLngs()[0]

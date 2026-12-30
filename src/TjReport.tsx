@@ -8,7 +8,7 @@ import type { TjIndex, TjResult } from './tj-scoring.js'
 import type { NearbyZones, TjZoneIndex } from './lib/tjIsochrones'
 import { ScoreGauge } from './ScoreGauge'
 import { ScoreBreakdown } from './ScoreBreakdown'
-import { PinLocation, RegionRetry } from './PinLocation'
+import { PeekRegion, PinLocation, RegionRetry } from './PinLocation'
 
 export function useTjData(enabled: boolean) {
   const [load] = useState(createTjLoader)
@@ -88,6 +88,7 @@ function TjDetails({ result, index }: { result: TjResult; index: TjIndex }) {
           )}
         </div>
       )}
+      <PeekRegion />
       <div className="tj-details">
         <ScoreBreakdown rows={[
           ['Jarak', result.distanceScore, 60],

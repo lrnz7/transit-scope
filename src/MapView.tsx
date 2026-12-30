@@ -392,7 +392,7 @@ export function MapView(props: Props) {
           }
         }}
       />
-      {map && props.admin && <props.admin.Layer map={map} data={props.admin.data} points={props.adminPoints} />}
+      {map && props.admin && <props.admin.Layer osm={base === 'osm'} map={map} data={props.admin.data} points={props.adminPoints} />}
       {map && props.planned && (
         <PlanBoundary key={props.planAttempt} map={map} report={props.onPlanState}
           makeSpace={props.makeSpace} filters={props.planned} hit={planHit} />

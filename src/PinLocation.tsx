@@ -17,14 +17,27 @@ export function RegionRetry() {
     : null
 }
 
+function regionText(locations: Locations | null, index: number) {
+  return locations?.regions[index] ?? (locations?.lookupFailed ? 'Wilayah belum termuat' : 'Memuat wilayah…')
+}
+
+export function PeekRegion() {
+  const locations = useContext(PinLocations)
+  return (
+    <div className="peek-region" aria-live="polite">
+      {regionText(locations, 0)}
+      <RegionRetry />
+    </div>
+  )
+}
+
 export function PinLocation({ point, index, paired = false }: { point: Position; index: number; paired?: boolean }) {
   const locations = useContext(PinLocations)
-  const region = locations?.regions[index]
   return (
     <span className="pin-location" id={'location-' + index}>
       {pinCoordinates(point)}
       <span className="pin-region" aria-live="polite">
-        {region ?? (locations?.lookupFailed ? 'Wilayah belum termuat' : 'Memuat wilayah…')}
+        {regionText(locations, index)}
       </span>
       {!paired && <RegionRetry />}
     </span>

@@ -1245,3 +1245,11 @@ main {
   main:not(.comparing):has(.peek-access):has(.access-warning) { --peek: 240px; }
   main[data-sheet='half']:not(.comparing):has(.peek-access) .index-tabs { display: none; }
 }
+
+@media (width < 760px) and (height >= 565px) {
+  main:not(.comparing, :has(.tj-error)):has(.peek-region):has(.access-index) { --peek: 216px; }
+  main:not(.comparing, :has(.tj-error)):has(.peek-region):has(.active-profile) { --peek: 256px; }
+  main:not(.comparing):has(.peek-region):has(.score-mode) { --peek: 288px; }
+  main:not(.comparing):has(.peek-region):has(.tj-score) { --peek: 332px; }
+  main:not(.comparing):has(.peek-region):has(.access-warning) { --peek: 352px; }
+}
