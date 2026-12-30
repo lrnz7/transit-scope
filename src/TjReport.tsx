@@ -8,6 +8,7 @@ import type { TjIndex, TjResult } from './tj-scoring.js'
 import type { NearbyZones, TjZoneIndex } from './lib/tjIsochrones'
 import { ScoreGauge } from './ScoreGauge'
 import { ScoreBreakdown } from './ScoreBreakdown'
+import { PinLocation, RegionRetry } from './PinLocation'
 
 export function useTjData(enabled: boolean) {
   const [load] = useState(createTjLoader)
@@ -160,6 +161,7 @@ export function TjReport({ layer, nearby, index, results, retry, pins, active, l
   const slot = pins[active] ? active : pins.findIndex(Boolean)
   const pin = pins[slot]
   const result = results[slot]
+  const paired = pins.length === 2 && pins.every(Boolean)
   const zoneLabel = pins.filter(Boolean).length > 1 ? 'Zona Pin ' + slots[slot] : 'Zona hijau'
   return (
     <>
@@ -179,12 +181,20 @@ export function TjReport({ layer, nearby, index, results, retry, pins, active, l
           ))}
         </div>
       )}
+      {paired && (
+        <>
+          <div className="tj-locations">
+            {pins.map((point, i) => point && <PinLocation key={i} point={point} index={i} paired />)}
+          </div>
+          <RegionRetry />
+        </>
+      )}
       {result && pin ? (
         <>
           <div className="row pin-info">
             <MapPin size={21} weight="fill" aria-hidden />
             <b>Pin {slots[slot]}</b>
-            <span>{pin[1].toFixed(5)}, {pin[0].toFixed(5)}</span>
+            {!paired && <PinLocation point={pin} index={slot} />}
             <button aria-label={'Hapus Pin ' + slots[slot]} onClick={() => remove(slot)}><X /></button>
           </div>
           <TjDetails index={index} result={result} />

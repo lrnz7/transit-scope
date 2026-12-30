@@ -6,6 +6,8 @@ from playwright.sync_api import expect, sync_playwright
 
 URL = os.getenv("TEST_URL", "http://127.0.0.1:4173")
 FILE = "/data/admin-boundaries.topojson"
+PARSER = "/adminBoundaries-"
+CANVAS = "/AdminLayer-"
 LINES = ".leaflet-admin-lines-pane canvas"
 TINT = ".leaflet-admin-tint-pane canvas"
 PIN = "-6.355722,106.8312697"
@@ -17,7 +19,7 @@ def start(browser, width=1440, height=900, offline=False):
     page.set_default_timeout(8000)
     errors, requests = [], []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.on("request", lambda r: requests.append(r.url) if r.url.endswith(FILE) or "/AdminLayer-" in r.url else None)
+    page.on("request", lambda r: requests.append(r.url) if any(k in r.url for k in (FILE, PARSER, CANVAS)) else None)
     page.route("https://**/*", lambda r: r.fulfill(content_type="image/svg+xml",
                headers={"access-control-allow-origin": "*"},
                body='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>'))
@@ -27,6 +29,10 @@ def start(browser, width=1440, height=900, offline=False):
 
 def button(page, name):
     return page.get_by_role("button", name=name, exact=True)
+
+
+def counts(requests):
+    return tuple(sum(key in url for url in requests) for key in (FILE, PARSER, CANVAS))
 
 
 def layers(page, show=True):
@@ -57,12 +63,14 @@ def check(browser, width, height):
     print(width, "empty map, switching tabs: 0 dataset and 0 parser requests")
     for mode, selector in [("tol", ".index-score strong"), ("gabungan", ".index-score strong"),
                            ("tj", ".tj-score"), ("rel", ".gauge strong")]:
+        requests.clear()
         page.goto(f"{URL}/?m={mode}&p={PIN}")
         expect(page.locator(selector).first).to_be_visible()
+        expect(page.locator(".pin-region")).to_have_text("Jakarta Selatan · DKI Jakarta")
         switch = layers(page)
         expect(switch).not_to_be_checked()
-        assert requests == [], requests
-    print(width, "initial load with pin: Tol, Gabungan, TJ, rail, 0 dataset and 0 parser requests")
+        assert counts(requests) == (1, 1, 0), requests
+    print(width, "pin via URL, Tol, Gabungan, TJ, rail: each fetched dataset and parser once, no Canvas module")
     assert switch.evaluate("el => el.clientHeight >= 44 && el.scrollWidth <= el.clientWidth")
     assert page.locator(".admin-control").evaluate("e => [e, ...e.children].every(n => n.scrollWidth <= n.clientWidth)")
     expect(page.locator(".admin-legend span")).to_have_text(["Provinsi", "Kab./Kota"])
@@ -79,8 +87,7 @@ def check(browser, width, height):
     expect(page.locator(LINES + "," + TINT)).to_have_count(0)
     switch.click()
     expect(page.locator(LINES)).to_have_count(1)
-    assert sum(url.endswith(FILE) for url in requests) == 1, requests
-    assert sum("/AdminLayer-" in url for url in requests) == 1, requests
+    assert counts(requests) == (1, 1, 1), requests
     switch.press("Escape")
     expect(button(page, "Lapisan peta")).to_be_focused()
     for zoom, opacity in [(10, [.3, .65]), (12, [.44, .68]), (15, [.28, .46])]:
@@ -103,11 +110,33 @@ def check(browser, width, height):
     page.close()
 
 
+def activation_order(browser, toggle_first):
+    page, requests, errors = start(browser)
+    page.goto(URL)
+    surface = page.locator(".map")
+    expect(page.locator(".station").first).to_be_attached()
+    if toggle_first:
+        layers(page).click()
+        expect(page.locator(LINES)).to_have_count(1)
+        layers(page, False)
+    surface.press("Enter")
+    expect(page.locator(".pin-region")).to_have_text("Jakarta Pusat · DKI Jakarta")
+    assert counts(requests) == (1, 1, int(toggle_first)), requests
+    layers(page).click()
+    expect(page.locator(LINES)).to_have_count(int(not toggle_first))
+    layers(page, False)
+    button(page, "Bandingkan").click()
+    surface.press("ArrowRight")
+    surface.press("Enter")
+    expect(page.locator(".slot-pair .pin-region")).to_have_count(2)
+    assert counts(requests) == (1, 1, 1) and not errors, (requests, errors)
+    print("ON, A, OFF, B" if toggle_first else "A, ON, B", "dataset/parser/Canvas", counts(requests))
+    page.close()
+
+
 def race(browser):
     page, requests, errors = start(browser)
-    page.goto(f"{URL}/?m=gabungan&p=-6.1754,106.8272")
-    score = page.locator(".index-score strong")
-    expect(score).to_have_text("41/100")
+    page.goto(URL)
     switch = layers(page)
     held = []
     page.route("**" + FILE, lambda r: held.append(r), times=1)
@@ -123,16 +152,40 @@ def race(browser):
     expect(page.locator(".admin-control [role=alert]")).to_be_visible()
     if folder := os.getenv("ADMIN_SCREENSHOTS"):
         page.locator(".admin-control").screenshot(path=Path(folder) / "retry.png")
-    expect(score).to_have_text("41/100")
     button(page, "Coba lagi").click()
     expect(page.locator(LINES)).to_have_count(1)
     held[0].fulfill(status=500)
     page.wait_for_timeout(100)
     expect(page.locator(".admin-control [role=alert]")).to_have_count(0)
     expect(page.locator(LINES)).to_have_count(1)
-    expect(score).to_have_text("41/100")
     assert not errors and sum(url.endswith(FILE) for url in requests) == 3, (requests, errors)
-    print("Loading, cancel, 503, retry and stale response OK, score 41")
+    print("Loading, cancel, 503, retry and stale response OK")
+    page.close()
+
+
+def stalled_lookup(browser):
+    page, requests, errors = start(browser)
+    held = []
+    page.route("**" + FILE, lambda route: held.append(route), times=1)
+    page.goto(f"{URL}/?m=gabungan&p=-6.1754,106.8272")
+    score = page.locator(".index-score strong")
+    expect(score).to_have_text("41/100")
+    expect(page.locator(".pin-region")).to_have_text("Memuat wilayah…")
+    switch = layers(page)
+    switch.click()
+    expect(page.locator(".admin-control [role=status]")).to_be_visible()
+    switch.click()
+    held[0].fulfill(status=503)
+    expect(page.locator(".pin-region")).to_have_text("Wilayah belum termuat")
+    expect(score).to_have_text("41/100")
+    switch.click()
+    expect(page.locator(".admin-control [role=alert]")).to_be_visible()
+    page.locator(".admin-control").get_by_role("button", name="Coba lagi").click()
+    expect(page.locator(LINES)).to_have_count(1)
+    expect(page.locator(".pin-region")).to_have_text("Jakarta Pusat · DKI Jakarta")
+    expect(score).to_have_text("41/100")
+    assert counts(requests) == (2, 1, 1) and not errors, (requests, errors)
+    print("Score 41 before response, during 503 and after shared retry with toggle")
     page.close()
 
 
@@ -177,6 +230,7 @@ def coverage(browser):
 def png(browser, mode):
     page, requests, errors = start(browser)
     page.goto(f"{URL}/?m={mode}&p={PIN}")
+    expect(page.locator(".pin-region")).to_have_text("Jakarta Selatan · DKI Jakarta")
     files = []
     for state in ["off", "on", "off-again"]:
         if state != "off":
@@ -190,7 +244,7 @@ def png(browser, mode):
         if folder := os.getenv("ADMIN_SCREENSHOTS"):
             file.save_as(Path(folder) / f"{mode}-{state}.png")
         page.keyboard.press("Escape")
-        assert sum(url.endswith(FILE) for url in requests) == int(state != "off")
+        assert sum(url.endswith(FILE) for url in requests) == 1
     assert files[0] == files[2] and files[0] != files[1] and not errors, errors
     print(mode, "PNG OFF, ON, OFF byte sizes", list(map(len, files)))
     page.close()
@@ -202,18 +256,22 @@ def offline(browser):
     page.wait_for_function("!!navigator.serviceWorker.controller")
     check = """async () => (await Promise.all((await caches.keys()).map(async key =>
       (await (await caches.open(key)).keys()).map(r=>r.url)))).flat()
-      .filter(u=>u.includes('/AdminLayer-')||u.endsWith('/admin-boundaries.topojson'))"""
+      .filter(u=>u.includes('/AdminLayer-')||u.includes('/adminBoundaries-')||u.endsWith('/admin-boundaries.topojson'))"""
     assert not page.evaluate(check)
     page.locator(".map").press("Enter")
     expect(page.locator(".gauge strong")).to_be_visible()
-    assert not page.evaluate(check)
+    expect(page.locator(".pin-region")).to_have_text("Jakarta Pusat · DKI Jakarta")
+    page.wait_for_function(f"async () => (await ({check})()).length===2")
+    assert counts(page.evaluate(check)) == (1, 1, 0)
     switch = layers(page)
     switch.click()
     expect(page.locator(LINES)).to_have_count(1)
-    page.wait_for_function(f"async () => (await ({check})()).length===2")
+    page.wait_for_function(f"async () => (await ({check})()).length===3")
     page.context.set_offline(True)
     page.reload()
     expect(switch).not_to_be_checked()
+    page.locator(".map").press("Enter")
+    expect(page.locator(".pin-region")).to_have_text("Jakarta Pusat · DKI Jakarta")
     switch.click()
     expect(page.locator(LINES)).to_have_count(1)
     assert not errors, errors
@@ -226,7 +284,10 @@ if __name__ == "__main__":
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM", "/usr/bin/chromium"))
         for size in [(1440, 900), (390, 844), (768, 1024), (360, 740)]:
             check(browser, *size)
+        for toggle_first in [False, True]:
+            activation_order(browser, toggle_first)
         race(browser)
+        stalled_lookup(browser)
         coverage(browser)
         for mode in ["rel", "tj"]:
             png(browser, mode)

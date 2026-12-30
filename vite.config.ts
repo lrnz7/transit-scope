@@ -20,7 +20,7 @@ const integrity = existsSync(zoneFile)
   : ''
 
 export const precacheExclusions = [
-  '**/admin-boundaries.topojson', '**/AdminLayer-*.js',
+  '**/admin-boundaries.topojson', '**/AdminLayer-*.js', '**/adminBoundaries-*.js',
   '**/bus-*.geojson', '**/toll-*.geojson', '**/arterial-roads.geojson',
   '**/walk-isochrones.geojson', '**/tj-stops.geojson', '**/tj-isochrones.geojson',
 ]
@@ -94,12 +94,12 @@ export default defineConfig(({ mode }) => ({
           tjZoneRule,
           adminBoundaryRule,
           {
-            urlPattern: /\/assets\/AdminLayer-[\w-]+\.js$/,
+            urlPattern: /\/assets\/(?:AdminLayer|adminBoundaries)-[\w-]+\.js$/,
             handler: 'CacheFirst',
             options: {
               cacheName: 'transitscope-admin-code',
               cacheableResponse: { statuses: [200] },
-              expiration: { maxEntries: 2 },
+              expiration: { maxEntries: 4 },
             },
           },
           {

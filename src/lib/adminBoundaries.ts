@@ -78,7 +78,12 @@ export function parseAdminBoundaries(input: unknown) {
     return selected
   }
 
-  return { lookupAdminBoundary, tintedAreas, province: innerlines(true), regency_city: innerlines(false) }
+  function regionText([lon, lat]: Position) {
+    const region = lookupAdminBoundary(lat, lon)
+    return region ? region.label + ' · ' + region.province : 'Di luar cakupan wilayah'
+  }
+
+  return { lookupAdminBoundary, regionText, tintedAreas, province: innerlines(true), regency_city: innerlines(false) }
 }
 
 export type AdminData = ReturnType<typeof parseAdminBoundaries>

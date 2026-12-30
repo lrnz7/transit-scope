@@ -15,6 +15,17 @@ const pins = [[106.823351, -6.204347], [106.94168, -6.257093], [106.82, -6.4], [
   .map((point, index) => ({ point, index, label: index === 0 ? 'Kost A' : '' }))
 const base = 'https://example.org/?old=1#test'
 
+test('WhatsApp mengikuti pin yang dipilih dan melewati wilayah yang belum termuat', () => {
+  const reports = pins.map(p => analyze(p.point, stations, modes))
+  const selected = [{ ...pins[2], region: 'Kota Depok · Jawa Barat' }, pins[0]]
+  const snap = buildSummary({ mode: 'rel', reports }, selected)
+  const text = formatWhatsapp(snap, base)
+  assert(text.includes('-6.40000, 106.82000\nKota Depok · Jawa Barat\n'))
+  assert(text.includes('-6.20435, 106.82335\n'))
+  assert.doesNotMatch(text, /null|undefined|Memuat wilayah|Di luar cakupan wilayah/)
+  assert.equal(text.split('Kota Depok · Jawa Barat').length, 2)
+})
+
 test('Tautan memuat mode, filter aktif dan label singkat tanpa skor atau kueri lama', () => {
   const view = { mode: 'rel', filters: ['KRL'], pins: [
     { point: pins[0].point, label: 'Rumah, Ibu & Ayah + #1' }, { point: pins[1].point, label: '' },

@@ -17,7 +17,7 @@ interface Props {
   labels: string[]
   gates?: Gate[] | null
   boundaries?: AdminData
-  boundariesLoading: boolean
+  regions: (string | undefined)[]
   loadTj: () => Promise<TjIndex>
   close: () => void
 }
@@ -46,7 +46,7 @@ export function SharePanel(props: Props) {
   return <ShareDialog {...props} />
 }
 
-function ShareDialog({ source, points, labels, gates, loadTj, close, boundaries, boundariesLoading }: Props) {
+function ShareDialog({ source, points, labels, gates, loadTj, close, boundaries, regions }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [other, setOther] = useState<ReturnType<typeof partnerFacts> | null>()
   const road = 'rows' in source
@@ -77,8 +77,8 @@ function ShareDialog({ source, points, labels, gates, loadTj, close, boundaries,
   }, [road, source.mode, locations, loadTj])
 
   const selected = useMemo(() => locations.map(({ point, index }, i) => ({
-    point, index, label: labels[index] ?? '', other: other?.[i],
-  })).filter(l => picked.includes(l.index)), [locations, labels, other, picked])
+    point, index, label: labels[index] ?? '', other: other?.[i], region: regions[index],
+  })).filter(l => picked.includes(l.index)), [locations, labels, other, picked, regions])
   const snapshot = useMemo(() => buildSummary(source, selected), [source, selected])
   const { title, verdict, rows, winners, pins, caveats } = snapshot
   const url = encodeShareUrl(location.href, {
@@ -90,7 +90,7 @@ function ShareDialog({ source, points, labels, gates, loadTj, close, boundaries,
 
   // Web Share needs a fresh user gesture. Finish the asynchronous work before the tap.
   useEffect(() => {
-    if (!road && (other === undefined || (pins.length === 1 && boundariesLoading))) return
+    if (!road && other === undefined) return
     let current = true
     import('./lib/compare/receipt/renderPng')
       .then(module => module.renderPng(snapshot, gates ?? [], boundaries))
@@ -99,7 +99,7 @@ function ShareDialog({ source, points, labels, gates, loadTj, close, boundaries,
       })
       .catch(() => { if (current) setCard({ snapshot, file: null }) })
     return () => { current = false }
-  }, [snapshot, gates, attempt, other, road, boundaries, boundariesLoading, pins.length])
+  }, [snapshot, gates, attempt, other, road, boundaries])
   const file = card?.snapshot === snapshot ? card.file : undefined
 
   function downloadPng() {

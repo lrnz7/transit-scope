@@ -1,10 +1,16 @@
 import { metersText } from '../../distance.ts'
+import { pinCoordinates } from '../../pinCoordinates.ts'
 import type { AdminData } from '../../adminBoundaries.ts'
 import type { Gate } from '../../saw.ts'
-import type { ComparisonSnapshot } from '../buildSummary.ts'
+import type { Candidate, ComparisonSnapshot } from '../buildSummary.ts'
 import { colors as c } from './themes.ts'
 import { content, layout, margin, right, type Layout } from './layout.ts'
 import { diagram, diagramHeight } from './diagram.ts'
+
+function locationLines(doc: Layout, pin: Candidate, x: number, y: number, width: number, align: 'left' | 'right') {
+  const bottom = doc.text(pinCoordinates(pin.point), x, y, width, 19, 500, c.body, align)
+  return pin.region ? doc.text(pin.region, x, bottom + 2, width, 21, 550, c.body, align) : bottom
+}
 
 function single(doc: Layout, snapshot: ComparisonSnapshot, gates: Gate[], y: number, boundaries?: AdminData) {
   const { mode, pins: [pin] } = snapshot
@@ -13,7 +19,8 @@ function single(doc: Layout, snapshot: ComparisonSnapshot, gates: Gate[], y: num
   const labelBottom = text(pin.label, margin, y, 710, 30, 700, c.body)
   text('Skor akses', right, y, 210, 22, 600, c.body, 'right')
   const scoreBottom = text(pin.score + '/100', right, y + 36, 210, 46, 750, c.blue, 'right')
-  const verdictBottom = text(snapshot.verdict, margin, labelBottom + 8, 710, 42, 750)
+  const locationBottom = locationLines(doc, pin, margin, labelBottom + 4, 710, 'left')
+  const verdictBottom = text(snapshot.verdict, margin, locationBottom + 12, 710, 42, 750)
   y = Math.max(verdictBottom, scoreBottom) + 26
   const radii = tj ? [800, 1000, 1200] : [400, 800, 1500]
   const top = y
@@ -52,7 +59,8 @@ function comparison(doc: Layout, snapshot: ComparisonSnapshot, y: number) {
   text('Lokasi', margin + 16, y + 24, labelWidth - 28, 22, 600, c.body)
   const bottom = pins.map((pin, i) => {
     text(pin.slot, edge(i), y + 18, col - 32, 30, 750, c.blue, 'right')
-    return text(pin.label, edge(i), y + 62, col - 32, 23, 700, c.ink, 'right')
+    const labelBottom = text(pin.label, edge(i), y + 62, col - 32, 23, 700, c.ink, 'right')
+    return locationLines(doc, pin, edge(i), labelBottom + 6, col - 32, 'right')
   })
   y = Math.max(...bottom) + 22
   const band = y - top

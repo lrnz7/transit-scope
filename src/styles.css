@@ -313,10 +313,51 @@ small {
   letter-spacing: -0.4px;
   white-space: nowrap;
 }
-.pin-info span {
+.pin-location {
   color: var(--muted);
   font-size: 13px;
-  letter-spacing: -0.2px;
+  line-height: 18px;
+  font-weight: 400;
+}
+.pin-location,
+.pin-region {
+  display: block;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.pin-location {
+  font-variant-numeric: tabular-nums;
+}
+.pin-region {
+  text-wrap: balance;
+}
+.tj-locations {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.tj-locations .pin-location,
+.slot-pair .pin-location,
+.comparing .index-pins .pin-location {
+  font-size: 12px;
+  line-height: 16px;
+  min-height: 48px;
+}
+.index-pins .pin-location {
+  margin-bottom: 4px;
+}
+.sheet-body button.region-retry {
+  width: auto;
+  font-size: 13px;
+  padding: 0 8px;
+  color: var(--blue);
+  font-weight: 700;
+}
+@media (width < 760px) {
+  main:not(.expanded) :is(.pin-location, .tj-locations, .region-retry) {
+    display: none;
+  }
 }
 .score {
   background: #eff5ff;

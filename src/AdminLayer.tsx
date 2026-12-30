@@ -1,12 +1,8 @@
 import { useLayoutEffect } from 'react'
 import L from 'leaflet'
 import type { Feature, Position } from 'geojson'
-import { parseAdminBoundaries, type AdminData } from './lib/adminBoundaries'
+import type { AdminData } from './lib/adminBoundaries'
 import { boundaryStyle, boundaryStyles } from './lib/adminStyles'
-
-export function prepareAdminLayer(input: unknown) {
-  return { data: parseAdminBoundaries(input), Layer: AdminLayer }
-}
 
 function canvas(map: L.Map, pane: string, zIndex: number) {
   const element = map.getPane(pane) ?? map.createPane(pane)
@@ -15,7 +11,7 @@ function canvas(map: L.Map, pane: string, zIndex: number) {
   return L.canvas({ pane, padding: 0.2 }).addTo(map)
 }
 
-function AdminLayer({ map, data, points }: {
+export function AdminLayer({ map, data, points }: {
   map: L.Map
   data: AdminData
   points: (Position | null)[]

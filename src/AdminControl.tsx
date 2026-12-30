@@ -1,22 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import type { Position } from 'geojson'
 import { boundaryStyles } from './lib/adminStyles'
 
-async function loadAdminLayer(signal: AbortSignal) {
+async function loadBoundaries(signal: AbortSignal) {
   const [module, input] = await Promise.all([
-    import('./AdminLayer'),
+    import('./lib/adminBoundaries'),
     fetch('/data/admin-boundaries.topojson', { signal }).then(response => {
       if (!response.ok) throw new Error('HTTP ' + response.status)
       return response.json()
     }),
   ])
   signal.throwIfAborted()
-  return module.prepareAdminLayer(input)
+  return module.parseAdminBoundaries(input)
 }
 
-export type LoadedAdminLayer = Awaited<ReturnType<typeof loadAdminLayer>>
+const loadCanvas = () => import('./AdminLayer')
 
-export function useAdminLayer(enabled: boolean) {
-  const [cached, setCached] = useState<LoadedAdminLayer>()
+function useResource<T>(enabled: boolean, load: (signal: AbortSignal) => Promise<T>) {
+  const [cached, setCached] = useState<T>()
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
@@ -27,7 +28,7 @@ export function useAdminLayer(enabled: boolean) {
       controller.abort()
       setFailed(true)
     }, 15000)
-    loadAdminLayer(controller.signal).then(result => {
+    load(controller.signal).then(result => {
       if (!controller.signal.aborted) setCached(result)
     }).catch(() => {
       if (controller.signal.aborted) return
@@ -38,15 +39,32 @@ export function useAdminLayer(enabled: boolean) {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [enabled, cached, attempt])
+  }, [enabled, load, cached, attempt])
+  return { cached, failed: enabled && failed, retry: () => setAttempt(n => n + 1) }
+}
+
+export function useAdminLayer(enabled: boolean, points: (Position | null)[]) {
+  const lookup = useResource(enabled || points.some(Boolean), loadBoundaries)
+  const canvas = useResource(enabled, loadCanvas)
+  const data = lookup.cached
+  const regions = useMemo(() => points.map(point => point ? data?.regionText(point) : undefined), [data, points])
+  const failed = lookup.failed || canvas.failed
   return {
     enabled,
-    layer: enabled ? cached : undefined,
-    loading: enabled && !cached && !failed,
+    regions,
+    lookupFailed: lookup.failed,
+    outlines: enabled ? data : undefined,
+    layer: enabled && data && canvas.cached ? { data, Layer: canvas.cached.AdminLayer } : undefined,
+    loading: enabled && (!data || !canvas.cached) && !failed,
     failed: enabled && failed,
-    retry: () => setAttempt(n => n + 1),
+    retry: () => {
+      if (lookup.failed) lookup.retry()
+      if (canvas.failed) canvas.retry()
+    },
   }
 }
+
+export type LoadedAdminLayer = NonNullable<ReturnType<typeof useAdminLayer>['layer']>
 
 export function AdminControl({ admin, toggle }: {
   admin: ReturnType<typeof useAdminLayer>

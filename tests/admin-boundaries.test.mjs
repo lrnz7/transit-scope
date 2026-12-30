@@ -15,6 +15,17 @@ const data = JSON.parse(raw)
 const admin = parseAdminBoundaries(data)
 const { lookupAdminBoundary } = admin
 
+test('Teks wilayah memakai label dan provinsi, tanpa menebak titik di laut', () => {
+  for (const [point, label] of [
+    [[106.69, -6.29], 'Kota Tangerang Selatan · Banten'],
+    [[106.8272, -6.1754], 'Jakarta Pusat · DKI Jakarta'],
+    [[106.734901, -6.0335295], 'Kepulauan Seribu · DKI Jakarta'],
+    [[106.8, -6.48], 'Kab. Bogor · Jawa Barat'],
+    [[106.8, -6.595], 'Kota Bogor · Jawa Barat'],
+    [[106.85, -6.055], 'Di luar cakupan wilayah'],
+  ]) assert.equal(admin.regionText(point), label)
+})
+
 test('Tint A dan B unik per wilayah, tetap menyimpan pulau dan lubang', () => {
   const a = [106.8272, -6.1754]
   const b = [106.823, -6.183]
@@ -123,6 +134,7 @@ test('TopoJSON hanya masuk cache runtime NetworkFirst', () => {
   const path = 'data/' + entry.file
   assert(precacheExclusions.some(glob => matchesGlob(path, glob)))
   assert(precacheExclusions.some(glob => matchesGlob('assets/AdminLayer-abcdef.js', glob)))
+  assert(precacheExclusions.some(glob => matchesGlob('assets/adminBoundaries-abcdef.js', glob)))
   assert(adminBoundaryRule.urlPattern.test('/' + path))
   assert.equal(adminBoundaryRule.handler, 'NetworkFirst')
 })
