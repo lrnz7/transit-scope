@@ -1,115 +1,53 @@
-# Audit jaringan tol v8.2.0 · Commit 1
+# Audit jaringan tol v8.2.0
 
-Basis resmi v8.1.1, `3196d84` (parents `005941f`, `1514f48`). Hanya inventaris dan simulasi. Koordinat ditulis bujur, lintang. © OpenStreetMap contributors, ODbL.
+**Hasil akhir.** Topologi ketiga kasus sesuai dengan jaringan yang terpetakan di OpenStreetMap. Koreksi produksi terbatas pada dua koordinat Kosambi 2, satu atribut kelas jalan dan satu titik acuan cakupan. Jumlah akses masuk tetap 280. Tidak ada perubahan pada builder, rumus skor atau status ruas.
 
-[Hasil rekonsiliasi dan keputusan cakupan pada Commit 2](commit-2.md)
+Audit membandingkan v8.1.1 (`3196d84`) dengan tiga ekspor Overpass dari mirror Kumi pada 30 Desember 2026 dan data mentah ruas nonaktif 29 Desember. Sumber © OpenStreetMap contributors, ODbL. Audit ini tidak memverifikasi izin lalu lintas di lapangan atau tanggal operasi resmi.
 
-[Inventaris per garis dan persilangan](geometri.md) · [33 titik pengujian](koridor.md) · [Nilai mesin](koridor.json)
+[Inventaris awal sebelum rekonsiliasi](commit-1.md) · [Geometri](geometri.md) · [Patch dan koordinat 21 way](commit-2.md) · [Titik koridor](koridor.md)
 
-## Kesimpulan dan batas bukti
+## Keputusan per koridor
 
-| Kasus | Temuan di produksi | Klasifikasi dan tindakan Commit 2 |
-|---|---|---|
-| Cibitung–Cilincing | 8 fitur aktif ref 17, 6 titik masuk, 0 fitur planned bernama sama atau ref 17 | Belum terbukti ada akses hilang. Cek simpang tengah dan ujung L1060 sebelum mengubah filter atau menambah akses. |
-| Kosambi 2 | 3 node entry, 2 klaster, 1 referensi gardu, cabang ramp berbeda | Tidak ada duplikat koordinat. Belum terbukti salah arah atau salah kelas. Pertahankan ketiganya sampai jalur searah diperiksa. |
-| Bocimi | 10 fitur aktif ref 2, 28 construction, 0 proposed bernama Bocimi atau Bogor–Ciawi–Sukabumi | 26 way dengan dua tag disebut dalam [catatan lama](../TOLL_AND_ARTERIAL.md), identitasnya belum terpulihkan. Tahan perubahan status sampai ada data mentah dan bukti operasi. |
+### Cibitung–Cilincing
 
-Kriteria keputusan yang bisa diuji untuk ketiga kasus berikut berlaku per objek.
+Keenam titik masuk cocok. Di Gabus, jalur dari node `11575651340` bercabang setelah satu akses publik. Di Cilincing, jalur dari `1709788869` tidak melewati gardu bernama sehingga `name=null` tetap sesuai. Tarumajaya dan Telaga Asih masing-masing punya dua akses yang bertemu sebelum gardu. Dua gardu Marunda terletak di jalur utama.
 
-* **(a) Hilang dari OSM** jika ID atau pendahulunya ada pada riwayat OSM dan kini hilang. Periksa pemecahan way, penggantian ID dan riwayat penghapusan. Jika maksudnya objek OSM hilang saat ekstraksi, bandingkan hasil kueri lengkap dan masukan builder pada tanggal yang sama.
-* **(b) Filter atau klasifikasi repo salah** jika objek yang memenuhi syarat ada di masukan mentah namun tertolak, salah status, atau salah arah saat builder dijalankan ulang. Simpan alasan penolakan dan uji regresi sebelum memperbaiki. Hilangnya ID way dari keluaran memang terjadi di builder, tetapi belum membuktikan kesalahan klasifikasi.
-* **(c) Belum ada di OSM** memerlukan pembanding operator, pemeriksaan area dan riwayat tanpa padanan. Jangan mengarang ID atau menambahkan gardu sebagai akses. Objek yang sudah terwakili dengan benar tidak termasuk a–c.
+L1060 tersambung ke jalan umum `way/594445940` di node `12751893567`. Jalan itu tidak digambar di lapisan tol. Menutup celah 14,6 m ke L397 justru akan menghubungkan jalan berbeda tingkat. Dua belas persilangan lain tanpa simpul bersama juga berbeda tingkat menurut data jembatan atau terowongan.
 
-Belum ada bukti yang cukup untuk menetapkan salah satu penyebab a–c pada dugaan di atas. Kedua endpoint publik mengembalikan 403 pada koneksi Cloud, termasuk setelah dicoba ulang. Manifest mencatat snapshot gates 2026-12-28T15:46:21Z dan links 2026-12-29T15:14:06Z. Snapshot main dan planned kosong. Perbedaan terhadap OSM terkini bisa berasal dari perubahan waktu. Status operasional perlu konfirmasi BPJT atau operator per seksi, arah dan tanggal efektif.
+### Kosambi 2
 
-## Cibitung–Cilincing
+Ketiga akses berasal dari jalan umum dan mengikuti ramp searah ke node `12254449476`, lalu melewati gardu `12254426168` pada `way/1524845594`. Ekspor tidak menunjukkan larangan akses di sepanjang ramp. Ketiga titik tetap dipakai untuk skor, termasuk `12254426164` dalam klaster `12254426163`.
 
-Dua rantai ujung yang tersambung adalah R408–351–359 dan R409–352–358–360–47. Sambungan ke Cimanggis–Cibitung muncul di R267 dan R259. Panjang gabungan sekitar 68,39 km, sekitar 57,99 km di luar buffer 1 km dari 280 akses (aproksimasi bidang lokal, kedua jalur dihitung). Pada R351 di 107.050285, -6.118682, akses terdekat berjarak 6.819 m. Periksa apakah ada jalan masuk publik di sekitar celah ini. Jarak panjang sendiri tidak menunjukkan gerbang hilang. P97 dan P100 sekitar 120 dan 111 m dari koridor bernama Akses Timur Priok, jangan dipindah hanya karena dekat.
+Patch parsial [changeset 193973951](https://www.openstreetmap.org/changeset/193973951) tanggal 29 Desember 2026 memperbarui koordinat `7946410271` dan `13962275667` di atas snapshot 28 Desember 2026. Data Jabodetabek lainnya tetap memakai snapshot dasar. Atribut `road_class` pada titik pertama berubah dari `secondary|tertiary` menjadi `secondary`. Aplikasi tidak memakai atribut ini dalam filter atau skor.
 
-R = indeks toll-roads, L = toll-road-links, P = toll-roads-planned, mulai nol. Way di tabel berasal dari osm_hint pada akses. Pencocokan geometri terpisah dari petunjuk ID tersebut.
+**Utang teknis.** Commit `0439407` menyinkronkan satu pasangan koordinat di [coverageAnchors](../../src/lib/coverage.ts) untuk `7946410271`. Radius dan aturan cakupan tetap sama. Daftar statis ini masih menduplikasi koordinat produksi. Pembuatan otomatis dan pemeriksaan konsistensinya bisa ditangani pada rilis terpisah.
 
-| Akses | Node OSM | Koordinat | Way utama dalam hint | Contoh rantai ramp menuju R |
-|---|---:|---|---|---|
-| Cilincing, name null | 1709788869 | 106.9350174, -6.1342724 | 888812182 | L1091–1090 → R408 |
-| Tarumajaya | 8005033951 | 106.9901849, -6.1039409 | 888812180, 1063804708 | L935–941–938 → R409 |
-| Tarumajaya | 10038889719 | 106.9904001, -6.1040102 | sama | L1064–941–938 → R409 |
-| Gabus | 11575651340 | 107.0669052, -6.190568 | 748895475, 766520405 | L761–1160 → R351 |
-| Telaga Asih | 6993999197 | 107.0970165, -6.2731184 | 866185140, 969542442 | L737–734 → R351 |
-| Telaga Asih | 11383284373 | 107.096474, -6.2729258 | sama | L1051–737–734 → R351 |
+### Bocimi dan batas selatan
 
-Setiap akses berjarak kurang dari 1 m ke ramp terdekat. Penelusuran memakai vertex identik tanpa arah. L1083 bernama Simpang Susun Tambun Utara terhubung ke L762 di sekitar Gabus. Jangan menghitungnya sebagai GT tambahan dari nama simpang saja. Cibitung 8 (node 8073716235, 107.0807911, -6.2901934) memiliki hint way 673530375 Jakarta–Cikampek ref 1.
+Ke-28 way historis cocok dengan data mentah dan tetap berstatus `highway=construction` serta `construction=motorway`. Sebanyak 26 juga memiliki `proposed=motorway`. Dua lainnya adalah P15 (`1122064933`) dan P25 (`1194468217`). R309/P25 bertemu di node `12006461037` dan R310/P15 di `12006461021`. Catatan `fixme=estimate finish last 2026` hanya perkiraan. Ekspor ringkas tidak menunjukkan motorway aktif atau gardu baru di selatan Parungkuda. Kueri ini tidak mencakup semua jalan pengumpan non-tol.
 
-Dari 39 pasangan ramp–utama beririsan, 27 memiliki vertex bersama dan 12 hanya berpotongan dalam proyeksi. Periksa elevasi dan ID node sebelum menyambung. Ujung L513 berjarak 9,2 m ke garis lain tetapi hanya 0,4 m dari Cibitung 8. Ujung L1060 di 106.93811, -6.13886 berjarak 14,6 m dari L397 dan sekitar 370 m dari akses terdekat. Ini kandidat ujung terputus yang perlu dicocokkan dengan jalan umum dan arah keluar. Jangan menyambung otomatis.
+Seluruh 21 way tambahan berada di selatan batas resmi `-6.8884331`. Margin 0,04° hanya untuk pemotongan poligon administratif. Urutan titik `way/1548329754` dan `1548329755` sama-sama menuju timur sehingga arah keduanya perlu diperiksa jika cakupan diperluas. Empat ramp Parungkuda juga ditahan karena tidak memiliki `toll=yes` atau kata Tol pada nama. **Lapisan nonaktif tetap 166 fitur** (134 construction dan 32 proposed).
 
-## Kosambi 2
+Perluasan penuh ke Sukabumi Raya masuk backlog sebagai opsi jika ada kebutuhan. Belum ada jadwal rilis.
 
-Semua bernama Gerbang Tol Kosambi 2, entry, verified=false, oneway_assumed=false. Ketiganya merujuk gardu node 12254426168 dan way 1285757077 Kamal–Balaraja. Angka klaster adalah akhiran toll-access-.
+## Mengapa dua pin berubah satu poin
 
-| Node | Koordinat | Klaster | Kelas jalan | Ramp terdekat dan sambungan |
-|---|---|---|---|---|
-| 7946410271 | 106.6962152, -6.0676534 | 7946410271 | secondary dan tertiary | 5,2 m ke L1171 → L1043 → L1045 → R419 |
-| 13962275667 | 106.6960296, -6.0675896 | 7946410271 | secondary | 2,5 m ke L1187 → L1171 → L1043 → L1045 → R419 |
-| 12254426164 | 106.6898241, -6.0760696 | 12254426163 | secondary | 0,4 m ke L1023 → L1045 → R419 |
+Pada 198 pin baseline rekonstruksi v8.0.0 dan 33 pin [koridor](koridor.json), selisih skor akhir masing-masing **0/594 dan 0/99**. Dua pin [sensitivitas](../../tests/fixtures/kosambi-sensitivity.json) diuji terpisah dengan [uji regresi](../../tests/kosambi.test.mjs). Keenam hasilnya cocok dengan nilai yang diharapkan.
 
-Dua node pertama terpisah 21,7 m, memiliki hint way 1088413163 tujuan Kapuk, Pluit, Soekarno-Hatta dan cabang yang bertemu di 106.69552, -6.06827. Node ketiga berjarak sekitar 1.166–1.172 m dari keduanya. Geometri mendukung cabang berbeda menuju jalur bersama. Belum membuktikan dua arah berlawanan atau tiga akses publik yang sah. Verifikasi apakah tiap cabang bisa dimasuki dari jalan umum tanpa melewati akses lain.
+[Perhitungan aplikasi](../../src/lib/saw.ts) memakai jarak sebelum pembulatan untuk menghitung skor Tol. Pada 25 m nilainya tepat 99,5. Pin A kini lebih dekat dari 25 m dan pin B lebih jauh. Jarak dan nilai Tol mentah di tabel ditampilkan sampai enam desimal.
 
-[Builder akses](../../scripts/build-toll-access.py) mengelompokkan titik dengan nama jalan tol sama dalam 50 m, lalu mempertahankan entry dan both. Batas penelusuran 60 way dan 4.000 m, jalan service dan akses terlarang disisihkan. Periksa juga arah oneway dan ruas penghubung non-motorway. [nearestGates](../../src/lib/saw.ts) menyortir titik, tidak menggabungkan klaster. Tiga nama identik bisa mengisi tiga hasil, tetapi hanya jarak minimum menentukan skor Tol. Menghapus node barat menurunkan Tol di pin itu dari 100 ke 77. Menghapus salah satu pasangan dekat mengubah jarak di node itu menjadi 22 m tanpa mengubah skor bulat, tetapi mengubah 99 menjadi 98 di pin sekitar yang diuji.
+Pin (bujur, lintang) | Jarak (m) | Tol sebelum pembulatan | Tol untuk SAW
+---|---|---|---
+A (106.69655, -6.0677) | 37,380437 → 22,634651 | 99,252391 → 99,547307 | 99 → 100
+B (106.695815, -6.06759) | 23,728826 → 25,839754 | 99,525423 → 99,483205 | 100 → 99
 
-## Bocimi dan Parungkuda
+Kedua pin memiliki skor Transit 0 dan jarak arteri di atas 2 km, sehingga faktor arteri sama-sama 0,75. SAW memakai skor Tol yang sudah dibulatkan. Setelah dikalikan faktor arteri, nilai yang berakhir tepat di 0,5 dibulatkan ke atas oleh `Math.round`.
 
-R454 memakai tanda hubung ASCII, sembilan lainnya memakai en dash. Delapan entry pada empat simpul tercantum di tabel koridor. Parungkuda memakai node 10262616243 dan 12006460978, gardu 12006461013 serta hint way utama 1295715966. L1085 menyentuh R309 dan P25 di 106.77122, -6.84826. L1086 menyentuh R310 dan P15 di 106.77124, -6.84754. L1087 dan L1088 juga bernama Simpang Susun Parungkuda. Ramp menuju GT aktif dapat berdampingan dengan konstruksi lanjutan. Tidak ada panjang garis yang tumpang tindih antara 28 P dan jalur aktif. Hanya P15 dan P25 menyentuh jalur aktif.
-
-Semua P13–15, P25, P126–149 berstatus construction, osm_only_unverified, tanpa check_date. [Builder planned](../../scripts/build-toll-roads-planned.py) memilih status dari highway, memeriksa tag pasangannya, bukti tol, duplikasi serta tumpang tindih. Jika highway=construction dan proposed juga terisi, tag kedua tidak otomatis menjadikannya rencana. File produksi membuang ID dan tag asli. [Builder aktif](../../scripts/build-toll-roads.py) juga menggabungkan way. Jangan menebak 26 ID dari urutan fitur. File toll-future-crosscheck.csv dan toll-roads-planned-raw.geojson tidak ditemukan dalam riwayat Git yang tersedia.
-
-Prioritas pertama adalah memeriksa P15/P25 di batas operasi lalu menelusuri kedua jalur ke selatan hingga P13/P14. Cocokkan kolom output_index0, id, highway, construction, proposed, opening_date dan decision pada CSV lama. Periksa pula R309/R310. Pindahkan hanya rentang yang terbukti berubah, hindari garis ganda dan audit entry secara terpisah.
-
-## Skor dan pendamping
-
-Baseline rekonstruksi 7484f32 di /workspace/v8-baselines/v8.0.0.json tetap utuh. SHA-256 ac7de72ae6a931c592bc13fcba22dfba6bca62746aeb577889536ed4b45d8423. Menghitung ulang 198 koordinat tersimpan dengan analyze, nearestGates, nearestArterial dan saw pada 3196d84 menghasilkan **0/594** selisih. [33 pin terpisah](koridor.md) memberi 99 nilai tambahan. Simulasi hapus atau tambah diuji satu per satu di memori. Belum ada perubahan skor produksi yang diwajibkan sebelum lokasi koreksi terbukti.
-
-Gaya proposed di [Roads.tsx](../../src/Roads.tsx) tetap #947348, 2,6 px, dash 9 7. Legenda di [main.tsx](../../src/main.tsx) dan peta memakai futureStyles yang sama. Tidak ditemukan regresi konfigurasi. Bocimi di planned memakai construction (#a16207, 3 px), sehingga tidak memakai swatch proposed. Perubahan status garis saja wajib menghasilkan nol perubahan skor.
-
-## Verifikasi lokal sebelum Commit 2
-
-Dari root repo, gunakan Bash, curl, Python dengan Shapely 2. Simpan di luar repo. Kueri mengambil jalan tol, jalan terkait pada node bersama, gardu dan node geometri. Bbox mengikuti urutan selatan, barat, utara, timur.
-
-```bash
-set -e
-out="$HOME/audit-tol-v820"
-mkdir -p "$out"
-for area in cibitung kosambi bocimi; do
-  curl --fail --show-error --silent --max-time 240 \
-    --data-urlencode "data@docs/audit-v8.2.0/$area.overpassql" \
-    https://overpass-api.de/api/interpreter -o "$out/$area.json"
-  python docs/audit-v8.2.0/cek-osm.py "$out/$area.json" > "$out/$area-cek.json"
-done
-```
-
-Lihat snapshot, candidates (arah, node, way, jejak ramp), matches (kandidat geometri per indeks) dan dual (semua way dengan construction dan proposed di bbox, termasuk jalan lain). Batasi dual ke way yang cocok dengan Bocimi dan periksa tag mentah. Untuk tiap P, cek kedua ujung, panjang dalam buffer 5 m, jarak Hausdorff, pemecahan way dan jalur paralel. Jarak kecil tidak menjamin identitas. Kueri lokal tidak memuat seluruh jaringan, overrides atau exclusions produksi. Hasil kosong di tepi bbox perlu kueri lebih luas. Pembanding diuji dengan fixture sintetis, belum diuji terhadap server langsung. Untuk memulihkan tepat 26 ID historis tetap diperlukan CSV asli atau ekspor mentah sezaman.
-
-**Berhenti di audit.** Tunggu konfirmasi sebelum mengubah data.
-
-### Pemulihan ID historis jika CSV lama tersedia
-
-Simpan CSV asli sebagai `$HOME/audit-tol-v820/toll-future-crosscheck.csv`. Jalankan dari root repo. Perintah ini memeriksa indeks dan kedua ujung terhadap versi produksi serta mencetak semua baris Bocimi, termasuk yang ditolak builder. Periksa baris mana yang benar-benar memuat dua tag sebelum menyimpulkan jumlahnya.
-
-```bash
-python - <<'PY'
-import csv, json
-from pathlib import Path
-data = json.loads(Path("public/data/toll-roads-planned.geojson").read_bytes())["features"]
-path = Path.home() / "audit-tol-v820/toll-future-crosscheck.csv"
-with path.open(encoding="utf-8-sig", newline="") as stream:
-    for row in csv.DictReader(stream):
-        if not any(k in row["name"].lower() for k in ("sukabumi", "bocimi")):
-            continue
-        idx = row["output_index0"]
-        if idx:
-            coords = data[int(idx)]["geometry"]["coordinates"]
-            for side, point in [("start", coords[0]), ("end", coords[-1])]:
-                for axis, value in zip(("lon", "lat"), point):
-                    if abs(float(row[axis + "_" + side]) - value) > 0.000006:
-                        raise ValueError("CSV tidak sejajar dengan produksi di P" + idx)
-        print(idx, row["id"], row["highway"], row["construction"], row["proposed"], row["decision"])
-PY
-```
+Pin | Transit/Tol | SAW mentah | Setelah faktor 0,75 | Skor akhir
+---|---|---|---|---
+A | 30/70 | 69,3 → 70 | 51,975 → 52,5 | 52 → 53
+A | 50/50 | 49,5 → 50 | 37,125 → 37,5 | 37 → 38
+A | 70/30 | 29,7 → 30 | 22,275 → 22,5 | 22 → 23
+B | 30/70 | 70 → 69,3 | 52,5 → 51,975 | 53 → 52
+B | 50/50 | 50 → 49,5 | 37,5 → 37,125 | 38 → 37
+B | 70/30 | 30 → 29,7 | 22,5 → 22,275 | 23 → 22
