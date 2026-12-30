@@ -3,7 +3,8 @@
 ## [Unreleased]
 
 ### Added
-* Dataset batas wilayah untuk 22 kabupaten dan kota di tiga provinsi, beserta builder, validasi dan pencarian wilayah offline. Data belum tampil di peta dan tidak memengaruhi skor.
+* Dataset batas wilayah untuk 22 kabupaten dan kota di tiga provinsi, beserta builder, validasi dan pencarian wilayah offline.
+* Sakelar Batas wilayah menampilkan garis provinsi dan kabupaten atau kota serta mengarsir wilayah Pin A dan B. Garis juga tampil di diagram PNG satu pin. Data dimuat saat sakelar dinyalakan dan tidak memengaruhi skor.
 
 ## [8.0.0] - 2026-12-30
 

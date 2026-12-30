@@ -1,11 +1,12 @@
 import { metersText } from '../../distance.ts'
+import type { AdminData } from '../../adminBoundaries.ts'
 import type { Gate } from '../../saw.ts'
 import type { ComparisonSnapshot } from '../buildSummary.ts'
 import { colors as c } from './themes.ts'
 import { content, layout, margin, right, type Layout } from './layout.ts'
 import { diagram, diagramHeight } from './diagram.ts'
 
-function single(doc: Layout, snapshot: ComparisonSnapshot, gates: Gate[], y: number) {
+function single(doc: Layout, snapshot: ComparisonSnapshot, gates: Gate[], y: number, boundaries?: AdminData) {
   const { mode, pins: [pin] } = snapshot
   const tj = mode === 'tj'
   const { text, rule } = doc
@@ -19,7 +20,7 @@ function single(doc: Layout, snapshot: ComparisonSnapshot, gates: Gate[], y: num
   doc.add(ctx => {
     ctx.save()
     ctx.translate(margin, top)
-    diagram(pin, radii, gates)(ctx)
+    diagram(pin, radii, gates, boundaries)(ctx)
     ctx.restore()
   })
   y += diagramHeight + 14
@@ -79,7 +80,8 @@ function comparison(doc: Layout, snapshot: ComparisonSnapshot, y: number) {
   return ranked ? text('Garis biru menandai nilai terbaik pada tiap baris.', margin, y + 22, content, 20, 550, c.body) : y
 }
 
-export function buildReceipt(ctx: CanvasRenderingContext2D, snapshot: ComparisonSnapshot, gates: Gate[], date: Date) {
+export function buildReceipt(ctx: CanvasRenderingContext2D, snapshot: ComparisonSnapshot, gates: Gate[],
+  date: Date, boundaries?: AdminData) {
   const doc = layout(ctx)
   const { rule, text } = doc
   const count = snapshot.pins.length
@@ -92,7 +94,7 @@ export function buildReceipt(ctx: CanvasRenderingContext2D, snapshot: Comparison
   let y = Math.max(120, subtitleBottom + 28, modeBottom + 28)
   rule(y)
   y = count === 1 && (snapshot.mode === 'rel' || snapshot.mode === 'tj')
-    ? single(doc, snapshot, gates, y + 36) : comparison(doc, snapshot, y + 40)
+    ? single(doc, snapshot, gates, y + 36, boundaries) : comparison(doc, snapshot, y + 40)
   y = Math.max(1160, y + 38)
   rule(y)
   y += 22

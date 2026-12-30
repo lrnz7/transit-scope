@@ -22,7 +22,9 @@ Peta langsung dibuka. Pemilihan tab berlaku seketika dan mempertahankan posisi l
 
 `parseAdminBoundaries(data)` di `src/lib/adminBoundaries.ts` menghasilkan dua MultiLineString (`province` dan `regency_city`) serta fungsi `lookupAdminBoundary(lat, lon)`. Setiap bagian poligon memiliki kotak pembatas sendiri. Setelah menyaring kandidat, fungsi memakai `contains` dari modul isokron untuk memeriksa semua ring. Hasilnya objek wilayah atau `null` jika tidak ada kecocokan tunggal. ID wilayah dan provinsi berasal dari relasi OpenStreetMap.
 
-Workbox memakai NetworkFirst untuk berkas ini dan melewatinya saat instalasi. Belum ada pemanggilan dari UI, penilaian, atau penentuan cakupan skor. [Audit batas wilayah](docs/admin-boundaries.md) mencatat cara membangun ulang, sumber nama, celah cakupan, dan hasil uji.
+Sakelar Batas wilayah mati saat aplikasi dibuka. Hanya saat diaktifkan, `useAdminLayer` memuat modul `AdminLayer` beserta parser dan meminta TopoJSON. Peta dan diagram PNG memakai hasil yang sama selama sesi. Mematikan sakelar membatalkan permintaan yang belum selesai. Setelah 15 detik atau jika pemuatan gagal, pengguna dapat mencoba lagi.
+
+Canvas di tingkat 355 mengarsir wilayah Pin A dan B sekali per `osm_id`. Canvas di tingkat 360 menggambar kedua kelas garis dengan ketebalan dan kepekatan sesuai zoom. Keduanya meneruskan klik ke peta. Diagram PNG satu pin memakai gaya zoom 12 untuk garis saja. Data wilayah tidak ikut menentukan skor atau cakupannya. [Audit batas wilayah](docs/admin-boundaries.md) mencatat cara membangun ulang, sumber nama, celah cakupan, dan hasil uji.
 
 ## Komparasi dan berbagi
 
@@ -261,7 +263,8 @@ Setiap operasi menunggu transaksi selesai sebelum menutup koneksi. Ekspor mengha
 
 | Sumber | Strategi | Perilaku saat offline |
 | --- | --- | --- |
-| HTML, JS, CSS, font, PNG, GeoJSON rel aktif dan rencana | Precache saat instalasi | Aplikasi dan analisis rel dapat dibuka setelah instalasi berhasil. |
+| HTML, JS selain AdminLayer, CSS, font, PNG, GeoJSON rel aktif dan rencana | Precache saat instalasi | Aplikasi dan analisis rel dapat dibuka setelah instalasi berhasil. |
+| Batas wilayah | NetworkFirst untuk TopoJSON, CacheFirst untuk modul AdminLayer dengan hash (maksimal dua versi) | Perlu kedua berkas tersimpan setelah sakelar dinyalakan. |
 | Pasangan rute dan halte bus | NetworkFirst di `transitscope-bus` | Tiap kategori memerlukan kedua berkas yang pernah dimuat. |
 | `data/tj-isochrones.geojson` | NetworkFirst 4 detik, `transitscope-tj-isochrones-v1`, satu berkas hingga 30 hari | Skor memakai jarak lurus jika salinan valid tidak tersedia. |
 | `data/tj-stops.geojson` | Aturan NetworkFirst tersendiri di `transitscope-bus`, batas tunggu 4 detik | Memakai salinan sebelumnya jika tersedia. Aturan lapisan bus tetap tanpa batas waktu. |

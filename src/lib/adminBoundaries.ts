@@ -1,6 +1,6 @@
 import { feature, mesh } from 'topojson-client'
 import type { GeometryCollection, Topology } from 'topojson-specification'
-import type { Position } from 'geojson'
+import type { MultiPolygon, Polygon, Position } from 'geojson'
 import { contains, polygons } from './isochrones.ts'
 
 export type AdminRegion = {
@@ -31,15 +31,15 @@ export function parseAdminBoundaries(input: unknown) {
   if (data?.type !== 'Topology' || !Array.isArray(data.arcs) || regions?.type !== 'GeometryCollection' ||
       !Array.isArray(regions.geometries) || !regions.geometries.length) throw invalid
 
-  const ids = new Set<number>()
+  const areas = new Map<number, Polygon | MultiPolygon>()
   const parts = feature<AdminRegion>(data, regions).features.flatMap(({ geometry, properties: p }) => {
-    if (!Number.isSafeInteger(p.osm_id) || ids.has(p.osm_id) || !Number.isSafeInteger(p.province_id) ||
+    if (!Number.isSafeInteger(p.osm_id) || areas.has(p.osm_id) || !Number.isSafeInteger(p.province_id) ||
         !['city', 'regency'].includes(p.type) || typeof p.label !== 'string' || !p.label.trim() ||
         typeof p.province !== 'string' || !p.province.trim() ||
         (geometry?.type !== 'Polygon' && geometry?.type !== 'MultiPolygon') || !geometry.coordinates.length) {
       throw invalid
     }
-    ids.add(p.osm_id)
+    areas.set(p.osm_id, geometry)
     return polygons(geometry).map(coordinates => {
       if (!coordinates.length) throw invalid
       for (const ring of coordinates) {
@@ -68,5 +68,17 @@ export function parseAdminBoundaries(input: unknown) {
       ((a.properties as AdminRegion).province_id !== (b.properties as AdminRegion).province_id) === crossProvince)
   }
 
-  return { lookupAdminBoundary, province: innerlines(true), regency_city: innerlines(false) }
+  function tintedAreas(points: (Position | null)[]) {
+    const selected = new Map<number, Polygon | MultiPolygon>()
+    for (const point of points.slice(0, 2)) {
+      if (!point) continue
+      const region = lookupAdminBoundary(point[1], point[0])
+      if (region) selected.set(region.osm_id, areas.get(region.osm_id)!)
+    }
+    return selected
+  }
+
+  return { lookupAdminBoundary, tintedAreas, province: innerlines(true), regency_city: innerlines(false) }
 }
+
+export type AdminData = ReturnType<typeof parseAdminBoundaries>

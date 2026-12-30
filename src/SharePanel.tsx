@@ -2,6 +2,7 @@ import { inArea, outsideMessage } from './lib/coverage'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { X } from '@phosphor-icons/react'
 import type { Position } from 'geojson'
+import type { AdminData } from './lib/adminBoundaries'
 import type { TjIndex } from './tj-scoring.js'
 import { loadStations } from './lib/network'
 import { slots, type Gate } from './lib/saw'
@@ -15,6 +16,8 @@ interface Props {
   points: (Position | null)[]
   labels: string[]
   gates?: Gate[] | null
+  boundaries?: AdminData
+  boundariesLoading: boolean
   loadTj: () => Promise<TjIndex>
   close: () => void
 }
@@ -43,7 +46,7 @@ export function SharePanel(props: Props) {
   return <ShareDialog {...props} />
 }
 
-function ShareDialog({ source, points, labels, gates, loadTj, close }: Props) {
+function ShareDialog({ source, points, labels, gates, loadTj, close, boundaries, boundariesLoading }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [other, setOther] = useState<ReturnType<typeof partnerFacts> | null>()
   const road = 'rows' in source
@@ -87,16 +90,16 @@ function ShareDialog({ source, points, labels, gates, loadTj, close }: Props) {
 
   // Web Share needs a fresh user gesture. Finish the asynchronous work before the tap.
   useEffect(() => {
-    if (!road && other === undefined) return
+    if (!road && (other === undefined || (pins.length === 1 && boundariesLoading))) return
     let current = true
     import('./lib/compare/receipt/renderPng')
-      .then(module => module.renderPng(snapshot, gates ?? []))
+      .then(module => module.renderPng(snapshot, gates ?? [], boundaries))
       .then(file => {
         if (current) setCard({ snapshot, file })
       })
       .catch(() => { if (current) setCard({ snapshot, file: null }) })
     return () => { current = false }
-  }, [snapshot, gates, attempt, other, road])
+  }, [snapshot, gates, attempt, other, road, boundaries, boundariesLoading, pins.length])
   const file = card?.snapshot === snapshot ? card.file : undefined
 
   function downloadPng() {

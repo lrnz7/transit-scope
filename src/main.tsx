@@ -24,6 +24,7 @@ import {
 } from '@phosphor-icons/react'
 import type { Position } from 'geojson'
 import { MapView, type MapNavigation } from './MapView'
+import { AdminControl, useAdminLayer } from './AdminControl'
 import { basemaps, defaultBase, type Base } from './lib/basemap'
 import { searchAddress, type Address } from './lib/geocoding'
 import { readAddresses, type Book, type AddressAction } from './lib/savedAddresses'
@@ -351,6 +352,8 @@ const noGates: ReturnType<typeof nearestGates>[] = []
 const loadingPlan: PlanState = {status:'loading',visibleCount:0}
 
 function Filters({
+  admin,
+  toggleAdmin,
   detailed,
   tollOnly,
   tj,
@@ -378,6 +381,8 @@ function Filters({
   base,
   setBase,
 }: {
+  admin: ReturnType<typeof useAdminLayer>
+  toggleAdmin: () => void
   detailed: boolean
   tollOnly: boolean
   tj: boolean
@@ -462,6 +467,7 @@ function Filters({
             ]}
           />
           <div className="layer-scroll">
+            <AdminControl admin={admin} toggle={toggleAdmin} />
             <h3>Angkutan Umum</h3>
             {tj ? (
               <>
@@ -920,6 +926,8 @@ function App() {
   const [hideRail, setHideRail] = useState(false)
   const [visibility, setVisibility] = useState({ gates: false, roads: false })
   const [futureEnabled, setFutureEnabled] = useState(false)
+  const [adminEnabled, setAdminEnabled] = useState(false)
+  const admin = useAdminLayer(!focus && adminEnabled)
   const showFuture = !focus && futureEnabled
   const future = useRoadData('toll-roads-planned', showFuture)
   const [manualCorridors, setManualCorridors] = useState<boolean>()
@@ -1098,6 +1106,7 @@ function App() {
     setLabels([])
     setActive(0)
     setFocus(false)
+    setAdminEnabled(false)
     navigate('reset')
     expand(false)
   }
@@ -1461,6 +1470,7 @@ function App() {
       }} />}
       {sharing && shareSource && (
         <SharePanel source={shareSource} points={points} labels={labels} gates={gates}
+          boundaries={admin.layer?.data} boundariesLoading={admin.loading}
           loadTj={loadTj} close={() => setSharing(false)} />
       )}
       {favorites && (
@@ -1484,6 +1494,11 @@ function App() {
         />
       )}
       <Filters
+        admin={admin}
+        toggleAdmin={() => {
+          setFocus(false)
+          setAdminEnabled(!admin.enabled)
+        }}
         detailed={detailed}
         tollOnly={tab === 'Tol'}
         tj={tj}
@@ -1511,6 +1526,7 @@ function App() {
           setVisibility({ gates: true, roads: true })
           setManualCorridors(true)
           setFutureEnabled(false)
+          setAdminEnabled(false)
           setHideRail(true)
           setBus([])
           setShowStops(false)
@@ -1544,6 +1560,8 @@ function App() {
         setBase={setBase}
       />
       <MapView
+        admin={admin.layer}
+        adminPoints={points}
         tj={tj}
         picking={picking}
         tjIndex={tj ? tjIndex : null}

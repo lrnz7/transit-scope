@@ -1,4 +1,6 @@
 import { metersText } from '../../distance.ts'
+import type { AdminData } from '../../adminBoundaries.ts'
+import { boundaryStyle } from '../../adminStyles.ts'
 import type { Position } from 'geojson'
 import { gateLabel, type Gate } from '../../saw.ts'
 import { polygons } from '../../isochrones.ts'
@@ -16,7 +18,28 @@ export function project([lon, lat]: Position, [x, y]: Position, scale: number) {
   return [cx + (x - lon) * unit * Math.cos(lat * rad), cy - (y - lat) * unit]
 }
 
-export function diagram(pin: Candidate, radii: number[], gates: Gate[]): Paint {
+function drawBoundaries(ctx: CanvasRenderingContext2D, data: AdminData, xy: (point: Position) => number[]) {
+  ctx.save()
+  for (const level of ['regency_city', 'province'] as const) {
+    const style = boundaryStyle(level, 12)
+    ctx.strokeStyle = style.color
+    ctx.globalAlpha = style.opacity
+    ctx.lineWidth = style.weight
+    ctx.setLineDash(style.dashArray.split(' ').map(Number))
+    ctx.beginPath()
+    for (const line of data[level].coordinates) {
+      line.forEach((point, i) => {
+        const [x, y] = xy(point)
+        if (i === 0) ctx.moveTo(x, y)
+        else ctx.lineTo(x, y)
+      })
+    }
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+export function diagram(pin: Candidate, radii: number[], gates: Gate[], boundaries?: AdminData): Paint {
   const scale = (cy - 30) / Math.max(...radii)
   const xy = (point: Position) => project(pin.point, point, scale)
   return ctx => {
@@ -26,6 +49,7 @@ export function diagram(pin: Candidate, radii: number[], gates: Gate[]): Paint {
     ctx.clip()
     ctx.fillStyle = c.soft
     ctx.fillRect(0, 0, content, diagramHeight)
+    if (boundaries) drawBoundaries(ctx, boundaries, xy)
     ctx.fillStyle = c.blue + '0A'
     for (const radius of radii) {
       ctx.beginPath()
