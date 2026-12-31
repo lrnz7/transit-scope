@@ -163,6 +163,8 @@ for (const [name, lat, lon, id, total, count] of [
     const nearby = zones.nearby(index, [lon, lat])
     assert.equal(nearby.length, count)
     assert.equal(nearby[0].meters, 0)
+    assert.equal(nearby[0].name, name + ' Arah Selatan')
+    assert.equal(nearby[0].zoneName, name)
     assert.equal(nearby[0].rings.get(1200).properties.cluster_id, result.winner.cluster_id)
   })
 }

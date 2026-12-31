@@ -4,6 +4,7 @@ import type { Position } from 'geojson'
 import { MapPin, X } from '@phosphor-icons/react'
 import { slots } from './lib/saw'
 import { createTjLoader } from './lib/tj'
+import { closestPlatform } from './lib/tjPlatform'
 import type { TjIndex, TjResult } from './tj-scoring.js'
 import type { NearbyZones, TjZoneIndex } from './lib/tjIsochrones'
 import { ScoreGauge } from './ScoreGauge'
@@ -53,13 +54,13 @@ export function useTjZones(tj: boolean, index: TjIndex | null | undefined, initi
 
 const tiers = { brt: 'Koridor utama', non_brt: 'Bus pengumpan', transjabodetabek: 'Bus lintas kota' }
 
-function TjDetails({ result, index }: { result: TjResult; index: TjIndex }) {
+function TjDetails({ result, index, pin }: { result: TjResult; index: TjIndex; pin: Position }) {
   const { winner, diversity, transit } = result
   const nearest = result.nearestStops[0]
   // The review flag belongs to the winning platform, not every child of its parent.
   const stop = winner && index.clusters.get(winner.cluster_id)?.stops
     .find(s => s.properties.stop_id === winner.stop_id)?.properties
-  const connection = transit && index.clusters.get(transit.cluster_id)?.stops[0].properties.stop_name
+  const connection = transit && closestPlatform(index, transit.cluster_id, pin).closestStop.properties.stop_name
   const category = winner?.facility_verified_brt ? 'Halte koridor utama'
     : stop?.needs_review ? 'Fasilitas halte belum dikonfirmasi'
     : winner?.boardable_tiers.filter(t => t !== 'brt').map(t => tiers[t]).join(' & ') || tiers.brt
@@ -198,7 +199,7 @@ export function TjReport({ layer, nearby, index, results, retry, pins, active, l
             {!paired && <PinLocation point={pin} index={slot} />}
             <button aria-label={'Hapus Pin ' + slots[slot]} onClick={() => remove(slot)}><X /></button>
           </div>
-          <TjDetails index={index} result={result} />
+          <TjDetails index={index} result={result} pin={pin} />
         </>
       ) : <p className="empty">Pilih lokasi di peta untuk melihat skor TransJakarta.</p>}
       <section className="tj-zones">
@@ -211,7 +212,7 @@ export function TjReport({ layer, nearby, index, results, retry, pins, active, l
             : layer.zones === null ? 'Zona belum tersedia. Skor memakai jarak garis lurus.'
             : !pin ? 'Pilih lokasi untuk melihat zona di sekitar pin.'
             : !nearby?.length ? 'Tidak ada zona TJ di sekitar pin. Skor memakai jarak lurus.'
-            : <>{zoneLabel} mencakup 800 m, 1 km dan 1,2 km dari {nearby.map(h => h.name).join(', ')}.
+            : <>{zoneLabel} mencakup 800 m, 1 km dan 1,2 km dari {nearby.map(h => h.zoneName).join(', ')}.
               Halte tanpa zona tetap memakai jarak lurus.</>}
         </p>
       </section>

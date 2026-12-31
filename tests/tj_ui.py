@@ -185,6 +185,17 @@ def geometry(browser):
     else:
         print("SKIP: no full TJ GeoJSON for Canvas test")
 
+    for lat, lon, name in [(-6.133377, 106.792730, "Jembatan Tiga"),
+                           (-6.142928, 106.890928, "Sunter Kelapa Gading")]:
+        drop(lat, lon)
+        expect(page.locator(".tj-details ol li").first).to_contain_text(name + " Arah Selatan")
+        if name == "Sunter Kelapa Gading":
+            expect(page.locator(".tj-details section").nth(1)).to_contain_text(name + " Arah Selatan")
+        toggle.click()
+        expect(page.locator(".tj-zones")).to_contain_text(name)
+        expect(page.locator(".tj-zones")).not_to_contain_text(name + " Arah")
+        toggle.click()
+
     drop(-6.20535, 106.84773)
     expect(page.locator(".tj-score strong")).to_have_text("60")
     points = page.locator(".tj-details .breakdown dd").first

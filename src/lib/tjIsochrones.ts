@@ -1,4 +1,4 @@
-import { distance } from '@turf/distance'
+import { closestPlatform } from './tjPlatform.ts'
 import type { Feature, FeatureCollection, MultiPolygon, Polygon, Position } from 'geojson'
 import type { BonusZone, TjIndex } from '../tj-scoring.js'
 import { contains, polygons, validRing } from './isochrones.ts'
@@ -94,8 +94,13 @@ export function indexTjZones(data: Collection, expected: Map<string, string[]>, 
     const ranked = []
     for (const [id, rings] of groups) {
       const { stops } = index.clusters.get(id)!
-      const meters = Math.min(...stops.map(s => distance(point, [s.lon, s.lat], { units: 'meters' })))
-      if (meters <= 1200) ranked.push({ meters, name: stops[0].properties.stop_name, rings })
+      const { closestStop, meters } = closestPlatform(index, id, point)
+      if (meters > 1200) continue
+      const name = closestStop.properties.stop_name
+      const facilities = new Set(stops.map(s => s.properties.stop_name.replace(/ Arah .+$/, '')))
+      const zoneName = stops.length === 1 ? name : facilities.size === 1
+        ? [...facilities][0] : 'gabungan ' + stops.length + ' peron'
+      ranked.push({ id, meters, name, zoneName, rings })
     }
     return ranked.sort((a, b) => a.meters - b.meters).slice(0, 3)
   }
