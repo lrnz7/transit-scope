@@ -138,6 +138,15 @@ class TestTj(unittest.TestCase):
         self.data["features"] = dissolve(self.key, {"a": rings, "b": rings})
         self.assertTrue(all(area.covers(hole) for area in self.check().values()))
 
+    def test_mambo_snapshot_area(self):
+        path = Path(__file__).resolve().parents[1] / "public/data/tj-isochrones.geojson"
+        rings = {f["properties"]["ringMeters"]: polygon(f["geometry"])
+                 for f in json.loads(path.read_bytes())["features"]
+                 if f["properties"]["cluster_id"] == "H00051P"}
+        self.assertEqual(set(rings), set(RADII))
+        for ring in rings.values():
+            self.assertEqual(round(sh.transform(ring, METRIC.transform, interleaved=False).area), 2893)
+
     def test_full_selection(self):
         groups, digest = load_stops()
         keys = select_hubs(groups, "full")

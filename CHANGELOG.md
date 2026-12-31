@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Persiapan v8.4.1, PR #1 (status dan pengujian)
+
+* Nama peron terdekat mengikuti titik yang menghasilkan jarak minimum. Zona gabungan Jembatan Tiga dan Sunter Kelapa Gading memakai nama halte tanpa arah peron (A10).
+* Panel, ringkasan, WhatsApp dan PNG membedakan data jalan kaki terbatas, selisih titik akses stasiun dan kemungkinan jalur memutar. Pegangsaan Dua tetap mendapat skor 70 pada pin uji berjarak 356 m (A04, A11).
+* Laporan TJ memisahkan status zona halte penentu skor dari metode pemeriksaan bonus. Tugu Proklamasi belum masuk cakupan, sedangkan pembuatan zona Jatibening 2 gagal (A05).
+* Tol tidak memulai unduhan zona rel. Transit dan Kereta + Tol memakai ulang data yang sudah dimuat (A12).
+* CI menjalankan tes isokron TJ dan membandingkan zona rel 1.200 m dengan data v8.4.0. Peringatan perubahan jaringan tidak menggagalkan pemeriksaan (A07).
+
+PR #1 mempertahankan 20 dataset, algoritma proyeksi, radius, bobot dan pemilihan pemenang. Perubahan tampilan peta A01–A03 menyusul di PR #2. Versi paket tetap 8.4.0.
+
 ### Backlog v8.4.1
 
 * Tinjau 9 stasiun dengan peringatan luas atau jumlah simpul, termasuk Pegangsaan Dua (3 simpul pada ketiga radius) dan Halim (jarak proyeksi 149,22 m). Periksa juga 21 titik stasiun di luar zona. Pindahkan tindak lanjut ke v8.5.0 hanya jika algoritma pembentuk zona perlu diubah.

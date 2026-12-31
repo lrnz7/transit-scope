@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import runpy
 import sys
 import unittest
 
@@ -7,7 +8,7 @@ from shapely import STRtree
 from shapely.geometry import LineString, Point, shape
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from isochrone import build_station, graph, segments, shortest
+from isochrone import build_station, choose_snap, graph, segments, shortest
 from walk_network import METRIC, WGS, walkable
 
 ORIGIN = METRIC.transform(106.851099, -6.264298)
@@ -40,6 +41,53 @@ class ProjectionTest(unittest.TestCase):
         for point in [(101, -6), (109, -6), (106, 1), (106, -81), ([106, 109], [-6, -6])]:
             with self.assertRaisesRegex(ValueError, "EPSG:32748"):
                 METRIC.transform(*point)
+
+
+class SnapTest(unittest.TestCase):
+    @staticmethod
+    def select(components, barriers=()):
+        # Exact metric candidates avoid round-trip projection noise at 150 m.
+        adj = {}
+        candidates = []
+        for x, size in components:
+            start = len(adj)
+            for node in range(start, start + size):
+                adj[node] = []
+                if node > start:
+                    adj[node].append((node - 1, 1))
+                    adj[node - 1].append((node, 1))
+            candidates.append((abs(x), (start, start + 1), (x, 0)))
+        return choose_snap((0, 0), candidates, adj, STRtree(barriers))[2][0]
+
+    def test_distance_boundary(self):
+        for distance in (149.99, 150.00, 150.01, 151.00):
+            with self.subTest(distance=distance):
+                chosen = self.select([(2, 10), (distance, 50)])
+                self.assertEqual(chosen, distance if distance <= 150 else 2)
+
+    def test_component_size_and_ratio(self):
+        for initial, candidate, expected in [(499, 1995, 2), (499, 1996, 20), (500, 2001, 2)]:
+            with self.subTest(initial=initial, candidate=candidate):
+                self.assertEqual(self.select([(2, initial), (20, candidate)]), expected)
+
+    def test_blocked_largest_and_no_safe_candidate(self):
+        river = LineString([(10, -100), (10, 100)])
+        self.assertEqual(self.select([(2, 10), (20, 500), (-40, 80)], [river]), -40)
+        self.assertEqual(self.select([(2, 10), (20, 500), (-151, 80)], [river]), 2)
+
+
+class SnapshotTest(unittest.TestCase):
+    def test_warning_boundaries(self):
+        validate = Path(__file__).resolve().parents[1] / "scripts/validate-walk-isochrones.py"
+        warnings = runpy.run_path(str(validate))["snapshot_warnings"]
+        baseline = dict(snapMeters=114.99, fallbackSnap=False, areaM2=1000000, reachableNodes=1000)
+        exact = dict(baseline, snapMeters=139.99, areaM2=700000, reachableNodes=600)
+        self.assertEqual(list(warnings(exact, baseline)), [])
+        changed = dict(snapMeters=140, fallbackSnap=True, areaM2=699999, reachableNodes=599)
+        messages = list(warnings(changed, baseline))
+        self.assertEqual(len(messages), 5)
+        self.assertEqual(len(list(warnings(dict(baseline, snapMeters=89.98), baseline))), 1)
+        self.assertEqual(len(list(warnings(changed, changed))), 1)
 
 
 class RiverTest(unittest.TestCase):

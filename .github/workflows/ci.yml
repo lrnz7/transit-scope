@@ -23,6 +23,7 @@ jobs:
       - run: |
           python -m pip install -r scripts/requirements-osm.txt
           python tests/test_walk.py
+          python tests/test_tj_isochrones.py
           python scripts/validate-walk-isochrones.py
           python scripts/build-tj-isochrones.py validate --mode full
       - run: npm run build

@@ -5,6 +5,7 @@ import type { MultiPolygon, Polygon, Position } from 'geojson'
 import type { TjIndex, TjResult } from '../../tj-scoring.js'
 import type { TjZoneIndex } from '../tjIsochrones.ts'
 import type { WalkingIndex } from '../isochrones.ts'
+import { reportWalking } from '../walkingStatus.ts'
 import type { Report } from '../scoring.ts'
 import type { Station } from '../network.ts'
 import { gateLabel, slots, weights, type Alternative, type NearestGates } from '../saw.ts'
@@ -80,17 +81,20 @@ function access(source: Exclude<Source, { rows: Alternative[] }>, i: number, poi
     const nearest = result && closestStop(source.index, result)
     if (!result || !nearest) return
     const zone = source.zones?.lookup(result.nearestStops[0].cluster_id, point)
-    return { nearest, zone, score: result.total, options: result.brt_main_corridors.length }
+    const walk = zone ? 'Masuk zona jalan kaki ≤' + meters(zone.properties.ringMeters)
+      : zone === null ? 'Di luar zona jalan kaki' : 'Garis lurus saja'
+    return { nearest, zone, walk, score: result.total, options: result.brt_main_corridors.length }
   }
   const report = source.reports[i]
   const first = report?.nearest[0]
   if (!report || !first) return
-  const { station, meters } = first
+  const { station } = first
   const { id, name } = station.properties
-  const bucket = source.zones?.lookup(id, point)
+  const status = reportWalking(report, source.zones)
   const rings = source.zones?.rings(id)
-  const zone = rings?.length ? rings.find(z => z.properties.ringMeters === bucket) ?? null : undefined
-  return { nearest: place(name, station.geometry.coordinates, meters), zone,
+  const zone = status.kind === 'covered' ? rings?.find(z => z.properties.ringMeters === status.radius)
+    : status.kind === 'outside' || status.kind === 'detour' ? null : undefined
+  return { nearest: place(name, station.geometry.coordinates, first.meters), zone, walk: status.summary,
     score: report.score, options: report.reachableModes.length }
 }
 
@@ -139,10 +143,7 @@ export function buildSummary(source: Source, input: (SharedPin & {
   const pins = input.slice(0, 3).map(({ point, label, index, other, region }, i) => {
     const data = access(source, index, point)
     if (!data) throw new Error('Data akses belum tersedia')
-    const { zone, nearest } = data
-    const walk = zone ? 'Masuk zona jalan kaki ≤' + meters(zone.properties.ringMeters)
-      : zone === null ? 'Di luar zona jalan kaki' : 'Garis lurus saja'
-    return { ...data, slot: slots[i], point, other, region, walk, label: cleanLabel(label) || nearest.name }
+    return { ...data, slot: slots[i], point, other, region, label: cleanLabel(label) || data.nearest.name }
   })
   if (!pins.length) throw new Error('Pilih lokasi')
   function best(values: number[], min = false) {
@@ -162,7 +163,9 @@ export function buildSummary(source: Source, input: (SharedPin & {
   const options = tj ? 'koridor utama' : 'jenis kereta'
   const extra = winners.options.length < pins.length ? ' ' + names(winners.options) + ' punya pilihan ' + options + ' terbanyak.'
     : winners.score.length < pins.length ? ' Skor tertinggi di ' + names(winners.score) + '.' : ''
-  const verdict = pins.length === 1 ? first.nearest.distance + ' garis lurus ke ' + first.nearest.name
+  const single = tj ? first.nearest.distance + ' garis lurus ke ' + first.nearest.name
+    : first.nearest.name + ' · ' + first.nearest.distance + ' garis lurus'
+  const verdict = pins.length === 1 ? single
     : nearest + extra
   const rows: ComparisonSnapshot['rows'] = [
     { key: 'score', name: 'Skor / 100', values: pins.map(p => String(p.score)) },
@@ -176,10 +179,6 @@ export function buildSummary(source: Source, input: (SharedPin & {
   const caveats = [
     tj ? 'Jarak garis lurus belum memperhitungkan penghalang jalan.'
       : 'Skor Kedekatan Transit memakai jarak lurus tanpa memperhitungkan penghalang jalan.',
-    ...(!tj && pins.some(p => p.nearest.meters <= 800 && p.zone === null)
-      ? ['Ada pin dekat stasiun di luar zona jalan kaki 1,2 km.'] : []),
-    ...(!tj && pins.some(p => p.nearest.meters <= 800 && p.zone === undefined)
-      ? ['Akses jalan kaki belum terverifikasi.'] : []),
     ...(source.mode === 'tj' && source.zones ? ['Bonus TJ menggunakan zona jalan kaki jika tersedia.'] : []),
     ...(pins.some(p => p.zone) ? ['Zona jalan kaki mengikuti jalan di peta. Periksa akses di lokasi.'] : []),
     'Skor tidak mencakup Mikrotrans, BisKita, banjir, atau kebisingan.',

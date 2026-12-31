@@ -58,10 +58,12 @@ def verify(browser, width, height):
         expect(page.locator(CANVAS)).to_have_count(1)
     switch = page.get_by_role("switch", name="Zona jalan kaki TJ")
     expect(switch).to_have_attribute("aria-checked", "false")
+    expect(page.locator(".tj-details")).to_contain_text("Zona jalan kaki TJ nonaktif")
     assert not zones
     baseline = page.locator(".tj-score").inner_text()
     switch.click()
     expect(page.locator(".tj-zones")).to_contain_text("Zona belum tersedia")
+    expect(page.locator(".tj-details")).to_contain_text("data gagal dimuat")
     assert len(zones) == 1 and page.locator(".tj-score").inner_text() == baseline
     button(page, "Coba lagi").click()
     expect(page.locator(".tj-zones")).to_contain_text("Zona belum tersedia")
@@ -91,6 +93,34 @@ def verify(browser, width, height):
         expect(page.locator(".comparison")).to_be_visible()
     assert len(requests) == 1 and not errors, (len(requests), errors)
     print("TJ pin, mode, viewport", width, height, "OK")
+    page.close()
+
+
+def coverage(browser, width):
+    page = start(browser, width, 800)
+    for coord, name, status, other, total in [
+        ("-6.20535,106.84773", "Tugu Proklamasi", "belum masuk cakupan zona", "Pasar Rumput", "37"),
+        ("-6.2567,106.9417", "Jatibening 2", "Zona halte ini gagal dibuat", "Jatibening 1", "40"),
+    ]:
+        page.goto(URL + "/?m=tj&w=network&p=" + coord)
+        expect(page.locator(".tj-score strong")).to_have_text(total, timeout=20000)
+        if width < 760:
+            button(page, "Buka laporan lengkap").click()
+        expect(page.locator(".tj-estimate")).to_contain_text("Bonus dengan zona")
+        winner = page.locator(".tj-details section").first
+        expect(winner).to_contain_text(name)
+        expect(winner).to_contain_text(status)
+        zones = page.locator(".tj-zones p")
+        expect(zones).to_contain_text(other)
+        expect(zones).to_contain_text("milik halte lain")
+        if name == "Tugu Proklamasi":
+            expect(page.locator(".tj-details .breakdown dd").first).to_have_text("26,85 / 60")
+        for block in (winner, zones):
+            block.scroll_into_view_if_needed()
+            expect(block).to_be_in_viewport(ratio=1)
+            assert block.evaluate("""e => [e, ...e.querySelectorAll('p, div')].every(
+                n => n.scrollWidth <= n.clientWidth && n.scrollHeight <= n.clientHeight)""")
+        print(name, width, total, "hybrid, winner and map OK")
     page.close()
 
 
@@ -185,6 +215,25 @@ def geometry(browser):
     else:
         print("SKIP: no full TJ GeoJSON for Canvas test")
 
+    for lat, lon, name in [(-6.133377, 106.792730, "Jembatan Tiga"),
+                           (-6.142928, 106.890928, "Sunter Kelapa Gading")]:
+        drop(lat, lon)
+        expect(page.locator(".tj-details ol li").first).to_contain_text(name + " Arah Selatan")
+        if name == "Sunter Kelapa Gading":
+            expect(page.locator(".tj-details section").nth(1)).to_contain_text(name + " Arah Selatan")
+        toggle.click()
+        expect(page.locator(".tj-zones")).to_contain_text(name)
+        expect(page.locator(".tj-zones")).not_to_contain_text(name + " Arah")
+        expected = "Pin masuk zona jalan kaki 800 m" if name == "Sunter Kelapa Gading" else "Pin di luar zona jalan kaki 1,2 km"
+        expect(page.locator(".tj-details")).to_contain_text(expected)
+        toggle.click()
+
+    drop(-6.20535, 106.84773)
+    expect(page.locator(".tj-score strong")).to_have_text("60")
+    points = page.locator(".tj-details .breakdown dd").first
+    expect(points).to_have_text("26,85 / 60")
+    print("Tugu Proklamasi", points.inner_text(), flush=True)
+
     # At this pin, the weighted winner is outside the nearest three physical stops.
     drop(-6.185254, 106.90716)
     lines = check(1)
@@ -258,6 +307,8 @@ if __name__ == "__main__":
         chromium = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
         for size in [(1440, 900), (768, 800), (360, 740), (320, 568)]:
             verify(chromium, *size)
+        for width in (360, 1440):
+            coverage(chromium, width)
         recover(chromium)
         geometry(chromium)
         offline(chromium)

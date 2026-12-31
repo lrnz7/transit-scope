@@ -62,7 +62,7 @@ test('Ringkasan rel mengikuti filter, membatasi kolom dan memisahkan fakta TJ', 
   assert.equal(snapshot.pins.length, 3)
   assert.equal(snapshot.pins[0].score, reports[0].score)
   assert.equal(snapshot.pins[0].other.name, 'Galunggung')
-  assert.equal(snapshot.pins[1].walk, 'Garis lurus saja')
+  assert.equal(snapshot.pins[1].walk, 'Zona jalan kaki masih dimuat.')
   assert.deepEqual(snapshot.winners.distance, [0])
   assert.match(snapshot.verdict, /A paling dekat/)
   const tied = buildSummary(source, [pins[0], pins[0]])

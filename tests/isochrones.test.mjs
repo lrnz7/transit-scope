@@ -1,9 +1,36 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { analyze } from '../src/lib/scoring.ts'
 import { contains, indexZones, loadZones } from '../src/lib/isochrones.ts'
 
 const square = (x, y, size) => [[x,y], [x+size,y], [x+size,y+size], [x,y+size], [x,y]]
 const network = {stationById: new Map([['ui', {}]])}
+
+test('Rel v8.4.0 mempertahankan jarak langsung dan diagnostik zona 1.200 m', () => {
+  const data = name => JSON.parse(readFileSync(new URL('../public/data/' + name + '.geojson', import.meta.url)))
+  const stations = data('stations').features
+  const stationById = new Map(stations.map(s => [s.properties.id, s]))
+  const zones = indexZones(data('walk-isochrones'), { stationById })
+  const pin = [106.91347, -6.15407]
+  const report = analyze(pin, stations, ['KRL', 'MRT', 'LRT Jakarta', 'LRT Jabodebek'])
+  const { station, meters, minutes } = report.nearest[0]
+  assert.deepEqual([station.properties.id, meters, minutes, report.score], ['pegangsaan-dua', 356, 5, 70])
+  assert.equal(zones.lookup('pegangsaan-dua', pin), undefined)
+  assert.equal(zones.lookup('manggarai', stationById.get('manggarai').geometry.coordinates), undefined)
+  for (const [id, snap, nodes, area, fallback] of [
+    ['pegangsaan-dua', 44.9, 3, 2714, false],
+    ['halim', 149.22, 152, 156313, true],
+    ['manggarai', 64.86, 2081, 1285184, false],
+    ['lebak-bulus', 19.33, 372, 327893, true],
+    ['harjamukti', 9.01, 511, 397023, false],
+  ]) {
+    const p = zones.rings(id).at(-1).properties
+    assert.deepEqual([p.ringMeters, p.snapMeters, p.reachableNodes, p.areaM2, p.fallbackSnap],
+      [1200, snap, nodes, area, fallback], id)
+  }
+})
+
 function collection() {
   return { type: 'FeatureCollection', features: [1200, 400, 800].map(ringMeters => ({
     type: 'Feature', properties: { stationId: 'ui', ringMeters, snapMeters: 4, reachableNodes: 100,
@@ -45,9 +72,16 @@ test('Reject malformed, incomplete, unknown, duplicate and out-of-bounds zones',
   assert.throws(() => indexZones({type:'FeatureCollection', features:[]}, network))
 })
 
-test('Missing data and an HTML rewrite reject the optional request', async t => {
-  t.mock.method(globalThis, 'fetch', async () => new Response('', {status:404}))
-  await assert.rejects(loadZones(network, new AbortController().signal))
-  fetch.mock.mockImplementation(async () => new Response('<html>'))
-  await assert.rejects(loadZones(network, new AbortController().signal))
+test('HTTP, HTML rewrite, kegagalan jaringan dan validasi menolak pemuatan zona', async t => {
+  const request = t.mock.method(globalThis, 'fetch')
+  for (const [response, error] of [
+    [new Response('', { status: 503 }), /belum tersedia/],
+    [new Response('<html>', { headers: { 'content-type': 'text/html' } }), SyntaxError],
+    [Response.json({ ...collection(), features: [] }), /tidak valid/],
+  ]) {
+    request.mock.mockImplementation(async () => response)
+    await assert.rejects(loadZones(network, new AbortController().signal), error)
+  }
+  request.mock.mockImplementation(async () => { throw new TypeError('Offline') })
+  await assert.rejects(loadZones(network, new AbortController().signal), /Offline/)
 })
