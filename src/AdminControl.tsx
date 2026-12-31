@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Position } from 'geojson'
+import type { AdminRegion } from './lib/adminBoundaries'
 import { boundaryStyles } from './lib/adminStyles'
 
 async function loadBoundaries(signal: AbortSignal) {
@@ -44,17 +45,29 @@ function useResource<T>(enabled: boolean, load: (signal: AbortSignal) => Promise
 }
 
 export function useAdminLayer(enabled: boolean, points: (Position | null)[]) {
-  const lookup = useResource(enabled || points.some(Boolean), loadBoundaries)
-  const canvas = useResource(enabled, loadCanvas)
+  const [searching, setSearching] = useState(false)
+  const [highlight, setHighlight] = useState<AdminRegion | null>(null)
+  const draw = enabled || !!highlight
+  const lookup = useResource(draw || searching || points.some(Boolean), loadBoundaries)
+  const canvas = useResource(draw, loadCanvas)
   const data = lookup.cached
-  const regions = useMemo(() => points.map(point => point ? data?.regionText(point) : undefined), [data, points])
+  const districts = useMemo(() => points.map(point =>
+    point ? data?.lookupAdminBoundary(point[1], point[0]) : undefined), [data, points])
+  const regions = useMemo(() => districts.map(region =>
+    region === undefined ? undefined : data?.formatRegion(region)), [data, districts])
   const failed = lookup.failed || canvas.failed
   return {
     enabled,
     regions,
+    districts,
+    choices: data?.districts,
+    setSearching,
+    highlight,
+    setHighlight,
+    highlightFailed: !!highlight && canvas.failed,
     lookupFailed: lookup.failed,
     outlines: enabled ? data : undefined,
-    layer: enabled && data && canvas.cached ? { data, Layer: canvas.cached.AdminLayer } : undefined,
+    layer: draw && data && canvas.cached ? { data, enabled, highlight, Layer: canvas.cached.AdminLayer } : undefined,
     loading: enabled && (!data || !canvas.cached) && !failed,
     failed: enabled && failed,
     retry: () => {

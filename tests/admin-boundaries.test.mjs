@@ -15,6 +15,21 @@ const data = JSON.parse(raw)
 const admin = parseAdminBoundaries(data)
 const { lookupAdminBoundary } = admin
 
+test('22 hasil pencarian mengacu ke geometri yang sama dengan lookup Pin', () => {
+  assert.equal(admin.districts.length, 22)
+  const regions = feature(data, data.objects.regions).features
+  for (const region of admin.districts) {
+    const expected = regions.find(f => f.properties.osm_id === region.osm_id)
+    assert.deepEqual(region, expected.properties)
+    assert.deepEqual(admin.geometryFor(region.osm_id), expected.geometry)
+  }
+  const point = [106.8272, -6.1754]
+  const district = lookupAdminBoundary(point[1], point[0])
+  assert(admin.districts.includes(district))
+  assert.equal(admin.geometryFor(district.osm_id), admin.tintedAreas([point]).get(district.osm_id))
+  assert.equal(admin.geometryFor(-1), undefined)
+})
+
 test('Teks wilayah memakai label dan provinsi, tanpa menebak titik di laut', () => {
   for (const [point, label] of [
     [[106.69, -6.29], 'Kota Tangerang Selatan · Banten'],

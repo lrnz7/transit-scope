@@ -1,6 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import manifest from '../scripts/dataset-manifest.json' with { type: 'json' }
+import { validateSnapshot } from '../scripts/validate-manifest.mjs'
 import { distance } from '@turf/distance'
 import { coverageAnchors, inArea, outsideMessage } from '../src/lib/coverage.ts'
 import { correctionText, metersText, roadDistanceText } from '../src/lib/distance.ts'
@@ -10,7 +13,16 @@ import { decodeShareUrl, encodeShareUrl } from '../src/lib/compare/shareUrl.ts'
 import { formatWhatsapp } from '../src/lib/compare/formatWhatsapp.ts'
 import { renderPng } from '../src/lib/compare/receipt/renderPng.ts'
 
-const read = name => JSON.parse(readFileSync('public/data/' + name + '.geojson')).features
+function read(id) {
+  const entry = manifest.find(item => item.id === id)
+  assert.equal(entry?.file, id + '.geojson')
+  const raw = readFileSync('public/data/' + entry.file)
+  assert.equal(createHash('sha256').update(raw).digest('hex'), entry.sha256, entry.file + ' SHA-256')
+  const data = JSON.parse(raw)
+  validateSnapshot(entry, data)
+  return data.features
+}
+
 const gates = read('toll-gates')
 
 test('semua titik produksi berada dalam 5 km dari acuan, termasuk tepi jaringan', () => {
@@ -20,6 +32,7 @@ test('semua titik produksi berada dalam 5 km dari acuan, termasuk tepi jaringan'
     if (anchors.every(other => distance(point, other) > 5)) anchors.push(point)
     assert(inArea(point), point.join(','))
   }
+  assert.equal(coverageAnchors.length, 67)
   assert.deepEqual(coverageAnchors, anchors)
 })
 

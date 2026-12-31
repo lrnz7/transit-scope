@@ -32,6 +32,7 @@ export function parseAdminBoundaries(input: unknown) {
       !Array.isArray(regions.geometries) || !regions.geometries.length) throw invalid
 
   const areas = new Map<number, Polygon | MultiPolygon>()
+  const districts: AdminRegion[] = []
   const parts = feature<AdminRegion>(data, regions).features.flatMap(({ geometry, properties: p }) => {
     if (!Number.isSafeInteger(p.osm_id) || areas.has(p.osm_id) || !Number.isSafeInteger(p.province_id) ||
         !['city', 'regency'].includes(p.type) || typeof p.label !== 'string' || !p.label.trim() ||
@@ -40,6 +41,7 @@ export function parseAdminBoundaries(input: unknown) {
       throw invalid
     }
     areas.set(p.osm_id, geometry)
+    districts.push(p)
     return polygons(geometry).map(coordinates => {
       if (!coordinates.length) throw invalid
       for (const ring of coordinates) {
@@ -78,12 +80,18 @@ export function parseAdminBoundaries(input: unknown) {
     return selected
   }
 
-  function regionText([lon, lat]: Position) {
-    const region = lookupAdminBoundary(lat, lon)
+  function formatRegion(region: AdminRegion | null) {
     return region ? region.label + ' · ' + region.province : 'Di luar cakupan wilayah'
   }
 
-  return { lookupAdminBoundary, regionText, tintedAreas, province: innerlines(true), regency_city: innerlines(false) }
+  function regionText([lon, lat]: Position) {
+    return formatRegion(lookupAdminBoundary(lat, lon))
+  }
+
+  return {
+    districts, geometryFor: (id: number) => areas.get(id), formatRegion,
+    lookupAdminBoundary, regionText, tintedAreas, province: innerlines(true), regency_city: innerlines(false),
+  }
 }
 
 export type AdminData = ReturnType<typeof parseAdminBoundaries>

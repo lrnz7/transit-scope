@@ -1,5 +1,6 @@
 import { inArea, outsideMessage } from './lib/coverage'
 import { metersText } from './lib/distance'
+import { gateDisplay } from './lib/gateDisplay'
 import { memoPoints } from './lib/spatial'
 import { overlayOpen } from './lib/popover'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -25,6 +26,7 @@ import {
 import type { Position } from 'geojson'
 import { MapView, type MapNavigation } from './MapView'
 import { AdminControl, useAdminLayer } from './AdminControl'
+import type { AdminRegion } from './lib/adminBoundaries'
 import { PeekRegion, PinLocation, PinLocations } from './PinLocation'
 import { basemaps, defaultBase, type Base } from './lib/basemap'
 import { searchAddress, type Address } from './lib/geocoding'
@@ -70,6 +72,8 @@ const favoriteNote = 'Favorit tersimpan di perangkat ini selama data situs tidak
 type Inspect = (s: Station) => void
 
 function Search({
+  admin,
+  highlight,
   network,
   inspect,
   locate,
@@ -78,6 +82,8 @@ function Search({
   pick,
   manage,
 }: {
+  admin: ReturnType<typeof useAdminLayer>
+  highlight: (region: AdminRegion) => void
   network: Network
   inspect: Inspect
   locate: (point: Position, offerSave: boolean) => void
@@ -101,6 +107,17 @@ function Search({
       .replace(/^kabupaten /, 'kab')
       .replace(/[ .]/g, '')
   const term = normalize(query.trim())
+  const findRegion = open && term.length >= 3
+  const { setSearching } = admin
+  useEffect(() => {
+    if (!findRegion) return
+    const timer = setTimeout(() => setSearching(true), 250)
+    return () => {
+      clearTimeout(timer)
+      setSearching(false)
+    }
+  }, [findRegion, term, setSearching])
+  const districts = findRegion ? admin.choices?.filter(region => normalize(region.label).includes(term)) : []
   const saved = book.items.filter(item => normalize(item.name).includes(term))
   const results = !term ? [] : network.stations.filter(({ properties: p }) => {
     const initials = p.name
@@ -190,7 +207,7 @@ function Search({
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false)
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Escape') {
+        if (e.key === 'Escape' && open) {
           e.stopPropagation()
           input.current?.focus()
           setOpen(false)
@@ -208,6 +225,7 @@ function Search({
           maxLength={200}
           value={query}
           onChange={(e) => {
+            admin.setHighlight(null)
             edit(e.target.value)
             setOpen(true)
           }}
@@ -247,17 +265,32 @@ function Search({
             </>}
             <div role="status">
               {!query.trim() ? '' : !online
-                ? 'Offline. Alamat tersimpan, stasiun dan kota tetap tersedia.'
+                ? 'Offline. Alamat tersimpan dan stasiun tetap tersedia.'
                 : status === 'loading'
                   ? 'Mencari alamat…'
                   : status === 'error'
                     ? 'Alamat gagal dimuat. Coba lagi nanti.'
                     : status === 'empty'
                       ? 'Alamat tidak ditemukan. Tambahkan nama kota.'
-                      : !results.length && !addresses.length && !saved.length
+                      : !results.length && !addresses.length && !saved.length && districts?.length === 0
                         ? 'Belum ada stasiun yang cocok. Cari sebagai alamat?'
                         : ''}
             </div>
+            {findRegion && !districts && (admin.lookupFailed
+              ? <button onClick={admin.retry}>Wilayah belum termuat. Coba lagi</button>
+              : <p role="status">Memuat wilayah…</p>)}
+            {!!districts?.length && <>
+              <h2>Wilayah</h2>
+              {districts.map(region => (
+                <button key={region.osm_id} className="region-result" onClick={() => {
+                  finish()
+                  highlight(region)
+                }}>
+                  <strong>{region.label}</strong>
+                  <small>{region.province} · Sorot di peta</small>
+                </button>
+              ))}
+            </>}
             {!addresses.length && saved.map(item => (
               <div className="saved-address" key={item.name}>
                 <button onClick={() => { locate(item.point, false); finish() }}>
@@ -976,6 +1009,32 @@ function App() {
   }, [outside, comparing, pins])
   const points = useMemo(() => visiblePins.map(pin => pin?.point ?? null), [visiblePins])
   const admin = useAdminLayer(!focus && adminEnabled, points)
+  const { highlight, setHighlight } = admin
+  const origin = useRef<HTMLButtonElement | null>(null)
+  const closeHighlight = useRef<HTMLButtonElement>(null)
+  useEffect(() => { setHighlight(null) }, [points, active, picking, setHighlight])
+  useEffect(() => {
+    if (focus) setHighlight(null)
+  }, [focus, setHighlight])
+  function dismissHighlight() {
+    setHighlight(null)
+    const trigger = origin.current
+    const target = trigger?.offsetWidth ? trigger : document.querySelector<HTMLElement>('.map')
+    target?.focus({ preventScroll: true })
+  }
+  function toggleRegion(region: AdminRegion, trigger?: HTMLButtonElement) {
+    if (highlight?.osm_id === region.osm_id) {
+      setHighlight(null)
+      return
+    }
+    origin.current = trigger ?? null
+    select(null)
+    makeSpace()
+    setHighlight(region)
+    if (!trigger || (expanded && innerWidth < 760)) {
+      requestAnimationFrame(() => closeHighlight.current?.focus({ preventScroll: true }))
+    }
+  }
   const offeredSlot = Array.isArray(addressPrompt) ? points.indexOf(addressPrompt) : -1
   const tjZones = tjLayer.zones
   const nearbyAt = useMemo(() => tjIndex && tjZones
@@ -997,6 +1056,7 @@ function App() {
     () => points.map((point) => (point ? gatesAt(point) : [])),
     [points, gatesAt],
   )
+  const gateGroups = useMemo(() => gateDisplay(nearest, gates), [nearest, gates])
   const lines = useMemo(() => arterialLines(roads), [roads])
   const distances = useMemo(
     () => points.map((point) => point && nearestArterial(point, lines)),
@@ -1108,6 +1168,7 @@ function App() {
     [active, comparing, pins, picking, rejectPoint],
   )
   function choose(index: number) {
+    setHighlight(null)
     setAddressPrompt(null)
     setActive(index)
     const point = pins[index]?.point
@@ -1174,6 +1235,7 @@ function App() {
     select(null)
   }
   const inspect = (station: Station) => {
+    setHighlight(null)
     setOutside(false)
     if (tj) {
       place(station.geometry.coordinates, true)
@@ -1215,6 +1277,7 @@ function App() {
       }
       onKeyDown={(e) => {
         if (e.key !== 'Escape' || overlayOpen()) return
+        if (highlight) return dismissHighlight()
         if (picking) setAddressPrompt(null)
         else close()
       }}
@@ -1248,7 +1311,7 @@ function App() {
               {collapsed ? <CaretDown /> : <CaretUp />}
             </button>
           </div>
-          <Search network={network} inspect={inspect} active={active}
+          <Search admin={admin} highlight={toggleRegion} network={network} inspect={inspect} active={active}
             current={walkReport ? { slot: walkSlot, point: walkReport.point } : undefined}
             manage={setAddressAction}
             pick={() => {
@@ -1281,7 +1344,8 @@ function App() {
         )}
         <aside className="sheet" aria-label="Analisis akses">
           <SheetHandle state={sheet} snap={setSheet} />
-          <PinLocations.Provider value={admin}>
+          <PinLocations.Provider value={{ ...admin, toggle: toggleRegion,
+            highlighted: admin.highlightFailed ? undefined : highlight?.osm_id }}>
           <div className="sheet-body" key={selected?.properties.id}>
             {visiblePlan && (
               <div className="jutpi-status" aria-live="polite" aria-atomic="true">
@@ -1356,7 +1420,7 @@ function App() {
                 choose={choose}
                 active={active}
                 remove={removePin}
-                nearest={nearest}
+                gateGroups={gateGroups}
                 tab={tab}
               />
             )}
@@ -1409,6 +1473,7 @@ function App() {
                 setPercent={setPercent}
                 tab={tab}
                 nearest={nearest}
+                gateGroups={gateGroups}
                 removePin={removePin}
                 loadingRoads={roads === undefined}
                 gatesReady={!!gates}
@@ -1579,6 +1644,7 @@ function App() {
       />
       <MapView
         admin={admin.layer}
+        dismissHighlight={highlight ? dismissHighlight : undefined}
         adminPoints={points}
         tj={tj}
         picking={picking}
@@ -1593,6 +1659,7 @@ function App() {
         walking={tab !== 'Tol' && !tj && showWalk && !focus && !selected ? zones : null}
         allZones={allZones}
         nearest={tab !== 'Transit' && !selected ? nearest : noGates}
+        gateGroups={tab !== 'Transit' && !selected ? gateGroups : undefined}
         onDetailChange={setDetailed}
         tollOnly={tab === 'Tol'}
         futureRoads={showFuture ? future.data : undefined}
@@ -1617,11 +1684,24 @@ function App() {
         inspect={inspect}
         base={base}
       />
-      <div className="hint surface">
+      {highlight ? (
+        <div className="region-notice surface">
+          {admin.highlightFailed ? <>
+            <span role="alert">Sorotan gagal dimuat.</span>
+            <button onClick={admin.retry}>Coba lagi</button>
+          </> : <span role="status">
+            <strong>{highlight.label}</strong>
+            <small>{admin.layer ? 'Ketuk peta kosong untuk menutup sorotan' : 'Memuat sorotan…'}</small>
+          </span>}
+          <button ref={closeHighlight} onClick={dismissHighlight} aria-label="Tutup sorotan">
+            <X size={20} aria-hidden />
+          </button>
+        </div>
+      ) : <div className="hint surface">
         <CursorClick size={20} weight="bold" />
         {pins[active] ? 'Ketuk peta untuk memindahkan Pin ' : 'Ketuk peta untuk menaruh Pin '}
         {slots[active]}
-      </div>
+      </div>}
     </main>
   )
 }

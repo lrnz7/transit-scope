@@ -55,29 +55,30 @@ export function Comparison({ labels, reports, active, choose, swap }: Props) {
       <h2 className="sr-only">Skor Akses Transit</h2>
       <div role="group" aria-label="Pin aktif" className="slot-pair">
         {slots.map((slot, index) => (
-          <button
-            key={slot}
-            data-slot={slot}
-            aria-pressed={active === slot}
-            aria-label={'Pin ' + slot}
-            aria-describedby={'score-' + slot + (reports[slot] ? ' location-' + index : '')}
-            onClick={() => choose(slot)}
-          >
-            <span>
-              <MapPin weight="fill" aria-hidden />{' '}
-              {labels[index]?.trim() || 'Pin ' + slot}
-            </span>
+          <div key={slot} className="slot-column">
+            <button
+              data-slot={slot}
+              aria-pressed={active === slot}
+              aria-label={'Pin ' + slot}
+              aria-describedby={'score-' + slot + (reports[slot] ? ' location-' + index : '')}
+              onClick={() => choose(slot)}
+            >
+              <span>
+                <MapPin weight="fill" aria-hidden />{' '}
+                {labels[index]?.trim() || 'Pin ' + slot}
+              </span>
+              {reports[slot] ? (
+                <strong id={'score-' + slot}>
+                  {reports[slot].score}
+                  <small>/100</small>
+                </strong>
+              ) : (
+                <b id={'score-' + slot}>Belum dipilih</b>
+              )}
+              {active === slot && <CheckCircle weight="fill" aria-hidden />}
+            </button>
             {reports[slot] && <PinLocation point={reports[slot].point} index={index} paired />}
-            {reports[slot] ? (
-              <strong id={'score-' + slot}>
-                {reports[slot].score}
-                <small>/100</small>
-              </strong>
-            ) : (
-              <b id={'score-' + slot}>Belum dipilih</b>
-            )}
-            {active === slot && <CheckCircle weight="fill" aria-hidden />}
-          </button>
+          </div>
         ))}
       </div>
       <RegionRetry />

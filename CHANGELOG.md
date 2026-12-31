@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+## [8.3.0] - Menunggu persetujuan rilis
+
+### Added / Changed
+
+* Ketuk chip Kab./Kota pada Pin tunggal atau perbandingan A/B, atau pilih satu dari 22 wilayah di pencarian untuk menyorot poligon sesuai permintaan. Indikator menampilkan nama wilayah dan tombol ×. Ketukan pertama di peta kosong menutup sorotan. `fitBounds` hanya berjalan jika wilayah terpotong, dengan ruang untuk panel atau lembar bawah. Enter, Space dan Escape didukung. Saat offline, aplikasi memakai cache dan menawarkan coba lagi jika data atau modul gagal dimuat.
+* Daftar dan label peta mengelompokkan dua akses Kosambi 2 di Jl. M. Husni Thamrin (`7946410271` dan `13962275667`, terpisah 34,7 m). Kedua jarak dari Pin dan dua tautan Rute tetap langsung tersedia. Akses `12254426164` di Jl. Raya Kosambi Barat tampil terpisah.
+
+### Fixed / Tests
+
+* Tes mencocokkan 67 titik statis `coverageAnchors` dengan koordinat sumber dan memeriksa SHA-256 dataset terhadap manifest.
+* `includeManifestIcons: false` mengurangi precache PWA dari 24 menjadi 22 entri. `icon-192.png` dan `icon-512.png` masing-masing tercantum sekali.
+
+### Unchanged / Backlog
+
+* Dataset (280 akses tol, 166 fitur tol rencana), skor, SAW, pembulatan dua tahap dan CSV tetap sama. Selisih skor baseline rekonstruksi dan koridor 0/693. Sensitivitas Kosambi 6/6 cocok. Total JS awal bertambah 5.144 B mentah dan 1.751 B gzip dibanding v8.2.0.
+* Pertimbangkan indeks nama wilayah ringan. Pencarian stasiun juga memicu pemuatan TopoJSON setelah ≥3 karakter dan jeda 250 ms. Periksa label Jakarta Timur dan Jatinegara pada tile CARTO asli di z12.
+* Telusuri selisih 10 pin di luar cakupan pada rekonstruksi dan 69 di catatan lama saat baseline eksternal tersedia. Verifikasi ulang tag OSM nama jalan lokal Kosambi 2 karena `bukti.md` tidak ada di repo.
+
 ## [8.2.0] - Menunggu persetujuan rilis
 
 * [Audit jaringan tol](docs/audit-v8.2.0/README.md) mengonfirmasi topologi enam akses Cibitung–Cilincing, tiga akses searah Kosambi 2 dan 28 way historis Bocimi yang tetap berstatus konstruksi.
