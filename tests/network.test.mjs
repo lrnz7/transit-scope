@@ -139,24 +139,40 @@ test('cakupan lima lin KRL, cabang dan urutan stasiun perpanjangan', () => {
   }
 })
 
-test('LRT Jakarta 1B terhubung ke KRL di Manggarai dan terpisah dari Matraman KRL', () => {
+test('LRT Jakarta 1B memiliki stasiun terpisah dari KRL di Manggarai dan Matraman', () => {
   const line = lines.features.find((l) => l.properties.id === 'lrt-jakarta')
-  assert.deepEqual(line.properties.stations.slice(0, 6), [
-    'manggarai',
+  assert.deepEqual(line.properties.stations, [
+    'manggarai-lrt',
+    'proklamasi',
     'matraman-lrt',
-    'pasar-pramuka',
     'pramuka-bpkp',
     'rawamangun',
     'velodrome',
+    'equestrian',
+    'pulomas',
+    'boulevard-selatan',
+    'boulevard-utara',
+    'pegangsaan-dua',
   ])
   const station = (id) => points.features.find((s) => s.properties.id === id)
   assert.deepEqual(station('matraman').properties.modes, ['KRL'])
   const hub = station('manggarai')
   assert.equal(hub.properties.is_hub, true)
-  for (const mode of ['KRL', 'LRT Jakarta']) {
-    const report = analyze(hub.geometry.coordinates, points.features, [mode])
-    assert.equal(report.nearest[0].station, hub)
-    assert.equal(report.bonus, 15)
+  assert.deepEqual(hub.properties.modes, ['KRL'])
+  assert.equal(analyze(hub.geometry.coordinates, points.features, ['KRL']).bonus, 15)
+  const lrt = station('manggarai-lrt')
+  assert.equal(lrt.properties.is_hub, false)
+  assert.deepEqual(lrt.properties.modes, ['LRT Jakarta'])
+  const report = analyze(hub.geometry.coordinates, points.features, ['LRT Jakarta'])
+  assert.equal(report.nearest[0].station, lrt)
+  assert.ok(report.nearest[0].meters > 0)
+  assert.equal(report.bonus, 0)
+  assert.equal(station('pasar-pramuka'), undefined)
+  let index = -1
+  for (const id of line.properties.stations) {
+    const [lon, lat] = station(id).geometry.coordinates
+    index = line.geometry.coordinates.findIndex(([x, y], i) => i > index && x === lon && y === lat)
+    assert.ok(index >= 0, id)
   }
 })
 

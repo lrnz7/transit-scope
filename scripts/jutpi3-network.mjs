@@ -13,6 +13,18 @@ const dataset = name => new Map(read('public/data/'+name+'.geojson').features.ma
   f => [f.properties.id, f.geometry.coordinates]
 ))
 const stations = dataset('stations')
+const stationRefsV830 = new Map([
+  ['S-09', {id:'pasar-pramuka', coordinates:[106.86386,-6.19385]}],
+  ['S-10', {id:'matraman-lrt', coordinates:[106.859983,-6.195062]}],
+])
+
+function stationCoordinates(key, id) {
+  const historical = stationRefsV830.get(key)
+  if (!historical) return stations.get(id)
+  assert.equal(id,historical.id,key)
+  return historical.coordinates
+}
+
 const plans = dataset('planned-stations')
 const tracks = dataset('lines')
 const estimate = 'Perkiraan area kelurahan/koridor (indikatif)'
@@ -43,7 +55,8 @@ export function location(id) {
   assert(ref, 'Tidak ada koordinat untuk '+id)
   if (Array.isArray(ref)) return ref
   if (rows.has(ref)) return location(ref)
-  if (stations.has(ref)) return stations.get(ref)
+  const station = stationCoordinates(id,ref)
+  if (station) return station
   if (plans.has(ref)) return plans.get(ref)
   const [line,index] = ref.split(':')
   return tracks.get(line)[index]
@@ -61,8 +74,9 @@ export function checkStation({properties:p,geometry}) {
     return
   }
   const id = p.source.match(/^stations\.geojson#(.+)$/)?.[1]
-  assert(stations.has(id),p.key+' sumber stasiun tidak dikenal')
-  const meters = distance(geometry.coordinates,stations.get(id),{units:'meters'})
+  const station = stationCoordinates(p.key,id)
+  assert(station,p.key+' sumber stasiun tidak dikenal')
+  const meters = distance(geometry.coordinates,station,{units:'meters'})
   assert(meters <= 1,p.key+' bergeser '+meters.toFixed(2)+' m dari '+id)
 }
 

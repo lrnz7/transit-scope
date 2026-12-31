@@ -44,8 +44,8 @@ def validate():
     require(len(raw) < 2_600_000, "Walking GeoJSON exceeds 2.6 MB")
     data = json.loads(raw)
     source = stations()
-    require(data["type"] == "FeatureCollection" and len(source) == 125 and
-            len(data["features"]) == len(source) * 3, "Expected 125 stations and 375 zones")
+    require(data["type"] == "FeatureCollection" and len(source) == 126 and
+            len(data["features"]) == len(source) * 3, "Expected 126 stations and 378 zones")
     print(data.get("snapshot"), len(raw), "bytes,", len(gzip.compress(raw)), "gzip")
     fixture = json.loads((ROOT / "tests/fixtures/ciliwung-pasar-minggu.geojson").read_bytes())
     river = sh.union_all([shape(f["geometry"]) for f in fixture["features"]])
@@ -109,7 +109,7 @@ def validate():
                                "pasar-minggu-baru", "halim", "cawang-lrt", "ciliwung",
                                "pesing", "pondok-ranji", "tenjo", "pegangsaan-dua"):
             print(key, "snapMeters", snap, "areas m2", list(map(round, areas)), "nodes", nodes)
-    print("125 stations, 375 valid nested polygons. Snap >150 m:", flagged)
+    print("126 stations, 378 valid nested polygons. Snap >150 m:", flagged)
     print("Fallback snaps:", len(fallbacks), fallbacks)
     print("Below 250 reachable nodes:", len(sparse), sparse)
     print("Below 400000 m2:", len(small), small)
