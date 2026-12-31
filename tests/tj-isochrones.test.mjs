@@ -117,10 +117,58 @@ test('Zona terkecil yang mencakup pin mengikuti urutan radius, bukan urutan fitu
   assert.equal(indexTjZones(data, expected, digest).lookup('test', [106.805, -6.195]).properties.ringMeters, 1000)
 })
 
+const data = JSON.parse(readFileSync(new URL('../public/data/tj-isochrones.geojson', import.meta.url)))
+const index = indexTjStops(JSON.parse(raw))
+const zones = indexTjZones(data, productionClusters(index), digest)
+
+function scores(lat, lon, id, direct, hybrid) {
+  const base = index.score(lat, lon)
+  const gated = index.score(lat, lon, { bonusZone: zones.bonusZone })
+  assert.equal(base.winner.stop_id, id)
+  assert.deepEqual([base.total, gated.total, gated.estimate_mode], [direct, hybrid, 'hybrid'])
+  assert.deepEqual(gated.winner, base.winner)
+  assert.deepEqual(gated.nearestStops, base.nearestStops)
+  assert.equal(gated.distanceScore, base.distanceScore)
+  return gated
+}
+
+test('Tugu Proklamasi mempertahankan tiga peron, poin jarak dan kedua skor', () => {
+  const result = scores(-6.20535, 106.84773, 'B05812P', 60, 37)
+  assert.deepEqual(result.nearestStops.map(s => [s.stop_id, s.stop_name, s.distanceM.toFixed(2)]), [
+    ['B05812P', 'Tugu Proklamasi', '305.13'],
+    ['B05813P', 'Tugu Proklamasi 2', '336.40'],
+    ['B07313P', 'Jln. Sultan Agung', '422.99'],
+  ])
+  assert(Math.abs(result.distanceScore - 26.84620412845953) < 1e-10)
+  assert.equal(result.distanceScore.toFixed(2), '26.85')
+  assert.equal(zones.lookup(result.winner.cluster_id, [106.84773, -6.20535]), undefined)
+})
+
+test('Dua peron Mambo di luar poligon gabungan tetap mendapat skor yang sama', () => {
+  const stops = index.clusters.get('H00051P').stops
+  assert.deepEqual(stops.map(s => s.properties.stop_id), ['G00507', 'G00509'])
+  for (const { lat, lon, properties } of stops) {
+    scores(lat, lon, properties.stop_id, 90, 90)
+    assert.equal(zones.lookup('H00051P', [lon, lat]), null)
+  }
+})
+
+for (const [name, lat, lon, id, total, count] of [
+  ['Jembatan Tiga', -6.133377, 106.792730, 'G00446', 65, 3],
+  ['Sunter Kelapa Gading', -6.142928, 106.890928, 'G00494', 95, 2],
+]) {
+  test(name + ' memakai koordinat peron selatan', () => {
+    const result = scores(lat, lon, id, 95, total)
+    assert.equal(result.nearestStops[0].stop_name, name + ' Arah Selatan')
+    const nearby = zones.nearby(index, [lon, lat])
+    assert.equal(nearby.length, count)
+    assert.equal(nearby[0].meters, 0)
+    assert.equal(nearby[0].rings.get(1200).properties.cluster_id, result.winner.cluster_id)
+  })
+}
+
 test('Galunggung memakai poligon, Jatibening 2 tetap tanpa zona meski dekat halte lain', () => {
-  const data = JSON.parse(readFileSync(new URL('../public/data/tj-isochrones.geojson', import.meta.url)))
-  const index = indexTjStops(JSON.parse(raw))
-  const zones = indexTjZones(data, productionClusters(index), digest)
+  scores(-6.2567, 106.9417, 'B01729P', 40, 40)
   for (const [lon, lat, id, radius] of [
     [106.8225, -6.2035, 'H00283P', 800],
     [106.8235, -6.2035, 'H00283P', 1000],

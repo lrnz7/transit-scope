@@ -185,6 +185,12 @@ def geometry(browser):
     else:
         print("SKIP: no full TJ GeoJSON for Canvas test")
 
+    drop(-6.20535, 106.84773)
+    expect(page.locator(".tj-score strong")).to_have_text("60")
+    points = page.locator(".tj-details .breakdown dd").first
+    expect(points).to_have_text("26,85 / 60")
+    print("Tugu Proklamasi", points.inner_text(), flush=True)
+
     # At this pin, the weighted winner is outside the nearest three physical stops.
     drop(-6.185254, 106.90716)
     lines = check(1)
