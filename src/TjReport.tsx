@@ -54,7 +54,20 @@ export function useTjZones(tj: boolean, index: TjIndex | null | undefined, initi
 
 const tiers = { brt: 'Koridor utama', non_brt: 'Bus pengumpan', transjabodetabek: 'Bus lintas kota' }
 
-function TjDetails({ result, index, pin }: { result: TjResult; index: TjIndex; pin: Position }) {
+function winnerZone(id: string, pin: Position, zones?: TjZoneIndex | null) {
+  if (zones === undefined) return 'Zona jalan kaki TJ nonaktif.'
+  if (zones === null) return 'Zona halte ini belum bisa diperiksa karena data gagal dimuat.'
+  const zone = zones.lookup(id, pin)
+  if (zone === undefined) return zones.skipped.has(id)
+    ? 'Zona halte ini gagal dibuat. Pemeriksaan bonus di sini memakai jarak garis lurus.'
+    : 'Halte ini belum masuk cakupan zona. Pemeriksaan bonus di sini memakai jarak garis lurus.'
+  if (zone === null) return 'Pin di luar zona jalan kaki 1,2 km halte ini.'
+  return 'Pin masuk zona jalan kaki ' + meters(zone.properties.ringMeters) + ' halte ini.'
+}
+
+function TjDetails({ result, index, pin, zones }: {
+  result: TjResult; index: TjIndex; pin: Position; zones?: TjZoneIndex | null
+}) {
   const { winner, diversity, transit } = result
   const nearest = result.nearestStops[0]
   // The review flag belongs to the winning platform, not every child of its parent.
@@ -102,6 +115,7 @@ function TjDetails({ result, index, pin }: { result: TjResult; index: TjIndex; p
             <>
               <div className="tj-line"><b>{winner.stop_name}</b><b>{meters(winner.distanceM)}</b></div>
               <p>{category} · Bobot {winner.weight.toFixed(2).replace('.', ',')}</p>
+              <p>{winnerZone(winner.cluster_id, pin, zones)}</p>
               {result.nearestStops[0] && Math.round(winner.distanceM) > Math.round(result.nearestStops[0].distanceM) && (
                 <p><small>Halte ini mendapat poin lebih besar karena dilayani koridor utama.</small></p>
               )}
@@ -165,6 +179,7 @@ export function TjReport({ layer, nearby, index, results, retry, pins, active, l
   const result = results[slot]
   const paired = pins.length === 2 && pins.every(Boolean)
   const zoneLabel = pins.filter(Boolean).length > 1 ? 'Zona Pin ' + slots[slot] : 'Zona hijau'
+  const otherStops = result?.winner && !nearby?.some(h => h.id === result.winner?.cluster_id)
   return (
     <>
       {layer.zones === null && (
@@ -199,7 +214,7 @@ export function TjReport({ layer, nearby, index, results, retry, pins, active, l
             {!paired && <PinLocation point={pin} index={slot} />}
             <button aria-label={'Hapus Pin ' + slots[slot]} onClick={() => remove(slot)}><X /></button>
           </div>
-          <TjDetails index={index} result={result} pin={pin} />
+          <TjDetails index={index} result={result} pin={pin} zones={layer.zones} />
         </>
       ) : <p className="empty">Pilih lokasi di peta untuk melihat skor TransJakarta.</p>}
       <section className="tj-zones">
@@ -211,9 +226,9 @@ export function TjReport({ layer, nearby, index, results, retry, pins, active, l
           {!layer.enabled ? 'Aktifkan untuk memeriksa bonus keragaman dan transit lewat jaringan jalan.'
             : layer.zones === null ? 'Zona belum tersedia. Skor memakai jarak garis lurus.'
             : !pin ? 'Pilih lokasi untuk melihat zona di sekitar pin.'
-            : !nearby?.length ? 'Tidak ada zona TJ di sekitar pin. Skor memakai jarak lurus.'
-            : <>{zoneLabel} mencakup 800 m, 1 km dan 1,2 km dari {nearby.map(h => h.zoneName).join(', ')}.
-              Halte tanpa zona tetap memakai jarak lurus.</>}
+            : !nearby?.length ? 'Tidak ada zona TJ dalam radius 1,2 km dari pin.'
+            : <>{zoneLabel} di peta menunjukkan jangkauan {nearby.map(h => h.zoneName).join(', ')}.
+              {otherStops && ' Zona ini milik halte lain.'} Batas zona 800 m, 1 km dan 1,2 km.</>}
         </p>
       </section>
       <p className="tj-note">Jarak lurus belum memperhitungkan penghalang jalan. Skor tidak mencakup rel,

@@ -109,7 +109,7 @@ export function indexTjZones(data: Collection, expected: Map<string, string[]>, 
     if (!rings) return undefined
     return radii.map(r => rings.get(r)!).find(zone => contains(zone, point)) ?? null
   }
-  return { nearby, bonusZone, lookup }
+  return { nearby, bonusZone, lookup, skipped: new Map(Object.entries(skipped)) }
 }
 
 export type TjZoneIndex = ReturnType<typeof indexTjZones>

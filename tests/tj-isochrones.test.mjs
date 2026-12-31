@@ -96,6 +96,11 @@ test('skipped_euclidean menerima alasan hanya untuk klaster tanpa poligon', () =
   const data = { ...fixture(), skipped_euclidean: { gap: 'Unsafe snap' } }
   const zones = indexTjZones(data, keys, digest)
   const point = [106.805, -6.195]
+  assert.equal(zones.skipped.get('gap'), 'Unsafe snap')
+  assert.equal(zones.skipped.has('other'), false)
+  assert.equal(zones.lookup('other', point), undefined)
+  assert.equal(zones.bonusZone('test', 800, point), true)
+  assert.equal(zones.bonusZone('test', 800, [106.83, -6.2]), false)
   assert.equal(zones.bonusZone('gap', 800, point), undefined)
   assert.equal(zones.lookup('gap', point), undefined)
   assert.equal(zones.lookup('test', point).properties.ringMeters, 800)
@@ -142,6 +147,9 @@ test('Tugu Proklamasi mempertahankan tiga peron, poin jarak dan kedua skor', () 
   assert(Math.abs(result.distanceScore - 26.84620412845953) < 1e-10)
   assert.equal(result.distanceScore.toFixed(2), '26.85')
   assert.equal(zones.lookup(result.winner.cluster_id, [106.84773, -6.20535]), undefined)
+  assert.equal(zones.skipped.has(result.winner.cluster_id), false)
+  assert.deepEqual(zones.nearby(index, [106.84773, -6.20535]).map(h => h.zoneName),
+    ['Pasar Rumput', 'Matraman', 'Paseban'])
 })
 
 test('Dua peron Mambo di luar poligon gabungan tetap mendapat skor yang sama', () => {
@@ -171,6 +179,9 @@ for (const [name, lat, lon, id, total, count] of [
 
 test('Galunggung memakai poligon, Jatibening 2 tetap tanpa zona meski dekat halte lain', () => {
   scores(-6.2567, 106.9417, 'B01729P', 40, 40)
+  assert.equal(zones.skipped.size, 17)
+  assert.equal(zones.skipped.has('B01729P'), true)
+  assert.deepEqual(zones.nearby(index, [106.9417, -6.2567]).map(h => h.zoneName), ['Jatibening 1'])
   for (const [lon, lat, id, radius] of [
     [106.8225, -6.2035, 'H00283P', 800],
     [106.8235, -6.2035, 'H00283P', 1000],
