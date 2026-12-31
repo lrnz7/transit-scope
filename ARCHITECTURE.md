@@ -64,7 +64,9 @@ Sakelar **Tampilkan zona semua pin** awalnya aktif. Jika mati, hanya pin aktif y
 
 ## Zona jalan kaki dari stasiun aktif
 
-Saat ada pin, `main.tsx` memuat `src/lib/isochrones.ts` secara dinamis. Modul ini memeriksa tipe geometri, batas koordinat Jabodetabek, penutupan cincin, ID stasiun dan tiga radius unik sebelum membuat indeks. Data hilang, gagal dibaca atau tidak lengkap menghasilkan “Belum tersedia”. Menutup semua pin lalu menaruh pin lagi mencoba ulang pemuatan yang gagal.
+Transit (Kereta) dan Kereta + Tol memuat zona rel saat laporan pin memiliki stasiun terdekat. Tol tidak memulai unduhan. Beralih sebentar ke Tol mempertahankan permintaan yang sudah berjalan dan indeks di memori. `src/lib/isochrones.ts` memeriksa tipe geometri, batas koordinat Jabodetabek, penutupan cincin, ID stasiun dan tiga radius unik sebelum membuat indeks. Menutup semua pin lalu menaruh pin lagi mencoba ulang pemuatan yang gagal.
+
+`src/lib/walkingStatus.ts` menyatukan keputusan untuk banner, detail dan `buildSummary` (tabel, WhatsApp dan PNG). Selama pemuatan, status masih menunggu. Kesalahan jaringan, HTTP, HTML atau validasi menjadi satu status gagal karena komponen menerima `null`. Setelah data siap, kualitas ring 1.200 m didahulukan. Lalu, bila titik stasiun dan pin sama-sama di luar zona dan jarak lurus tidak melebihi `snapMeters + 28` m, laporan menjelaskan jarak ke ruas akses. Barulah cakupan pin dan kemungkinan memutar untuk pin dekat (≤800 m) menentukan keterangan. `fallbackSnap` menambahkan informasi ruas pengganti. Jarak dan menit langsung tetap berasal dari `analyze`.
 
 `WalkingReport` membandingkan jarak lurus dengan zona terkecil yang memuat pin untuk stasiun terdekat sesuai filter. Kolom berdampingan dan angka tabular memudahkan pembacaan. Kolom bertumpuk jika lebar isi di bawah 260 px. Uji titik dalam poligon memperhitungkan lubang dan bagian terpisah. Pengguna bisa menampilkan tiga zona untuk masing-masing dari tiga stasiun terdekat per pin. Warna zona mengikuti pin saat membandingkan beberapa lokasi. Sakelar awalnya mati. Fokus akses masuk tol menyembunyikan lapisan sementara seperti `visiblePlan`. Jarak, waktu dan lingkaran 400/800/1.500 m di laporan lama, skor transit serta SAW tetap memakai perhitungan yang sama.
 
@@ -93,6 +95,12 @@ if (!(Test-Path tmp/osm/walking.sqlite)) { & $py scripts/fetch-osm-walk.py }
 7. Validator memeriksa 378 geometri isokron rel (tiga radius per stasiun untuk 126 stasiun), metadata, luas, inklusi dan titik Condet Utara [106.85750, -6.264298]. Ketiga zona Pasar Minggu Baru juga harus terpisah dari seluruh sumbu sungai dalam `tests/fixtures/ciliwung-pasar-minggu.geojson`. Fixture ini memuat empat way Ci Liwung dari ekstrak 22 Desember 2026 pada batas [106.837, -6.278, 106.865, -6.250]. Sukatani merupakan titik kelurahan OSM 6448184045 sehingga diagnostik lokal hanya menghitung jarak titik itu ke ruas.
 
 Laporan memberi peringatan bila jarak proyeksi di atas 150 m, jumlah simpul terjangkau di bawah 250 atau luas zona 1.200 m di bawah 400.000 m². Ambang ini membantu pemeriksaan manual. Zona kecil bisa muncul pada jaringan yang jarang. Untuk data terbatas atau pin dekat stasiun yang titiknya di luar zona, laporan menjelaskan ketidakpastian tanpa menyimpulkan perjalanan pasti lebih dari 1.200 m.
+
+### Pengawasan zona rel di CI
+
+`scripts/validate-walk-isochrones.py` membandingkan ring 1.200 m untuk setiap ID dengan `tests/fixtures/walk-v8.4.0.csv` (126 stasiun, fallback 0/1). CI memberi peringatan jika proyeksi ≥140 m, perubahan jarak absolut >25 m, status fallback berganti, luas turun >30% atau simpul turun >40%. Angka ini ambang pengawasan awal dan belum dikalibrasi dengan riwayat OSM. Halim memicu peringatan 149,22 m pada data acuan. Tinjau penyebabnya sebelum memperbarui acuan.
+
+Poligon tidak valid, pelanggaran inklusi dan pelanggaran batas Ciliwung tetap menggagalkan validasi. Tes graf di `tests/test_walk.py` menggagalkan CI jika fallback menyeberangi penghalang pada kasus uji. GeoJSON akhir tidak menyimpan ruas proyeksi dan seluruh penghalang untuk mengulang pemeriksaan itu di semua stasiun.
 
 ## Data rencana JUTPI 3
 
@@ -138,6 +146,12 @@ Alamat produksi Jangkau adalah [jangkau-jabodetabek.vercel.app](https://jangkau-
 Skor 85–100 berarti Sangat baik, 70–84 Baik, 45–69 Cukup dan sisanya Terbatas. `compare` mengembalikan selisih absolut dan pin pemenang, atau pemenang kosong jika seri. Perbandingan memerlukan dua laporan dengan stasiun terdekat. Tanpa moda aktif, panel meminta pengguna mengaktifkan moda rel dan skor gabungan tidak dihitung.
 
 ### Zona jalan kaki TJ
+
+`closestPlatform` menyimpan jarak minimum dan peron yang sesuai, mempertahankan urutan awal jika seri. Nama peron dipakai untuk keterangan transit. Keterangan poligon gabungan memakai nama fasilitas bersama atau jumlah peron. Peta tetap menampilkan paling banyak tiga klaster dalam 1.200 m.
+
+`hybrid` berarti setidaknya satu pemeriksaan bonus memakai zona. Status halte penentu skor memakai ID klaster pemenang sendiri. `lookup` mengembalikan poligon terkecil yang memuat pin, `null` di luar semua ring, atau `undefined` bila klaster tanpa zona. Indeks menyimpan alasan `skipped_euclidean` yang lolos validasi untuk membedakan kegagalan pembuatan dari halte di luar cakupan. `bonusZone` tetap mengembalikan `true`, `false` atau `undefined`. Pada pin uji Tugu Proklamasi, skor berubah dari 60 ke 37 saat zona aktif, sedangkan peron pemenang dan poin jarak tetap sama.
+
+GeoJSON TJ belum memuat luas dalam m². Tes Python mengukur tiga ring Mambo di UTM 48S (masing-masing 2.893 m²). Kedua peron berada di luar zona dan skor pada tiap peron tetap 90. Penambahan metadata luas untuk evaluasi kualitas menunggu v8.5.0. Browser tidak menghitung luas metrik atau menerapkan penalti otomatis.
 
 Untuk `tj-isochrones.geojson`, kita mempertahankan snapshot OSM `2026-12-22T21:21:12Z`. Berkas ini memuat 897 zona untuk 299 klaster. Sebanyak 17 klaster lain memakai jarak lurus karena proyeksi ke jaringan jalan tidak aman.
 
