@@ -150,7 +150,7 @@ test('256 kombinasi filter mempertahankan skor Transit dan SAW', async t => {
   const {saw,nearestGate} = await import('../src/lib/saw.ts')
   t.mock.method(globalThis,'fetch',async url=>Response.json(read(url)))
   const network = await loadNetwork()
-  assert.equal(network.stations.length,125)
+  assert.equal(network.stations.length,126)
   assert.equal(network.lines.length,12)
   const snapshot = structuredClone(network)
   const gates = read('/data/toll-gates.geojson').features
