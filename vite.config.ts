@@ -73,6 +73,7 @@ export default defineConfig(({ mode }) => ({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      includeManifestIcons: false,
       manifest: {
         name: 'Jangkau — Peta Akses Jabodetabek',
         short_name: 'Jangkau',
