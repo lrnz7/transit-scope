@@ -995,7 +995,7 @@ article p {
   pointer-events: auto;
   border-radius: 50%;
 }
-.station span {
+.station-dot {
   pointer-events: none;
   position: relative;
   z-index: 1;
@@ -1008,7 +1008,7 @@ article p {
     0 1px 5px #13234466;
   border-radius: 50%;
 }
-.station.hub span {
+.station.hub .station-dot {
   width: 17px;
   height: 17px;
   border: 3px solid #132034;
@@ -1022,8 +1022,8 @@ article p {
   background: #195be529;
   box-shadow: none;
 }
-.station:hover span,
-.chosen .station span {
+.station:hover .station-dot,
+.chosen .station .station-dot {
   transform: scale(1.3);
 }
 .station-tag,
@@ -1042,6 +1042,25 @@ article p {
     -1px 1px 1px white,
     1px -1px 1px white,
     0 0 4px white;
+}
+.station .station-tag {
+  pointer-events: auto;
+  text-align: left;
+}
+main[data-picking='true'] .station-tag {
+  pointer-events: none;
+}
+.stop:not(.chosen) .station:not(.hub) .station-tag:not(.detail) b {
+  font-weight: 550;
+}
+.chosen .station .station-tag {
+  color: white;
+  background: var(--blue);
+  padding: 6px 9px;
+  border: 2px solid white;
+  border-radius: 8px;
+  text-shadow: none;
+  z-index: 3;
 }
 .gate-tag {
   color: #173e84;
@@ -1206,6 +1225,13 @@ article p {
   main:not(.expanded) .sheet-body {
     overflow: hidden;
   }
+  main:not(.expanded) .inspector {
+    padding-block: 4px;
+  }
+  main:not(.expanded) .inspector h2 {
+    font-size: 18px;
+    line-height: 1.2;
+  }
   main:not(.expanded) .score-track > span {
     transform: scaleX(0);
   }
@@ -1247,7 +1273,8 @@ article p {
   .layers:has([aria-expanded='true']) ~ .map-tools {
     visibility: hidden;
   }
-  main:has(.layer-list, .results) :is(.station-tag.detail, .gate-tag) {
+  main:has(.layer-list, .results) :is(.station-tag, .ring-label),
+  main:not(.expanded) .sheet:not(.dragging) .inspector .route {
     visibility: hidden;
   }
   .expanded .map-tools {

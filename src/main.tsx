@@ -393,6 +393,8 @@ function Filters({
   tj,
   showStops,
   toggleStops,
+  railLabels,
+  toggleRailLabels,
   visibility,
   unavailable,
   retryCorridors,
@@ -422,6 +424,8 @@ function Filters({
   tj: boolean
   showStops: boolean
   toggleStops: () => void
+  railLabels: boolean
+  toggleRailLabels: () => void
   visibility: Record<RoadKey, boolean>
   unavailable: Record<RoadKey, boolean>
   retryCorridors?: () => void
@@ -503,6 +507,12 @@ function Filters({
           <div className="layer-scroll">
             <AdminControl admin={admin} toggle={toggleAdmin} />
             <h3>Angkutan Umum</h3>
+            {!tj && (
+              <button role="switch" aria-checked={railLabels} onClick={toggleRailLabels}>
+                Label stasiun dan jalur
+                <span className="switch" aria-hidden><i /></span>
+              </button>
+            )}
             {tj ? (
               <>
                 <button role="switch" aria-checked={showStops} onClick={toggleStops}>
@@ -970,6 +980,7 @@ function App() {
   const [tab, setTab] = useState<IndexTab>(shared?.mode === 'tol' ? 'Tol' : shared?.mode === 'gabungan' ? 'Gabungan' : 'Transit')
   const [tj, setTj] = useState(shared?.mode === 'tj')
   const [showStops, setShowStops] = useState(false)
+  const [railLabels, setRailLabels] = useState(true)
   const { index: tjIndex, retry: retryTj, load: loadTj } = useTjData(tj)
   const tjLayer = useTjZones(tj, tjIndex, shared?.w === 'network')
   const [percent, setPercent] = useState(shared?.percent ?? 50)
@@ -1242,7 +1253,7 @@ function App() {
     collapse(false)
     select(null)
   }
-  const inspect = (station: Station) => {
+  const inspect = (station: Station, fromMap = false) => {
     setHighlight(null)
     setOutside(false)
     if (tj) {
@@ -1254,7 +1265,7 @@ function App() {
     if (!station.properties.modes.some((m) => modes.includes(m)))
       setModes([...modes, ...station.properties.modes])
     select(station)
-    expand(true)
+    expand(!fromMap || innerWidth >= 760)
     collapse(false)
   }
   function toggle(mode: string) {
@@ -1595,6 +1606,8 @@ function App() {
         tj={tj}
         showStops={showStops}
         toggleStops={() => setShowStops(value => !value)}
+        railLabels={railLabels}
+        toggleRailLabels={() => setRailLabels(value => !value)}
         network={network}
         modes={visibleModes}
         toggle={toggle}
@@ -1651,6 +1664,8 @@ function App() {
         setBase={setBase}
       />
       <MapView
+        railLabels={railLabels}
+        closeStation={close}
         admin={admin.layer}
         dismissHighlight={highlight ? dismissHighlight : undefined}
         adminPoints={points}
@@ -1689,7 +1704,7 @@ function App() {
         modes={visibleModes}
         selected={selected}
         place={place}
-        inspect={inspect}
+        inspect={station => inspect(station, true)}
         base={base}
       />
       {highlight ? (

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Persiapan v8.4.1, PR #2 (label peta)
+
+* Peta mendahulukan stasiun pilihan, stasiun terdekat dari pin aktif dan simpul transit. Nama serta keterangan jalur yang tidak muat disembunyikan.
+* Ketuk titik atau nama stasiun untuk mempertahankan pilihan. Di ponsel, buka lembar ringkas untuk melihat semua jalur. Ketuk area kosong untuk menutup detail tanpa mengubah pin.
+* Matikan **Label stasiun dan jalur** di **Lapisan peta** untuk menyembunyikan teks rel tanpa menghilangkan titik, jalur atau hasil penilaian.
+
 ### Persiapan v8.4.1, PR #1 (status dan pengujian)
 
 * Nama peron terdekat mengikuti titik yang menghasilkan jarak minimum. Zona gabungan Jembatan Tiga dan Sunter Kelapa Gading memakai nama halte tanpa arah peron (A10).
@@ -10,7 +16,7 @@
 * Tol tidak memulai unduhan zona rel. Transit dan Kereta + Tol memakai ulang data yang sudah dimuat (A12).
 * CI menjalankan tes isokron TJ dan membandingkan zona rel 1.200 m dengan data v8.4.0. Peringatan perubahan jaringan tidak menggagalkan pemeriksaan (A07).
 
-PR #1 mempertahankan 20 dataset, algoritma proyeksi, radius, bobot dan pemilihan pemenang. Perubahan tampilan peta A01–A03 menyusul di PR #2. Versi paket tetap 8.4.0.
+PR #1 mempertahankan 20 dataset, algoritma proyeksi, radius, bobot dan pemilihan pemenang. Versi paket tetap 8.4.0.
 
 ### Backlog v8.4.1
 

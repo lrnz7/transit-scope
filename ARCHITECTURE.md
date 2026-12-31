@@ -197,6 +197,16 @@ Cache menyimpan hingga 32 koordinat tanpa pembulatan per fungsi. Referensi data 
 
 Klik JUTPI menyaring kandidat pada grid piksel dunia. Filter atau perubahan zoom memperbarui indeks. Jarak layar menentukan hasil akhir. Satu ResizeObserver per komponen marker memantau label dan panel. Untuk dua hingga lima pin, posisi huruf bergeser mengelilingi ujung pin tanpa mengubah titik analisis.
 
+### Label rel dan pemilihan stasiun
+
+`Markers` di `src/MapView.tsx` menempatkan nama stasiun pilihan lebih dulu, lalu stasiun terdekat menurut jarak dari pin aktif, simpul transit dan stasiun lain. Label jarak muncul mulai zoom 12. Nama stasiun biasa menunggu zoom 13,5 pada lebar di bawah 760 px dan 12,75 di layar lain. Hanya kandidat yang memenuhi syarat yang ikut memesan ruang bersama label akses tol dan radius.
+
+Setelah Leaflet berhenti bergerak, `visibleLabels` memeriksa ukuran teks yang dirender dengan jarak bebas 4 px dari tepi layar, panel, penanda dan label sebelumnya. Pemeriksaan berulang saat ukuran berubah dan saat transisi lembar selesai. Keterangan jalur mencoba beberapa sisi titik penunjuk dan tetap tersembunyi jika tidak ada ruang.
+
+Ketukan pada titik atau nama stasiun memakai pilihan yang sama dengan panel detail. Di ponsel, ketukan di peta membuka lembar ringkas agar nama pilihan tetap terlihat. Pengguna dapat membuka lembar penuh untuk melihat jalur dan stasiun tetangga. Ketukan pertama di area kosong menutup detail tanpa memindahkan pin. Sakelar **Label stasiun dan jalur** berlaku selama halaman terbuka. Mematikannya menyembunyikan nama, keterangan jalur dan angka jarak rel di peta. Titik tetap dapat dipilih dan filter moda tetap menentukan skor.
+
+Jalankan `python tests/map_labels_ui.py` dengan Chromium pada preview produksi lokal untuk memeriksa sentuhan, penutupan detail, sakelar dan benturan label.
+
 ## Lapisan bus opsional
 
 1. [Konverter GTFS](docs/GTFS.md) memisahkan BRT, Non-BRT dan Transjabodetabek, melewati JAK, memeriksa batas koordinat lalu membulatkannya ke lima desimal. Tiap kategori menyimpan bentuk dan relasi halte sendiri.
