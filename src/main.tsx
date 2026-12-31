@@ -1087,15 +1087,23 @@ function App() {
   const walkReport = reports[walkSlot]
   const [zones, setZones] = useState<WalkingIndex | null>()
   const [showWalk, setShowWalk] = useState(false)
-  const needsZones = !tj && !!network.stations.length && !!walkReport && !zones
+  const pendingZones = useRef<AbortController | null>(null)
+  const hasWalkReport = !tj && !!walkReport?.nearest.length
+  const needsZones = tab !== 'Tol' && hasWalkReport && !zones
+  // A short visit to Tol can overlap a request started by Transit.
+  useEffect(() => () => {
+    pendingZones.current?.abort()
+    pendingZones.current = null
+  }, [network, hasWalkReport])
   useEffect(() => {
-    if (!needsZones) return
+    if (!needsZones || pendingZones.current) return
     const controller = new AbortController()
+    pendingZones.current = controller
     import('./lib/isochrones')
       .then(module => module.loadZones(network, controller.signal))
       .then(index => { if (!controller.signal.aborted) setZones(index) })
       .catch(() => { if (!controller.signal.aborted) setZones(null) })
-    return () => controller.abort()
+      .finally(() => { if (pendingZones.current === controller) pendingZones.current = null })
   }, [network, needsZones])
   const adding = active === pins.length
   const loading = gates === undefined || roads === undefined

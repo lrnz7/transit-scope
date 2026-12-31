@@ -2,14 +2,14 @@
 import os
 from pathlib import Path
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, expect, sync_playwright
 
 URL = os.getenv("TEST_URL", "http://127.0.0.1:4173")
 ZONES = "**/data/walk-isochrones.geojson*"
 OVERLAY = ".leaflet-walking-pane canvas"
 
 
-def start(browser, mobile=False, offline_test=False):
+def start(browser, mobile=False, offline_test=False, query="", requests=None):
     page = browser.new_page(viewport={"width": 360, "height": 740} if mobile else
                             {"width": 1440, "height": 900}, has_touch=mobile,
                             service_workers="allow" if offline_test else "block")
@@ -18,7 +18,9 @@ def start(browser, mobile=False, offline_test=False):
     page.route("https://**/*", lambda r: r.fulfill(content_type="image/svg+xml",
                headers={"access-control-allow-origin": "*"},
                body='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>'))
-    page.goto(URL)
+    if requests is not None:
+        page.on("request", lambda req: requests.append(req.url) if "walk-isochrones" in req.url else None)
+    page.goto(URL + query)
     page.locator(".map.leaflet-container").wait_for()
     return page
 
@@ -117,6 +119,44 @@ def verify(page, mobile):
     page.close()
 
 
+def toll(browser):
+    pin = "&p=-6.15407,106.91347"
+    requests = []
+    page = start(browser, query="/?m=tol" + pin, requests=requests)
+    expect(page.locator(".access-index")).to_be_visible()
+    expect(page.locator(".station").first).to_be_attached()
+    expect(page.locator(".walk-report")).to_have_count(0)
+    # The rail index can finish after the initial networkidle event.
+    try:
+        page.wait_for_event("request", predicate=lambda r: "walk-isochrones" in r.url, timeout=1500)
+    except PlaywrightTimeoutError:
+        pass
+    assert not requests, requests
+    pending = []
+    page.route(ZONES, lambda route: pending.append(route), times=1)
+    with page.expect_request(ZONES):
+        page.get_by_role("button", name="Transit", exact=True).click()
+    expect(page.locator(".walk-report")).to_contain_text("Memuat zona")
+    page.get_by_role("button", name="Tol", exact=True).click()
+    page.get_by_role("button", name="Transit", exact=True).click()
+    pending.pop().continue_()
+    expect(page.locator(".walk-report")).to_contain_text("Data jalan kaki terbatas")
+    for tab in ("Tol", "Transit", "Tol", "Kereta + Tol"):
+        page.get_by_role("button", name=tab, exact=True).click()
+        if tab == "Tol":
+            expect(page.locator(".walk-report")).to_have_count(0)
+        else:
+            expect(page.locator(".walk-report")).to_contain_text("Data jalan kaki terbatas")
+        assert len(requests) == 1, (tab, requests)
+    page.close()
+    requests = []
+    page = start(browser, query="/?m=gabungan" + pin, requests=requests)
+    expect(page.locator(".walk-report")).to_contain_text("Data jalan kaki terbatas")
+    assert len(requests) == 1, requests
+    page.close()
+    print("A12 cold Tol 0, Transit 1, reused on tab changes, cold Gabungan 1")
+
+
 def loading(browser):
     page = start(browser)
     pending = []
@@ -151,6 +191,7 @@ def offline(browser):
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
+        toll(browser)
         loading(browser)
         for status, body in [(404, "{}"), (200, "<html/>"), (200, "{}")]:
             page = start(browser)
