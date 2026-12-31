@@ -2,7 +2,30 @@
 
 ## [Unreleased]
 
-## [8.3.0] - Menunggu persetujuan rilis
+### Backlog v8.4.1
+
+* Tinjau 9 stasiun dengan peringatan luas atau jumlah simpul, termasuk Pegangsaan Dua (3 simpul pada ketiga radius) dan Halim (jarak proyeksi 149,22 m). Periksa juga 21 titik stasiun di luar zona. Pindahkan tindak lanjut ke v8.5.0 hanya jika algoritma pembentuk zona perlu diubah.
+* Pantau ukuran `walk-isochrones.geojson`. Berkas saat ini berukuran 2.493.779 byte, tersisa sekitar 106 KB di bawah batas 2,6 MB.
+
+## [8.4.0] - 2026-12-31
+
+### LRT Jakarta fase 1B
+
+* Manggarai LRT kini terpisah dari Manggarai KRL. Proklamasi masuk dalam daftar 11 stasiun LRT Jakarta dan Pasar Pramuka keluar. Posisi Matraman LRT diperbarui. Pramuka BPKP berganti nama menjadi Pramuka dengan ID tetap `pramuka-bpkp`.
+* Trase Manggarai LRT–Pegangsaan Dua kini memakai 176 titik, sebelumnya 39. Ujung jalur rencana `plan-s` berpindah ke Manggarai LRT. Generator JUTPI mempertahankan koordinat lama S-09 dan S-10 agar data rencana JUTPI 3 tetap sama.
+* Tes jaringan memeriksa urutan 11 stasiun pada garis dan pemisahan Manggarai LRT dari simpul KRL. Jaringan rel kini mencakup 126 stasiun dan 12 lintasan.
+* Algoritma penilaian Transit dan SAW tidak berubah, tetapi skor di sekitar koridor LRT Jakarta fase 1B dapat bergeser akibat perubahan koordinat dan komposisi stasiun.
+
+### Zona jalan kaki
+
+* `walk-isochrones.geojson` memuat 378 zona rel dari ekstrak OSM `2026-12-30T21:21:26Z`. Manifest dan validator rel mengikuti jumlah baru. `tj-isochrones.geojson` tetap memakai 897 zona dari ekstrak OSM `2026-12-22T21:21:12Z`.
+* `ARCHITECTURE.md` membedakan kedua snapshot, mencatat asal fixture Ci Liwung dan memperbarui inventaris 20 dataset.
+
+### Keterbatasan yang diketahui
+
+* Di Pegangsaan Dua, luas zona jalan kaki tetap 2.714 m² pada radius 400, 800, dan 1.200 m.
+
+## [8.3.0] - 2026-12-31
 
 ### Added / Changed
 

@@ -289,7 +289,7 @@ Setiap operasi menunggu transaksi selesai sebelum menutup koneksi. Ekspor mengha
 
 Vite menyematkan pasangan hash SHA-256 untuk stasiun dan zona jalan kaki ke dalam build. Browser memeriksa setiap berkas melalui opsi `integrity` pada Fetch. Jika permintaan gagal tanpa pembatalan, aplikasi mencoba sekali lagi dengan URL baru dan `cache: reload`, tetap memakai hash yang sama. Zona yang gagal diverifikasi tidak dipakai.
 
-Precache juga memuat `planned-lines.geojson` (5.690 byte) dan `planned-stations.geojson` (24.659 byte). Aplikasi hanya meminta `jutpi3.geojson` untuk overlay. Generator JUTPI membaca titik rencana. Validator dan tes memakai kedua berkas rencana.
+Precache juga memuat `planned-lines.geojson` (5.692 byte) dan `planned-stations.geojson` (24.659 byte). Aplikasi hanya meminta `jutpi3.geojson` untuk overlay. Generator JUTPI membaca titik rencana. Validator dan tes memakai kedua berkas rencana.
 
 Cache runtime menyimpan respons HTTP 200. Data skor TJ, lapisan bus, tol, arteri dan zona jalan kaki dikecualikan dari precache. Pencarian alamat eksternal membutuhkan jaringan untuk kueri baru. Vite menghasilkan `dist/` untuk root `/`. `vercel.json` menangani rute SPA dan mencegah penggunaan salinan HTTP lama untuk `sw.js`.
 
