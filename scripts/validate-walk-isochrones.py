@@ -1,3 +1,5 @@
+import csv
+from decimal import Decimal
 import gzip
 import json
 from math import isfinite
@@ -36,6 +38,22 @@ def polygon(geometry):
     return poly
 
 
+def snapshot_warnings(current, baseline):
+    snap = current["snapMeters"]
+    if snap >= 140:
+        yield f"snap {snap} m (>= 140 m)"
+    if baseline is None:
+        yield "no v8.4.0 baseline"
+        return
+    if abs(Decimal(str(snap)) - Decimal(str(baseline["snapMeters"]))) > 25:
+        yield f"snap changed from {baseline['snapMeters']} to {snap} m"
+    if current["fallbackSnap"] != baseline["fallbackSnap"]:
+        yield f"fallbackSnap changed to {current['fallbackSnap']}"
+    for field, drop in (("areaM2", 30), ("reachableNodes", 40)):
+        if current[field] * 100 < baseline[field] * (100 - drop):
+            yield f"{field} fell from {baseline[field]} to {current[field]} (> {drop}%)"
+
+
 def validate():
     if not OUTPUT.exists():
         print("SKIP: walk-isochrones.geojson absent. Run fetch-osm-walk.py and build-walk-isochrones.py.")
@@ -44,6 +62,12 @@ def validate():
     require(len(raw) < 2_600_000, "Walking GeoJSON exceeds 2.6 MB")
     data = json.loads(raw)
     source = stations()
+    with (ROOT / "tests/fixtures/walk-v8.4.0.csv").open(encoding="utf8") as file:
+        baseline = {
+            row["stationId"]: dict(snapMeters=float(row["snapMeters"]), fallbackSnap=bool(int(row["fallbackSnap"])),
+                                   areaM2=int(row["areaM2"]), reachableNodes=int(row["reachableNodes"]))
+            for row in csv.DictReader(file)
+        }
     require(data["type"] == "FeatureCollection" and len(source) == 126 and
             len(data["features"]) == len(source) * 3, "Expected 126 stations and 378 zones")
     print(data.get("snapshot"), len(raw), "bytes,", len(gzip.compress(raw)), "gzip")
@@ -99,6 +123,8 @@ def validate():
                 print("Condet Utara", CONDET, key, radius, "inside:", inside,
                       "Ciliwung centreline clearance (m)", round(gap, 2))
                 require(not inside and gap > 0, "Ciliwung barrier breached at Pasar Minggu Baru")
+        for message in snapshot_warnings(p, baseline.get(key)):
+            print(f"::warning::Walking {key} (1200 m) {message}")
         if nodes[-1] < MIN_NODES:
             sparse.append((key, nodes[-1]))
         if areas[-1] < MIN_AREA:
