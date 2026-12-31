@@ -63,7 +63,34 @@ def save(page, name, errors):
     print(name, w, h, len(data), 'bytes, PNG OK, console clean', flush=True)
 
 
+def pegangsaan(browser, width):
+    page, _, errors = start(browser, '?m=rel&p=-6.15407,106.91347', width)
+    warning = page.locator('.score + .access-warning')
+    expect(warning).to_contain_text('Data jalan kaki terbatas')
+    expect(warning).to_contain_text('Jalur di sekitar stasiun ini belum terpetakan dengan baik. '
+                                    'Waktu berjalan sebenarnya belum dapat dipastikan.')
+    expect(warning).not_to_contain_text('di luar zona')
+    expect(page.locator('.score .gauge strong')).to_have_text('70')
+    expect(page.locator('.walk-report')).to_contain_text('356 m')
+    expect(page.locator('.nearest .walk-time').first).to_contain_text('5 menit jika jalurnya langsung')
+    assert warning.evaluate('e => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight')
+    p = panel(page)
+    lines = ['Pegangsaan Dua · 356 m garis lurus', 'Akses jalan kaki belum dapat dipastikan.',
+             'Data jaringan di sekitar stasiun terbatas.']
+    for line in lines:
+        expect(p).to_contain_text(line)
+    button(page, 'Salin Teks WA').click()
+    expect(p).to_contain_text('Teks WA disalin')
+    text = page.evaluate('navigator.clipboard.readText()')
+    assert all(line in text for line in lines) and 'di luar zona' not in text.lower()
+    save(page, 'pegangsaan-' + str(width), errors)
+    page.close()
+
+
 def verify(browser):
+    for width in (360, 1440):
+        pegangsaan(browser, width)
+
     page, requests, errors = start(browser, '?m=tj&p=-6.2,106.8,%ZZ&p=NaN,0')
     expect(button(page, 'Kereta')).to_have_attribute('aria-pressed', 'true')
     expect(button(page, 'Bagikan')).to_have_count(0)

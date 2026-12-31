@@ -101,14 +101,32 @@ def verify(page, mobile):
         drop(page)
         expect(panel).to_contain_text("Lebak Bulus")
         expect(panel).to_contain_text("Ruas terdekat terputus")
-        expect(panel).to_contain_text("Jalan yang terhubung di peta terbatas")
+        expect(panel).to_contain_text("Data jalan kaki terbatas")
         page.evaluate("void walkMap.setView([-6.245877,106.887297],16,{animate:false})")
         drop(page)
         expect(panel).to_contain_text("Halim")
         expect(panel).to_contain_text("149 m")
-        expect(panel).to_contain_text("Periksa akses stasiun")
+        expect(panel).to_contain_text("Data jalan kaki terbatas")
+        page.evaluate("void walkMap.setView([-6.4,106.8],16,{animate:false})")
+        drop(page)
+        expect(panel).to_contain_text("Pin A ke Depok")
+        expect(panel).to_contain_text("di luar zona 15 menit")
+        expect(page.locator(".access-warning")).to_have_count(0)
         assert len(requests) == 1
     assert not errors, errors
+    page.close()
+
+
+def loading(browser):
+    page = start(browser)
+    pending = []
+    page.route(ZONES, lambda r: pending.append(r))
+    with page.expect_request(ZONES):
+        drop(page)
+    expect(page.locator(".walk-report")).to_contain_text("Memuat zona")
+    expect(page.locator(".access-warning")).to_have_count(0)
+    pending.pop().continue_()
+    expect(page.locator(".walk-report button")).to_be_visible()
     page.close()
 
 
@@ -133,9 +151,10 @@ def offline(browser):
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
-        for status in (404, 200):
+        loading(browser)
+        for status, body in [(404, "{}"), (200, "<html/>"), (200, "{}")]:
             page = start(browser)
-            page.route(ZONES, lambda r: r.fulfill(status=status, body="{}"))
+            page.route(ZONES, lambda r: r.fulfill(status=status, body=body))
             drop(page)
             expect(page.locator(".walk-report")).to_contain_text("Belum tersedia")
             expect(page.locator(".walk-report button")).to_have_count(0)

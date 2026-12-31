@@ -3,6 +3,29 @@ import assert from 'node:assert/strict'
 import { intersects, wrapText } from '../src/lib/compare/receipt/layout.ts'
 import { project } from '../src/lib/compare/receipt/diagram.ts'
 import { buildReceipt } from '../src/lib/compare/receipt/builder.ts'
+import { walkingStatus } from '../src/lib/walkingStatus.ts'
+
+test('PNG Pegangsaan Dua memuat kedua baris status di dalam kanvas', () => {
+  const lines = []
+  const ctx = new Proxy({
+    measureText: text => ({ width: text.length * 15 }),
+    fillText: (text, x, y) => lines.push({ text, x, y }),
+  }, { get: (target, key) => target[key] ?? (() => {}) })
+  const { summary } = walkingStatus({ state: 'ready', meters: 356,
+    outer: { snapMeters: 44.9, reachableNodes: 3, areaM2: 2714, fallbackSnap: false } })
+  const pin = { label: 'Pegangsaan Dua', point: [106.91347, -6.15407], slot: 'A', score: 70,
+    nearest: { name: 'Pegangsaan Dua', point: [106.914138, -6.157205], distance: '356 m' }, walk: summary }
+  const verdict = 'Pegangsaan Dua · 356 m garis lurus'
+  const { steps, height } = buildReceipt(ctx, { mode: 'rel', title: 'Kereta', pins: [pin], verdict, caveats: [] }, [], new Date())
+  for (const draw of steps) draw(ctx)
+  let last = 0
+  for (const value of [verdict, 'Akses jalan kaki belum dapat dipastikan.', 'Data jaringan di sekitar stasiun terbatas.']) {
+    const { x, y } = lines.find(line => line.text === value)
+    assert(x >= 0 && x + ctx.measureText(value).width <= 1080)
+    assert(y > last + 26 && y < height - 26)
+    last = y
+  }
+})
 
 test('Wrap memisahkan kata, baris eksplisit dan karakter Unicode tanpa membuang teks', () => {
   const lines = wrapText('Kost A\nRumah Tebet 𠮷𠮷𠮷𠮷𠮷𠮷𠮷', 6, s => [...s].length)

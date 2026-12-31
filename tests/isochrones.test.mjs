@@ -72,9 +72,16 @@ test('Reject malformed, incomplete, unknown, duplicate and out-of-bounds zones',
   assert.throws(() => indexZones({type:'FeatureCollection', features:[]}, network))
 })
 
-test('Missing data and an HTML rewrite reject the optional request', async t => {
-  t.mock.method(globalThis, 'fetch', async () => new Response('', {status:404}))
-  await assert.rejects(loadZones(network, new AbortController().signal))
-  fetch.mock.mockImplementation(async () => new Response('<html>'))
-  await assert.rejects(loadZones(network, new AbortController().signal))
+test('HTTP, HTML rewrite, kegagalan jaringan dan validasi menolak pemuatan zona', async t => {
+  const request = t.mock.method(globalThis, 'fetch')
+  for (const [response, error] of [
+    [new Response('', { status: 503 }), /belum tersedia/],
+    [new Response('<html>', { headers: { 'content-type': 'text/html' } }), SyntaxError],
+    [Response.json({ ...collection(), features: [] }), /tidak valid/],
+  ]) {
+    request.mock.mockImplementation(async () => response)
+    await assert.rejects(loadZones(network, new AbortController().signal), error)
+  }
+  request.mock.mockImplementation(async () => { throw new TypeError('Offline') })
+  await assert.rejects(loadZones(network, new AbortController().signal), /Offline/)
 })
