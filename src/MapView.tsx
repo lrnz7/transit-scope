@@ -1,4 +1,5 @@
 import { metersText } from './lib/distance'
+import type { GateGroup } from './lib/gateDisplay'
 import { pinLayout } from './lib/pinLayout'
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ComponentProps } from 'react'
 import { createPortal } from 'react-dom'
@@ -97,7 +98,9 @@ function focusPins(map: L.Map, reports: (Report | null)[]) {
 export type MapNavigation = { point: Position; fly: boolean } | { fitPins: true } | 'reset' | null
 
 interface Props extends RoadLayers, PinLayerProps {
+  gateGroups?: GateGroup[][]
   admin?: LoadedAdminLayer
+  dismissHighlight?: () => void
   adminPoints: (Position | null)[]
   onDetailChange: (detailed: boolean) => void
   tj: boolean
@@ -120,7 +123,7 @@ interface Props extends RoadLayers, PinLayerProps {
 }
 
 export function MapView(props: Props) {
-  const { base, navigation, comparing, network, reports, active, selected, modes, place, picking } = props
+  const { base, navigation, comparing, network, reports, active, selected, modes, place, picking, dismissHighlight } = props
   const lastNavigation = useRef<Props['navigation']>(null)
   const element = useRef<HTMLDivElement>(null)
   const scale = useRef<HTMLSpanElement>(null)
@@ -257,13 +260,16 @@ export function MapView(props: Props) {
       if (picking) place([e.latlng.lng, e.latlng.lat])
       else if (resetBus.current) resetBus.current()
       else if (!tjHit.current?.(e) && !planHit.current?.(e) && !tollHit.current?.(e) &&
-        !futureHit.current?.(e)) place([e.latlng.lng, e.latlng.lat])
+        !futureHit.current?.(e)) {
+        if (dismissHighlight) dismissHighlight()
+        else place([e.latlng.lng, e.latlng.lat])
+      }
     }
     map.on('click', drop)
     return () => {
       map.off('click', drop)
     }
-  }, [map, place, picking])
+  }, [map, place, picking, dismissHighlight])
   useEffect(() => {
     if (map && selected)
       focusPoint(map, selected.geometry.coordinates, Math.max(homeZoom(), map.getZoom()))
@@ -392,7 +398,8 @@ export function MapView(props: Props) {
           }
         }}
       />
-      {map && props.admin && <props.admin.Layer osm={base === 'osm'} map={map} data={props.admin.data} points={props.adminPoints} />}
+      {map && props.admin && <props.admin.Layer osm={base === 'osm'} map={map} data={props.admin.data}
+        enabled={props.admin.enabled} highlight={props.admin.highlight} points={props.adminPoints} />}
       {map && props.planned && (
         <PlanBoundary key={props.planAttempt} map={map} report={props.onPlanState}
           makeSpace={props.makeSpace} filters={props.planned} hit={planHit} />
@@ -518,6 +525,7 @@ function Markers({
   active,
   network,
   nearest,
+  gateGroups,
   selected,
   modes,
   inspect,
@@ -704,19 +712,22 @@ function Markers({
   }
 
   const labeled: L.Point[] = []
-  const gateLabels = report && nearest[active]?.map(({ name, coordinates, meters }, index) => {
+  const gateLabels = report && gateGroups?.[active]?.map(({ name, road, accesses, start }) => {
+    const { coordinates, meters } = accesses[0]
     const pt = pos(coordinates)
-    const first = index === 0
-    if ((!first && !available.contains(pt)) || labeled.some(other => other.distanceTo(pt) < 40)) return null
-    const width = mobile() ? 120 : Math.min(216, Math.max(124, name.length * 8))
-    const height = 15 * (1 + Math.ceil(name.length * 8 / width))
-    const target = placeLabel(pt, width, height, first, 16)
+    const first = start === 0
+    if (!road && ((!first && !available.contains(pt)) || labeled.some(other => other.distanceTo(pt) < 40))) return null
+    const width = road ? (mobile() ? 146 : 182) : mobile() ? 120 : Math.min(216, Math.max(124, name.length * 8))
+    const height = road ? 72 : 15 * (1 + Math.ceil(name.length * 8 / width))
+    const target = placeLabel(pt, width, height, first || !!road, 16)
     if (!target) return null
     labeled.push(pt)
     return (
-      <span className="station-tag gate-tag" key={name} style={{ ...css(target), maxWidth: width }}>
+      <span className="station-tag gate-tag" key={start} style={{ ...css(target), maxWidth: width }}>
         <b>{name}</b>
-        {metersText(meters)} garis lurus
+        {road && <span className="block">{road}</span>}
+        {accesses.length > 1 ? '2 akses · ' + accesses.map(a => metersText(a.meters)).join(' / ')
+          : metersText(meters) + ' garis lurus'}
       </span>
     )
   })

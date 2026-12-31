@@ -1,12 +1,13 @@
 import { Fragment, useState } from 'react'
+import { ArrowUpRight } from '@phosphor-icons/react'
 import {
   rankAlternatives,
   sawCsv,
   slots,
   weights,
   type Alternative,
-  type NearestGates,
 } from './lib/saw'
+import type { GateGroup } from './lib/gateDisplay'
 import { arterialDetail, metersText, arterialLabel } from './lib/distance'
 import { rating } from './lib/scoring'
 import type { IndexTab } from './AccessIndex'
@@ -15,23 +16,32 @@ function pinLabel(index: number, label: string) {
   return label === 'Pin ' + slots[index] ? label : slots[index] + ' · ' + label
 }
 
-export function GateList({ row, gates }: { row: Alternative; gates: NearestGates[number] }) {
+export function GateList({ row, groups }: { row: Alternative; groups: GateGroup[] }) {
   const [lon, lat] = row.point
-  if (!gates.length) return null
+  if (!groups.length) return null
   return (
     <ol className="gate-list" aria-label={'Akses masuk tol terdekat, jarak garis lurus dari Pin ' + slots[row.index]}>
-      {gates.map(({ name, meters, coordinates: [x, y] }, i) => (
-        <li key={i}>
-          <span>{name}</span>
-          <span>{metersText(meters)}</span>
-          <a
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={'Rute ke ' + name + ' dari Pin ' + slots[row.index] + ', pilihan ' + (i + 1)}
-            href={`https://www.google.com/maps/dir/?api=1&origin=${lat},${lon}&destination=${y},${x}`}
-          >
-            Rute ↗
-          </a>
+      {groups.map(({ name, road, separation, start, accesses }) => (
+        <li key={start} className={road ? 'gate-road' : undefined}>
+          {road && <div>
+            <b>{name}</b>
+            <small>{road}{separation && ' · Jarak antarakses ' + separation}</small>
+          </div>}
+          {accesses.map(({ meters, coordinates: [x, y] }, i) => (
+            <div className="gate-route" key={i}>
+              <span>{road ? 'Akses ' + (start + i + 1) : name}</span>
+              <span>{metersText(meters)}</span>
+              <a
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={'Rute ke ' + name + (road ? ' ' + road : '') + ' dari Pin ' + slots[row.index] +
+                  ', pilihan ' + (start + i + 1)}
+                href={`https://www.google.com/maps/dir/?api=1&origin=${lat},${lon}&destination=${y},${x}`}
+              >
+                Rute <ArrowUpRight className="inline" aria-hidden />
+              </a>
+            </div>
+          ))}
         </li>
       ))}
     </ol>
@@ -43,14 +53,14 @@ export function Ranking({
   active,
   choose,
   remove,
-  nearest,
+  gateGroups,
   tab,
 }: {
   rows: Alternative[]
   active: number
   choose: (i: number) => void
   remove: (i: number) => void
-  nearest: NearestGates
+  gateGroups: GateGroup[][]
   tab: IndexTab
 }) {
   const [expanded, setExpanded] = useState<number | null>(null)
@@ -106,7 +116,7 @@ export function Ranking({
                         {arterialMeters == null ? 'Jalan utama –' : arterialLabel(row.point, arterialMeters)}
                       </span>}
                     </div>
-                    {tab !== 'Transit' && <GateList row={row} gates={nearest[index]} />}
+                    {tab !== 'Transit' && <GateList row={row} groups={gateGroups[index]} />}
                   </td>
                 </tr>
               )}

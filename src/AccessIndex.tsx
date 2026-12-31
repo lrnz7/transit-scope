@@ -3,6 +3,7 @@ import { supportsPopover } from './lib/popover'
 import { useRef, useState, type CSSProperties } from 'react'
 import { presets, slots, weights, type Alternative, type NearestGates } from './lib/saw'
 import { GateList } from './Ranking'
+import type { GateGroup } from './lib/gateDisplay'
 import { PeekRegion, PinLocation, RegionRetry } from './PinLocation'
 import { metersText, arterialLabel } from './lib/distance'
 import { rating } from './lib/scoring'
@@ -15,6 +16,7 @@ type Props = {
   setPercent: (percent: number) => void
   tab: 'Tol' | 'Gabungan'
   nearest: NearestGates
+  gateGroups: GateGroup[][]
   loadingRoads: boolean
   gatesReady: boolean
   rows: Alternative[]
@@ -95,6 +97,7 @@ export function AccessIndex({
   setPercent,
   tab,
   nearest,
+  gateGroups,
   loadingRoads,
   gatesReady,
   rows,
@@ -217,7 +220,7 @@ export function AccessIndex({
         rows.map((row) => (
           <div className="gate-group" key={row.index}>
             {comparing && <b>{row.label}</b>}
-            <GateList row={row} gates={nearest[row.index]} />
+            <GateList row={row} groups={gateGroups[row.index]} />
           </div>
         ))}
       {combined ? (

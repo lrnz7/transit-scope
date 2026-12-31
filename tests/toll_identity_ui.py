@@ -11,6 +11,42 @@ UNNAMED = [g for g in GATES if not g["properties"]["name"]]
 UNKNOWN, = [g for g in UNNAMED if not g["properties"].get("highway_name")]
 
 
+def kosambi(browser, width, height):
+    page = start(browser, width, height)
+    east = "Jl. M. Husni Thamrin"
+    west = "Jl. Raya Kosambi Barat"
+    coords = {g["properties"]["osm_ref"]: g["geometry"]["coordinates"] for g in GATES}
+    for node, order, meters in [
+        ("7946410271", ["7946410271", "13962275667", "12254426164"], ["0 m", "35 m", "1,2 km"]),
+        ("12254426164", ["12254426164", "13962275667", "7946410271"], ["0 m", "1,2 km", "1,2 km"]),
+    ]:
+        lon, lat = coords["node/" + node]
+        page.goto(f"{URL}/?m=tol&p={lat},{lon}")
+        expect(page.locator(".index-score strong")).to_have_text("100/100")
+        labels = page.locator(".gate-tag:visible")
+        expect(labels).to_have_count(2)
+        expect(labels.filter(has_text=east)).to_contain_text("2 akses")
+        expect(labels.filter(has_text=west)).to_have_count(1)
+        if width < 760:
+            button(page, "Buka laporan lengkap").click()
+        rows = page.locator(".gate-list li")
+        expect(rows).to_have_count(2)
+        expect(rows.filter(has_text=east).locator("a")).to_have_count(2)
+        expect(rows.filter(has_text=east)).to_contain_text("Jarak antarakses 34,7 m")
+        expect(rows.filter(has_text=west).locator("a")).to_have_count(1)
+        routes = page.locator(".gate-route")
+        expect(routes.locator("span:last-of-type")).to_have_text(meters)
+        for index, target in enumerate(order):
+            link = routes.nth(index).get_by_role("link")
+            expect(link).to_be_visible()
+            x, y = coords["node/" + target]
+            assert link.get_attribute("href").endswith(f"origin={lat},{lon}&destination={y},{x}")
+            assert f"pilihan {index + 1}" in link.get_attribute("aria-label")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.close()
+    print(width, "Kosambi east/west labels, distances, route order and scores OK")
+
+
 def verify(browser, width, height):
     page = start(browser, width, height)
     errors = []
@@ -116,4 +152,5 @@ if __name__ == "__main__":
         chromium = pw.chromium.launch(executable_path=os.getenv("CHROMIUM", "/usr/bin/chromium"))
         for size in [(1440, 900), (390, 844), (360, 740)]:
             verify(chromium, *size)
+            kosambi(chromium, *size)
         chromium.close()

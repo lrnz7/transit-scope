@@ -10,6 +10,7 @@ PARSER = "/adminBoundaries-"
 CANVAS = "/AdminLayer-"
 LINES = ".leaflet-admin-lines-pane canvas"
 TINT = ".leaflet-admin-tint-pane canvas"
+HIGHLIGHT = ".leaflet-admin-highlight-pane canvas"
 PIN = "-6.355722,106.8312697"
 
 
@@ -45,7 +46,8 @@ def layers(page, show=True):
 def observe(page):
     page.evaluate("""() => {
       L.Canvas.addInitHook(function() {
-        if (this.options.pane === 'admin-lines') this.once('add', () => window.view = this._map)
+        if (['admin-lines','admin-highlight'].includes(this.options.pane))
+          this.once('add', () => window.view = this._map)
       })
       window.paths = pane => Object.values(view._layers)
         .filter(l => l instanceof L.Path && l.options.pane === pane)
@@ -112,6 +114,144 @@ def check(browser, width, height):
     assert not errors, errors
     print(width, "ON/OFF/ON: 1 request, zoom, keyboard, click-through, Hanya ini OK")
     page.close()
+
+
+def highlight(browser, width, height):
+    page, requests, errors = start(browser, width, height)
+    mobile = width < 760
+    page.goto(URL)
+    expect(page.locator(".station").first).to_be_attached()
+    assert counts(requests) == (0, 0, 0)
+    observe(page)
+    page.evaluate("""() => {
+      window.fits = []
+      const fit = L.Map.prototype.fitBounds
+      L.Map.prototype.fitBounds = function(bounds, options) {
+        fits.push(options)
+        return fit.call(this, bounds, options)
+      }
+    }""")
+    search = page.locator("#search")
+    search.fill("Bekasi")
+    expect(page.locator(".region-result")).to_have_count(2)
+    assert counts(requests) == (1, 1, 0)
+    search.fill("Kabupaten Bogor")
+    page.locator(".region-result").press("Enter")
+    expect(page.locator(HIGHLIGHT)).to_have_count(1)
+    expect(page.locator(".pin")).to_have_count(0)
+    page.wait_for_function("fits.length === 1")
+    assert counts(requests) == (1, 1, 1)
+    expect(page.locator(LINES + "," + TINT)).to_have_count(0)
+    close = button(page, "Tutup sorotan")
+    expect(close).to_be_focused()
+    close.click()
+    expect(page.locator(HIGHLIGHT)).to_have_count(0)
+    search.fill("Jakarta Pusat")
+    page.locator(".region-result").click()
+    expect(page.locator(HIGHLIGHT)).to_have_count(1)
+    search.fill("Depok")
+    expect(page.locator(HIGHLIGHT)).to_have_count(0)
+    search.press("Escape")
+    # Place a Pin at Monas without reloading the resources.
+    page.evaluate("() => {view.setView([-6.1754,106.8272],15,{animate:false}); fits.length = 0}")
+    page.locator(".map").press("Enter")
+    chip = page.locator(".region-chip:visible")
+    expect(chip).to_have_text("Jakarta Pusat · DKI Jakarta")
+    before = page.locator(".pin-location").text_content()
+    score = page.locator(".gauge strong").text_content()
+    chip.press("Space")
+    expect(chip).to_have_attribute("aria-pressed", "true")
+    page.wait_for_function("fits.length === 1")
+    assert page.evaluate("""mobile => {
+      const p = paths('admin-highlight')[0], b = p.getBounds()
+      const nw = view.latLngToContainerPoint(b.getNorthWest())
+      const se = view.latLngToContainerPoint(b.getSouthEast())
+      const box = sel => document.querySelector(sel).getBoundingClientRect()
+      return !p.options.interactive && p.options.fillOpacity === .12 &&
+        nw.y > box('.region-notice').bottom && se.x < box('.map-tools').left &&
+        (mobile ? se.y < box('.sheet').top : nw.x > box('.panel').right)
+    }""", mobile)
+    chip.click()
+    expect(page.locator(HIGHLIGHT)).to_have_count(0)
+    chip.press("Enter")
+    expect(page.locator(HIGHLIGHT)).to_have_count(1)
+    page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r())))")
+    assert page.evaluate("fits.length") == 1
+    page.keyboard.press("Escape")
+    expect(chip).to_be_focused()
+    expect(chip).to_have_attribute("aria-pressed", "false")
+    if not mobile:
+        switch = layers(page)
+        switch.click()
+        layers(page, False)
+        expect(page.locator(TINT)).to_have_count(1)
+        styles = """() => paths('admin-lines').map(p => {
+          const {color, weight, opacity, dashArray} = p.options
+          return [color, weight, opacity, dashArray]
+        })"""
+        before_styles = page.evaluate(styles)
+        before_labels = page.locator(".admin-label").count()
+        chip.click()
+        expect(page.locator(TINT)).to_have_count(0)
+        expect(page.locator(HIGHLIGHT)).to_have_count(1)
+        close.click()
+        expect(page.locator(TINT)).to_have_count(1)
+        assert page.evaluate(styles) == before_styles
+        assert page.locator(".admin-label").count() == before_labels
+    if mobile:
+        button(page, "Buka laporan lengkap").click()
+        page.locator(".pin-region button").tap()
+    else:
+        chip.click()
+    expect(page.locator(HIGHLIGHT)).to_have_count(1)
+    tap = page.touchscreen.tap if mobile else page.mouse.click
+    x, y = page.evaluate("() => view.latLngToContainerPoint([-6.19,106.84])").values()
+    tap(x, y)
+    expect(page.locator(HIGHLIGHT)).to_have_count(0)
+    assert page.locator(".pin-location").text_content() == before
+    assert page.locator(".gauge strong").text_content() == score
+    tap(x, y)
+    expect(page.locator(".pin-location")).not_to_have_text(before)
+    page.goto(f"{URL}/?m=rel&p={PIN}&p=-6.395033,106.845205")
+    if mobile:
+        button(page, "Buka laporan lengkap").click()
+    expect(page.locator("button button")).to_have_count(0)
+    page.locator(".slot-pair .region-chip").last.click()
+    expect(page.locator(".region-notice")).to_contain_text("Kota Depok")
+    expect(button(page, "Pin A")).to_have_attribute("aria-pressed", "true")
+    button(page, "Pin B").click()
+    expect(page.locator(".region-notice")).to_have_count(0)
+    assert not errors, errors
+    page.close()
+    print(width, "0/0/0, search, padded fit once, single and A/B chips, double tap, keyboard OK")
+
+
+def highlight_failure(browser):
+    page, _, errors = start(browser)
+    page.route("**/AdminLayer-*.js", lambda r: r.abort())
+    page.goto(f"{URL}/?m=rel&p={PIN}")
+    chip = page.locator(".pin-region button")
+    expect(chip).to_be_visible()
+    before = page.locator(".gauge strong").text_content()
+    chip.click()
+    expect(page.locator(".region-notice [role=alert]")).to_be_visible()
+    expect(chip).to_have_attribute("aria-pressed", "false")
+    assert page.locator(".gauge strong").text_content() == before
+    button(page, "Tutup sorotan").click()
+    expect(chip).to_be_focused()
+    assert not errors, errors
+    page.close()
+    page, requests, errors = start(browser)
+    page.goto(URL)
+    expect(page.locator(".station").first).to_be_attached()
+    page.context.set_offline(True)
+    page.locator("#search").fill("Depok")
+    expect(page.locator(".results")).to_contain_text("Wilayah belum termuat")
+    expect(page.locator(".region-notice")).to_have_count(0)
+    assert counts(requests)[2] == 0
+    assert not errors, errors
+    page.close()
+    print("Canvas failure and offline search without cache OK")
 
 
 def mobile_region(browser, width, height):
@@ -300,6 +440,9 @@ def offline(browser):
     expect(switch).not_to_be_checked()
     page.locator(".map").press("Enter")
     expect(page.locator(".pin-region")).to_have_text("Jakarta Pusat · DKI Jakarta")
+    page.locator(".pin-region button").click()
+    expect(page.locator(HIGHLIGHT)).to_have_count(1)
+    button(page, "Tutup sorotan").click()
     switch.click()
     expect(page.locator(LINES)).to_have_count(1)
     assert not errors, errors
@@ -310,6 +453,9 @@ def offline(browser):
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM", "/usr/bin/chromium"))
+        for size in [(360, 740), (390, 844), (1440, 900)]:
+            highlight(browser, *size)
+        highlight_failure(browser)
         for size in [(1440, 900), (390, 844), (768, 1024), (360, 740)]:
             check(browser, *size)
         for size in [(390, 844), (360, 740)]:
