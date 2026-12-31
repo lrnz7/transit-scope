@@ -193,8 +193,8 @@
     "required": true,
     "expectedFeatures": 378,
     "source": "OpenStreetMap via Geofabrik",
-    "snapshot": "2026-12-22T21:21:12Z",
-    "sha256": "b5df71d041863e09455981ae807cabceb34602b214d93edf7680f3842272bfbd",
+    "snapshot": "2026-12-30T21:21:26Z",
+    "sha256": "196a86c6e773f4b21d9ec8d835d39d13438549242a9cd642497d0264ad4cf336",
     "dependsOn": ["stations"],
     "knownWarnings": []
   },
