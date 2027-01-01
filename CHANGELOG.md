@@ -2,6 +2,30 @@
 
 ## [Unreleased]
 
+## [9.0.0] - 2027-01-02
+
+Rilis milestone performa peta, konsistensi antarmuka mobile, penguatan mode Bandingkan, dan tautan rute Google Maps. Tidak ada *breaking change* pada rumus skor maupun aturan domain cakupan GIS (perubahan domain dan perbaikan batas perairan ditunda ke `v9.1.0`).
+
+### Performa & Renderer Peta
+- Memigrasikan 280 marker gerbang tol dari DOM (`L.marker`/`divIcon`) ke Canvas dengan *viewport bounds culling* (`pad(0.1)`), ukuran bertingkat per zoom (`<12`: 8 px, `12–12,9`: 14 px, `≥13`: 20 px dengan label `.gate-tag` ter-collision), dan radius sentuh `22 px` (`coarse pointer`) / `10 px` (mouse).
+- Memisahkan layer persisten koridor utama dari cache `median` & `ramp` agar tidak rebuild ulang saat melintasi zoom 13 (pemrosesan fitur GeoJSON skenario zoom 12–14 turun dari `7.038` menjadi `44`).
+- Menambahkan cache pengukuran lebar teks (`mapLabels.ts`), cache rect panel per frame, dan throttle `requestAnimationFrame` untuk hover jalur rel (pembacaan rect burst 80 `mousemove` turun dari `1.200` menjadi `15`).
+
+### Antarmuka, Header 1-Pin & Mode Bandingkan
+- Menyatukan struktur header 1-pin lintas `Kereta`, `TransJakarta`, `Tol`, dan `Kereta + Tol` dengan datum rata kiri identik, urutan **Wilayah → Koordinat** (5 desimal, `tabular-nums`), tombol `Salin` (dengan fallback auto-select bila Clipboard API gagal), dan `.region-chip` transparan dengan target sentuh `44 px`.
+- Mengurangi duplikasi label identitas pin pada header mode dan blok akses.
+- Menambahkan indikator mode aktif *sticky* pada mode Bandingkan, mempertahankan *stable sort* & pemilih khusus TransJakarta, menambahkan mikro-subtext tujuan terdekat/jarak di baris `Ranking`, menjaga `Bagikan` di header perbandingan, dan memberi gap `10 px` antara angka skor dan tombol hapus `×` (`44×44 px`).
+
+### Tautan Rute Google Maps
+- Menambahkan helper bersama `src/lib/directions.ts` berbasis koordinat `lat,lng` dengan mempertahankan chevron `>` menuju *Station Inspector*.
+- `Kereta`: `travelmode=walking` untuk jarak lurus `≤ 2.500 m`, dan `Lihat arah` tanpa `travelmode=walking` di atas `2.500 m`, disertai catatan bahwa tujuan mengarah ke titik stasiun (bukan koordinat pintu masuk terpisah).
+- `TransJakarta`: `travelmode=walking` ke halte naik terjangkau (`≤ 1.200 m`); tidak ditampilkan bila tidak ada halte naik terjangkau.
+- `Tol`: parameter `travelmode=driving` di akhir URL.
+- `Kereta + Tol`: dua tautan terpisah menuju stasiun dan gerbang tol terdekat.
+
+### Dokumentasi & Hak Cipta
+- Memperbarui tahun hak cipta ke `2027`.
+
 ### Persiapan v8.4.2
 
 * Panel Kampung Bandan menampilkan Rajawali dan Angke dalam satu baris Cikarang Line. Sisi tanpa stasiun tetangga bertuliskan “Akhir segmen”.

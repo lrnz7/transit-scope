@@ -26,9 +26,9 @@ import { radii, type Report } from './lib/scoring'
 class PlanBoundary extends Component<ComponentProps<typeof import('./JutpiLayer').default>> {
   // Retry mounts a fresh lazy component so a rejected import is not reused.
   Layer = lazy(() => import('./JutpiLayer'))
-  state = {failed:false}
-  static getDerivedStateFromError() { return {failed:true} }
-  componentDidCatch() { this.props.report({status:'error',visibleCount:0}) }
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  componentDidCatch() { this.props.report({ status: 'error', visibleCount: 0 }) }
   render() {
     const Layer = this.Layer
     return this.state.failed ? null : <Suspense fallback={null}><Layer {...this.props} /></Suspense>
@@ -318,7 +318,7 @@ export function MapView(props: Props) {
     function show(event: L.LeafletMouseEvent) {
       cancelAnimationFrame(frame)
       if (event.originalEvent.buttons || resetBus.current ||
-          (event.originalEvent.target instanceof Element && event.originalEvent.target.closest('.station'))) return hide()
+        (event.originalEvent.target instanceof Element && event.originalEvent.target.closest('.station'))) return hide()
       const names = new Set<string>()
       const radius = event.type === 'click' ? 10 : 5
       for (const [path, name] of railPaths.current) {
@@ -445,7 +445,7 @@ export function MapView(props: Props) {
       {map && createPortal(<Markers {...props} map={map} />, map.getPane('markerPane')!)}
       <div className="credit">
         <span className="map-author">
-          <span className="scale-bar" ref={scale} />© Lorenzo Calvin (2026)
+          <span className="scale-bar" ref={scale} />© Lorenzo Calvin (2027)
         </span>
         {map && <Hotspot map={map} network={network} enabled={props.hotspot} />}
         {missingTiles && <span role="status">Peta jalan tidak tersedia</span>}
@@ -565,7 +565,7 @@ function Markers({
   modes,
   inspect,
 }: Props & { map: L.Map }) {
-  const measure = useRef(() => {})
+  const measure = useRef(() => { })
   const observer = useRef<ResizeObserver | null>(null)
   const observed = useRef(new Set<Element>())
   useLayoutEffect(() => {
@@ -659,17 +659,17 @@ function Markers({
   const { x: w, y: h } = map.getSize()
   const frame = mobile()
     ? {
-        left: 4,
-        top: 68,
-        right: w - 4,
-        bottom: h - (selected ? 188 : h <= 565 ? 167 : 247),
-      }
+      left: 4,
+      top: 68,
+      right: w - 4,
+      bottom: h - (selected ? 188 : h <= 565 ? 167 : 247),
+    }
     : {
-        left: w >= 990 ? 380 : 344,
-        top: 6,
-        right: w - 6,
-        bottom: h - 22,
-      }
+      left: w >= 990 ? 380 : 344,
+      top: 6,
+      right: w - 6,
+      bottom: h - 22,
+    }
   const available = L.bounds(toLayer(frame.left, frame.top), toLayer(frame.right, frame.bottom))
   const controls = [L.bounds(toLayer(w - 85, frame.bottom - 200), toLayer(w, h))]
   if (w >= 970) controls.push(L.bounds(toLayer(w - 352, 0), toLayer(w, 535)))

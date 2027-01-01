@@ -383,7 +383,7 @@ function FutureTollSamples() {
 const noModes: string[] = []
 const noGates: ReturnType<typeof nearestGates>[] = []
 
-const loadingPlan: PlanState = {status:'loading',visibleCount:0}
+const loadingPlan: PlanState = { status: 'loading', visibleCount: 0 }
 
 function Filters({
   admin,
@@ -821,87 +821,87 @@ function Method({ save, tj }: { save?: () => void; tj: boolean }) {
             </button>
           </div>
           {tj ? <TjMethod /> : <>
-          <p>
-            Skor dan daftar stasiun memakai jarak garis lurus dari pin. Waktu di daftar memakai
-            kecepatan {metersPerMinute} m/menit dan dibulatkan ke atas.
-          </p>
-          <h3>Zona jalan kaki</h3>
-          <p>
-            Zona mengikuti jalan yang terhubung di peta hingga 400 m, 800 m, dan 1,2 km
-            dari titik akses yang dipilih di dekat stasiun. Batasnya mencakup sekitar 28 m di sisi
-            jalan. Zona ini memberi perkiraan akses dan tidak mengubah skor.
-          </p>
-          <h3>Skor Kedekatan Transit</h3>
-          <p>
-            Hanya moda aktif yang masuk hitungan. Lingkaran menunjukkan radius 400 m, 800 m, dan
-            1,5 km.
-          </p>
-          <p>
-            <b>Jarak terdekat.</b> Hingga 400 m mendapat 60 poin. Dari 401 sampai 800 m, poin turun
-            dari 59 ke 45. Dari 801 m sampai 1,5 km, poin turun dari 44 ke 20. Setelah itu, poin
-            turun dari 19 ke 0 pada 3 km. Penurunan di tiap rentang bersifat linear.
-          </p>
-          <p>
-            <b>Keragaman moda.</b> Dalam 1,5 km, satu moda memberi 10 poin, dua moda 18 poin, dan
-            tiga moda atau lebih 25 poin.
-          </p>
-          <p>
-            <b>Transit.</b> Setidaknya satu stasiun transit dalam 1,5 km memberi 15 poin.
-          </p>
-          <p>Skor 85–100 berarti sangat baik, 70–84 baik, 45–69 cukup, dan di bawah 45 terbatas.</p>
-          <p>
-            Bandingkan 2–5 pin dengan filter dan bobot yang sama. Tabel mengurutkan skor indeks
-            aktif dari tertinggi.
-          </p>
-          <h3>Akses masuk tol</h3>
-          <p>
-            Jarak garis lurus dihitung ke pangkal akses masuk tol dari jalan umum.
-            Titiknya bisa sebelum gardu pembayaran. Skor turun dari 100 di titik masuk
-            hingga 0 pada jarak 5 km. Arah jalan dan kemacetan belum diperhitungkan.
-          </p>
-          <p>
-            Hanya akses masuk ke jalur tol aktif yang dihitung. Garis di peta menunjukkan
-            jalurnya. Dari 280 titik akses, 79 belum tercatat namanya. Untuk titik ini,
-            Jangkau menampilkan nama ruas jika tersedia.
-          </p>
-          <p>
-            Data tol 28 Des 2026 hingga 6,89° LS.<br />
-            Dua titik Kosambi 2 diperbarui 29 Des.
-          </p>
-          <h3>Konstruksi &amp; rencana tol</h3>
-          <p>
-            Data OpenStreetMap (OSM) ini baru dimuat saat kamu menyalakan lapisannya.
-            Garis putus-putus hanya untuk referensi dan tidak memengaruhi skor.
-            Status ruas belum diverifikasi BPJT. {futureSource}. Jika ada, tanggal
-            “Cek OSM terakhir” di peta hanya berlaku untuk ruas yang kamu pilih.
-          </p>
-          <h3>Kereta + Tol</h3>
-          <p>
-            Skor kereta dan tol dijumlahkan sesuai bobot pilihanmu. Jarak garis lurus ke jalan
-            utama terdekat menentukan potongan. Jalan tol tidak termasuk. Hingga 250 m, skor
-            tetap. Potongan naik bertahap hingga 25% pada 2 km, lalu tetap. Skor dibulatkan
-            setelah potongan. Tanpa data jalan utama, skor masih sementara.
-          </p>
-          <p>
-            Batas data jalan utama diperluas ke barat, selatan, dan timur hingga mencakup
-            semua titik akses tol. Batas utara tetap. Di tiga sudut wilayah berbentuk persegi
-            panjang ini, jalan utama terdekat masih berjarak 6–15 km.
-          </p>
-          <p>
-            Jangkau memakai dua kelas jalan di OpenStreetMap untuk memperkirakan letak
-            jalan arteri utama. Di sekitar Kosambi 2, skor bisa tetap terpotong jika arteri
-            jauh dari pin, meski jalan lain ada di dekatnya.
-          </p>
-          <p>
-            Skor di bawah 45 tergolong terbatas, 45–69 cukup, 70–84 baik, dan 85–100 sangat baik.
-          </p>
-          <p>
-            Jika kedua skor di bawah 40, Jangkau menampilkan “Akses terbatas”.
-            Untuk lokasi lainnya, selisih minimal 20 poin menentukan kategori.
-            Skor kereta yang lebih tinggi berarti “Akses kereta lebih unggul”.
-            Skor tol yang lebih tinggi berarti “Akses tol lebih unggul”.
-            Selisih di bawah 20 poin berarti “Akses seimbang”.
-          </p>
+            <p>
+              Skor dan daftar stasiun memakai jarak garis lurus dari pin. Waktu di daftar memakai
+              kecepatan {metersPerMinute} m/menit dan dibulatkan ke atas.
+            </p>
+            <h3>Zona jalan kaki</h3>
+            <p>
+              Zona mengikuti jalan yang terhubung di peta hingga 400 m, 800 m, dan 1,2 km
+              dari titik akses yang dipilih di dekat stasiun. Batasnya mencakup sekitar 28 m di sisi
+              jalan. Zona ini memberi perkiraan akses dan tidak mengubah skor.
+            </p>
+            <h3>Skor Kedekatan Transit</h3>
+            <p>
+              Hanya moda aktif yang masuk hitungan. Lingkaran menunjukkan radius 400 m, 800 m, dan
+              1,5 km.
+            </p>
+            <p>
+              <b>Jarak terdekat.</b> Hingga 400 m mendapat 60 poin. Dari 401 sampai 800 m, poin turun
+              dari 59 ke 45. Dari 801 m sampai 1,5 km, poin turun dari 44 ke 20. Setelah itu, poin
+              turun dari 19 ke 0 pada 3 km. Penurunan di tiap rentang bersifat linear.
+            </p>
+            <p>
+              <b>Keragaman moda.</b> Dalam 1,5 km, satu moda memberi 10 poin, dua moda 18 poin, dan
+              tiga moda atau lebih 25 poin.
+            </p>
+            <p>
+              <b>Transit.</b> Setidaknya satu stasiun transit dalam 1,5 km memberi 15 poin.
+            </p>
+            <p>Skor 85–100 berarti sangat baik, 70–84 baik, 45–69 cukup, dan di bawah 45 terbatas.</p>
+            <p>
+              Bandingkan 2–5 pin dengan filter dan bobot yang sama. Tabel mengurutkan skor indeks
+              aktif dari tertinggi.
+            </p>
+            <h3>Akses masuk tol</h3>
+            <p>
+              Jarak garis lurus dihitung ke pangkal akses masuk tol dari jalan umum.
+              Titiknya bisa sebelum gardu pembayaran. Skor turun dari 100 di titik masuk
+              hingga 0 pada jarak 5 km. Arah jalan dan kemacetan belum diperhitungkan.
+            </p>
+            <p>
+              Hanya akses masuk ke jalur tol aktif yang dihitung. Garis di peta menunjukkan
+              jalurnya. Dari 280 titik akses, 79 belum tercatat namanya. Untuk titik ini,
+              Jangkau menampilkan nama ruas jika tersedia.
+            </p>
+            <p>
+              Data tol 28 Des 2026 hingga 6,89° LS.<br />
+              Dua titik Kosambi 2 diperbarui 29 Des.
+            </p>
+            <h3>Konstruksi &amp; rencana tol</h3>
+            <p>
+              Data OpenStreetMap (OSM) ini baru dimuat saat kamu menyalakan lapisannya.
+              Garis putus-putus hanya untuk referensi dan tidak memengaruhi skor.
+              Status ruas belum diverifikasi BPJT. {futureSource}. Jika ada, tanggal
+              “Cek OSM terakhir” di peta hanya berlaku untuk ruas yang kamu pilih.
+            </p>
+            <h3>Kereta + Tol</h3>
+            <p>
+              Skor kereta dan tol dijumlahkan sesuai bobot pilihanmu. Jarak garis lurus ke jalan
+              utama terdekat menentukan potongan. Jalan tol tidak termasuk. Hingga 250 m, skor
+              tetap. Potongan naik bertahap hingga 25% pada 2 km, lalu tetap. Skor dibulatkan
+              setelah potongan. Tanpa data jalan utama, skor masih sementara.
+            </p>
+            <p>
+              Batas data jalan utama diperluas ke barat, selatan, dan timur hingga mencakup
+              semua titik akses tol. Batas utara tetap. Di tiga sudut wilayah berbentuk persegi
+              panjang ini, jalan utama terdekat masih berjarak 6–15 km.
+            </p>
+            <p>
+              Jangkau memakai dua kelas jalan di OpenStreetMap untuk memperkirakan letak
+              jalan arteri utama. Di sekitar Kosambi 2, skor bisa tetap terpotong jika arteri
+              jauh dari pin, meski jalan lain ada di dekatnya.
+            </p>
+            <p>
+              Skor di bawah 45 tergolong terbatas, 45–69 cukup, 70–84 baik, dan 85–100 sangat baik.
+            </p>
+            <p>
+              Jika kedua skor di bawah 40, Jangkau menampilkan “Akses terbatas”.
+              Untuk lokasi lainnya, selisih minimal 20 poin menentukan kategori.
+              Skor kereta yang lebih tinggi berarti “Akses kereta lebih unggul”.
+              Skor tol yang lebih tinggi berarti “Akses tol lebih unggul”.
+              Selisih di bawah 20 poin berarti “Akses seimbang”.
+            </p>
           </>}
           <h3>Batas wilayah</h3>
           <p>
@@ -929,7 +929,7 @@ function Method({ save, tj }: { save?: () => void; tj: boolean }) {
             alamat mengirim teks ke Nominatim. Pencarian stasiun dan kota berjalan di perangkat.
           </p>
           <p>
-            <small>© 2026 Lorenzo Calvin</small>
+            <small>© 2027 Lorenzo Calvin</small>
           </p>
         </article>
       </dialog>
@@ -1121,8 +1121,8 @@ function App() {
   const filters = modes.length < network.modes.length ? modes : undefined
   const shareSource = !rows.length ? null : tab !== 'Transit'
     ? rows.every(row => row.score !== null && (tab === 'Tol' || !row.result?.provisional)) && {
-        mode: tab === 'Tol' ? 'tol' as const : 'gabungan' as const, rows, nearest, percent, filters,
-      }
+      mode: tab === 'Tol' ? 'tol' as const : 'gabungan' as const, rows, nearest, percent, filters,
+    }
     : tj
       ? tjIndex && tjResults && { mode: 'tj' as const, index: tjIndex, results: tjResults, zones: tjZones }
       : modes.length ? { mode: 'rel' as const, reports, zones, filters } : null
@@ -1362,197 +1362,199 @@ function App() {
         )}
         <aside className="sheet" aria-label="Analisis akses">
           <SheetHandle state={sheet} snap={setSheet} />
-          <PinLocations.Provider value={{ ...admin, toggle: toggleRegion,
-            highlighted: admin.highlightFailed ? undefined : highlight?.osm_id }}>
-          <div className="sheet-body" key={selected?.properties.id}>
-            {visiblePlan && (
-              <div className="jutpi-status" aria-live="polite" aria-atomic="true">
-                <span>{planState.status === 'loading' ? 'Memuat jaringan 2045…' :
-                  planState.status === 'error' ? <>Jaringan 2045 gagal dimuat · <button onClick={retryPlan}>Coba lagi</button></> :
-                  planState.visibleCount ? 'Jaringan 2045 aktif · Tidak memengaruhi skor' :
-                    'Tidak ada jalur atau stasiun yang dipilih'}</span>
-                <button onClick={() => setPlanned(null)}>Matikan</button>
-              </div>
-            )}
-            {!selected && (
-              <IndexTabs value={tab} onChange={name => {
-                chooseMode(name, name === 'Transit' && tj)
-                setFocus(false)
-              }} />
-            )}
-            {!selected && tab === 'Transit' && (
-              <PillSwitch
-                className="score-mode"
-                label="Mode skor"
-                value={tj}
-                onChange={useTj => chooseMode('Transit', useTj)}
-                options={[
-                  { label: 'Kereta', icon: Train },
-                  { label: 'TransJakarta', ariaLabel: 'TransJakarta saja', icon: Bus },
-                ]}
-              />
-            )}
-            {!outside && !selected && !tj && tab !== 'Tol' && railStatus !== 'ready' && (
-              railStatus === 'error' ? (
-                <div role="alert" className="tj-error">
-                  Data kereta gagal dimuat.
-                  <button onClick={() => void withRail()}>Coba lagi</button>
+          <PinLocations.Provider value={{
+            ...admin, toggle: toggleRegion,
+            highlighted: admin.highlightFailed ? undefined : highlight?.osm_id
+          }}>
+            <div className="sheet-body" key={selected?.properties.id}>
+              {visiblePlan && (
+                <div className="jutpi-status" aria-live="polite" aria-atomic="true">
+                  <span>{planState.status === 'loading' ? 'Memuat jaringan 2045…' :
+                    planState.status === 'error' ? <>Jaringan 2045 gagal dimuat · <button onClick={retryPlan}>Coba lagi</button></> :
+                      planState.visibleCount ? 'Jaringan 2045 aktif · Tidak memengaruhi skor' :
+                        'Tidak ada jalur atau stasiun yang dipilih'}</span>
+                  <button onClick={() => setPlanned(null)}>Matikan</button>
                 </div>
-              ) : <p role="status">Memuat data kereta…</p>
-            )}
-            {!selected && comparing && rows.length > 0 && (
-              <div className="pin-header">
-                <div>
-                  <b className="compare-metric">{tj ? 'TransJakarta' : tab === 'Transit' ? 'Kereta'
-                    : tab === 'Tol' ? 'Tol' : 'Kereta + Tol'}</b>
-                  <span>{rows.length} lokasi</span>
+              )}
+              {!selected && (
+                <IndexTabs value={tab} onChange={name => {
+                  chooseMode(name, name === 'Transit' && tj)
+                  setFocus(false)
+                }} />
+              )}
+              {!selected && tab === 'Transit' && (
+                <PillSwitch
+                  className="score-mode"
+                  label="Mode skor"
+                  value={tj}
+                  onChange={useTj => chooseMode('Transit', useTj)}
+                  options={[
+                    { label: 'Kereta', icon: Train },
+                    { label: 'TransJakarta', ariaLabel: 'TransJakarta saja', icon: Bus },
+                  ]}
+                />
+              )}
+              {!outside && !selected && !tj && tab !== 'Tol' && railStatus !== 'ready' && (
+                railStatus === 'error' ? (
+                  <div role="alert" className="tj-error">
+                    Data kereta gagal dimuat.
+                    <button onClick={() => void withRail()}>Coba lagi</button>
+                  </div>
+                ) : <p role="status">Memuat data kereta…</p>
+              )}
+              {!selected && comparing && rows.length > 0 && (
+                <div className="pin-header">
+                  <div>
+                    <b className="compare-metric">{tj ? 'TransJakarta' : tab === 'Transit' ? 'Kereta'
+                      : tab === 'Tol' ? 'Tol' : 'Kereta + Tol'}</b>
+                    <span>{rows.length} lokasi</span>
+                  </div>
+                  {shareSource &&
+                    <button className="share-open" onClick={() => setSharing(true)}>Bagikan</button>}
+                  {rows.length >= 2 && <button onClick={clearPins}>Hapus semua</button>}
                 </div>
-                {shareSource &&
-                  <button className="share-open" onClick={() => setSharing(true)}>Bagikan</button>}
-                {rows.length >= 2 && <button onClick={clearPins}>Hapus semua</button>}
-              </div>
-            )}
-            {!outside && !selected && adding && (
-              <div className="pin-tools pending">
-                <span>Pilih lokasi {slots[active]} di peta.</span>
-                <button onClick={() => setActive(0)}>Batal</button>
-              </div>
-            )}
-            {!outside && !selected && tab !== 'Transit' && gates === null && (
-              <div className="tj-error" role="alert">
-                <span>Data akses masuk tol gagal dimuat.</span>
-                {retryGates && <button onClick={retryGates}>Coba lagi</button>}
-              </div>
-            )}
-            {!outside && !selected && tab === 'Gabungan' && arterial.status === 'error' && (
-              <div className="tj-error" role="alert">
-                <span>Data jalan utama belum tersedia. Skor masih sementara.</span>
-                {arterial.retry && <button onClick={arterial.retry}>Coba lagi</button>}
-              </div>
-            )}
-            {!outside && !selected && tab !== 'Transit' && (
-              gates === undefined ? <p role="status">Memuat akses masuk tol…</p> :
-              tab === 'Gabungan' && roads === undefined && (
-                <p role="status">Memuat jalan utama…{rows.length > 0 && ' Skor masih sementara.'}</p>
-              )
-            )}
-            {!selected && !tj && rows.length > 2 && rows.every(row => row.score !== null) && (
-              <Ranking
-                rows={rows}
-                reports={reports}
-                choose={choose}
-                active={active}
-                remove={removePin}
-                gateGroups={gateGroups}
-                tab={tab}
-              />
-            )}
-            {!selected && rows.length > 0 && !adding && (
-              <div className="pin-tools">
-                <label>
-                  <input
-                    aria-label={'Label Pin ' + slots[active]}
-                    maxLength={labelLimit * 2}
-                    placeholder={'Nama Pin ' + slots[active]}
-                    value={labels[active] ?? ''}
-                    onChange={(event) => {
-                      const next = labels.slice()
-                      next[active] = cleanLabel(event.target.value, true)
-                      setLabels(next)
-                    }}
-                    onBlur={() => setLabels(current => current.map(label => cleanLabel(label)))}
-                  />
-                </label>
-                <button className="compare-mode" onClick={() => changeMode(!comparing)}>
-                  <ArrowsLeftRight size={16} weight="bold" aria-hidden />
-                  {comparing ? 'Satu lokasi' : 'Bandingkan'}
-                </button>
-                {!comparing && shareSource &&
-                  <button className="share-open" onClick={() => setSharing(true)}>Bagikan</button>}
-                {comparing && pins.length < slots.length && (
-                  <button disabled={!pins.every(Boolean)} onClick={() => choose(pins.length)}>
-                    + Tambah pin
+              )}
+              {!outside && !selected && adding && (
+                <div className="pin-tools pending">
+                  <span>Pilih lokasi {slots[active]} di peta.</span>
+                  <button onClick={() => setActive(0)}>Batal</button>
+                </div>
+              )}
+              {!outside && !selected && tab !== 'Transit' && gates === null && (
+                <div className="tj-error" role="alert">
+                  <span>Data akses masuk tol gagal dimuat.</span>
+                  {retryGates && <button onClick={retryGates}>Coba lagi</button>}
+                </div>
+              )}
+              {!outside && !selected && tab === 'Gabungan' && arterial.status === 'error' && (
+                <div className="tj-error" role="alert">
+                  <span>Data jalan utama belum tersedia. Skor masih sementara.</span>
+                  {arterial.retry && <button onClick={arterial.retry}>Coba lagi</button>}
+                </div>
+              )}
+              {!outside && !selected && tab !== 'Transit' && (
+                gates === undefined ? <p role="status">Memuat akses masuk tol…</p> :
+                  tab === 'Gabungan' && roads === undefined && (
+                    <p role="status">Memuat jalan utama…{rows.length > 0 && ' Skor masih sementara.'}</p>
+                  )
+              )}
+              {!selected && !tj && rows.length > 2 && rows.every(row => row.score !== null) && (
+                <Ranking
+                  rows={rows}
+                  reports={reports}
+                  choose={choose}
+                  active={active}
+                  remove={removePin}
+                  gateGroups={gateGroups}
+                  tab={tab}
+                />
+              )}
+              {!selected && rows.length > 0 && !adding && (
+                <div className="pin-tools">
+                  <label>
+                    <input
+                      aria-label={'Label Pin ' + slots[active]}
+                      maxLength={labelLimit * 2}
+                      placeholder={'Nama Pin ' + slots[active]}
+                      value={labels[active] ?? ''}
+                      onChange={(event) => {
+                        const next = labels.slice()
+                        next[active] = cleanLabel(event.target.value, true)
+                        setLabels(next)
+                      }}
+                      onBlur={() => setLabels(current => current.map(label => cleanLabel(label)))}
+                    />
+                  </label>
+                  <button className="compare-mode" onClick={() => changeMode(!comparing)}>
+                    <ArrowsLeftRight size={16} weight="bold" aria-hidden />
+                    {comparing ? 'Satu lokasi' : 'Bandingkan'}
                   </button>
-                )}
-              </div>
-            )}
-            {!selected && !tj && rows.length > 2 && !adding && walkReport && (
-              <PinHeader index={walkSlot} point={walkReport.point} />
-            )}
-            {selected ? (
-              <Inspector station={selected} network={network} inspect={inspect} close={close} />
-            ) : outside ? (
-              <div className="tj-error" role="alert">
-                <span>{outsideMessage}</span>
-                <button onClick={() => setOutside(false)}>Kembali</button>
-              </div>
-            ) : tj ? (
-              <TjReport layer={tjLayer} nearby={nearbyTj?.[walkSlot]} index={tjIndex} retry={retryTj} results={tjResults} pins={points} active={active} labels={labels}
-                choose={choose} remove={removePin} />
-            ) : !rows.length ? (
-              <p className="empty">Pilih lokasi di peta atau cari alamat untuk melihat skor aksesnya.</p>
-            ) : tab !== 'Transit' ? (
-              <AccessIndex
-                expandSheet={() => expand(true)}
-                percent={percent}
-                setPercent={setPercent}
-                tab={tab}
-                nearest={nearest}
-                gateGroups={gateGroups}
-                removePin={removePin}
-                loadingRoads={roads === undefined}
-                gatesReady={!!gates}
-                rows={rows}
-                comparing={comparing}
-                active={active}
-                choose={choose}
-                enableRail={railStatus === 'ready' && !modes.length ? () => {
-                  setModes(network.modes)
-                  setHideRail(false)
-                } : undefined}
-                focus={focus}
-                toggleFocus={() => setFocus(!focus)}
-              />
-            ) : railStatus !== 'ready' ? null : !modes.length ? (
-              <p className="empty">Pilih jenis kereta di Lapisan peta untuk melihat skor.</p>
-            ) : rows.length > 2 ? null : comparing ? (
-              <Comparison
-                reports={{ A: reports[0], B: reports[1] }}
-                labels={labels}
-                active={active === 0 ? 'A' : 'B'}
-                choose={(slot) => choose(slot === 'A' ? 0 : 1)}
-                swap={() => {
-                  setPins([pins[1], pins[0]])
-                  setLabels([labels[1] ?? '', labels[0] ?? ''])
-                }}
-              />
-            ) : (
-              report && (
-                <>
-                  <PinHeader index={0} point={report.point} remove={() => {
-                    removePin(0)
-                    expand(false)
-                  }} />
-                  <Score zones={zones} modes={modes} report={report} inspect={inspect} network={network} />
-                </>
-              )
-            )}
-            {!selected && rows.length > 1 && (tj ? !!tjIndex : !!visibleModes.length) && (
-              <button className="all-zones" role="switch" aria-checked={allZones}
-                onClick={() => setAllZones(value => !value)}>
-                Tampilkan zona semua pin
-                <span className="switch" aria-hidden><i /></span>
-              </button>
-            )}
-            {tab !== 'Tol' && !tj && !selected && !focus && !!walkReport?.nearest.length && (
-              <WalkingReport report={walkReport} pin={slots[walkSlot]} zones={zones}
-                enabled={showWalk} toggle={() => setShowWalk(value => !value)} />
-            )}
-            {tab === 'Gabungan' && !selected && rows.length > 0 && rows.every(row => row.result) && (
-              <Calculation rows={rows} percent={percent} loading={loading} />
-            )}
-            <Method tj={tj} save={canSave ? () => setFavorites('save') : undefined} />
-          </div>
+                  {!comparing && shareSource &&
+                    <button className="share-open" onClick={() => setSharing(true)}>Bagikan</button>}
+                  {comparing && pins.length < slots.length && (
+                    <button disabled={!pins.every(Boolean)} onClick={() => choose(pins.length)}>
+                      + Tambah pin
+                    </button>
+                  )}
+                </div>
+              )}
+              {!selected && !tj && rows.length > 2 && !adding && walkReport && (
+                <PinHeader index={walkSlot} point={walkReport.point} />
+              )}
+              {selected ? (
+                <Inspector station={selected} network={network} inspect={inspect} close={close} />
+              ) : outside ? (
+                <div className="tj-error" role="alert">
+                  <span>{outsideMessage}</span>
+                  <button onClick={() => setOutside(false)}>Kembali</button>
+                </div>
+              ) : tj ? (
+                <TjReport layer={tjLayer} nearby={nearbyTj?.[walkSlot]} index={tjIndex} retry={retryTj} results={tjResults} pins={points} active={active} labels={labels}
+                  choose={choose} remove={removePin} />
+              ) : !rows.length ? (
+                <p className="empty">Pilih lokasi di peta atau cari alamat untuk melihat skor aksesnya.</p>
+              ) : tab !== 'Transit' ? (
+                <AccessIndex
+                  expandSheet={() => expand(true)}
+                  percent={percent}
+                  setPercent={setPercent}
+                  tab={tab}
+                  nearest={nearest}
+                  gateGroups={gateGroups}
+                  removePin={removePin}
+                  loadingRoads={roads === undefined}
+                  gatesReady={!!gates}
+                  rows={rows}
+                  comparing={comparing}
+                  active={active}
+                  choose={choose}
+                  enableRail={railStatus === 'ready' && !modes.length ? () => {
+                    setModes(network.modes)
+                    setHideRail(false)
+                  } : undefined}
+                  focus={focus}
+                  toggleFocus={() => setFocus(!focus)}
+                />
+              ) : railStatus !== 'ready' ? null : !modes.length ? (
+                <p className="empty">Pilih jenis kereta di Lapisan peta untuk melihat skor.</p>
+              ) : rows.length > 2 ? null : comparing ? (
+                <Comparison
+                  reports={{ A: reports[0], B: reports[1] }}
+                  labels={labels}
+                  active={active === 0 ? 'A' : 'B'}
+                  choose={(slot) => choose(slot === 'A' ? 0 : 1)}
+                  swap={() => {
+                    setPins([pins[1], pins[0]])
+                    setLabels([labels[1] ?? '', labels[0] ?? ''])
+                  }}
+                />
+              ) : (
+                report && (
+                  <>
+                    <PinHeader index={0} point={report.point} remove={() => {
+                      removePin(0)
+                      expand(false)
+                    }} />
+                    <Score zones={zones} modes={modes} report={report} inspect={inspect} network={network} />
+                  </>
+                )
+              )}
+              {!selected && rows.length > 1 && (tj ? !!tjIndex : !!visibleModes.length) && (
+                <button className="all-zones" role="switch" aria-checked={allZones}
+                  onClick={() => setAllZones(value => !value)}>
+                  Tampilkan zona semua pin
+                  <span className="switch" aria-hidden><i /></span>
+                </button>
+              )}
+              {tab !== 'Tol' && !tj && !selected && !focus && !!walkReport?.nearest.length && (
+                <WalkingReport report={walkReport} pin={slots[walkSlot]} zones={zones}
+                  enabled={showWalk} toggle={() => setShowWalk(value => !value)} />
+              )}
+              {tab === 'Gabungan' && !selected && rows.length > 0 && rows.every(row => row.result) && (
+                <Calculation rows={rows} percent={percent} loading={loading} />
+              )}
+              <Method tj={tj} save={canSave ? () => setFavorites('save') : undefined} />
+            </div>
           </PinLocations.Provider>
         </aside>
         {visiblePlan && (
@@ -1578,15 +1580,15 @@ function App() {
           initial={
             favorites === 'save' && pins[0]
               ? {
-                  page: 'save',
-                  locations: {
-                    a: pins[0].point,
-                    b: points[1] ?? null,
-                    modes,
-                    extra: points.length > 2 ? rows.slice(2).map((row) => row.point) : undefined,
-                    labels: points.map((_, i) => labels[i] ?? ''),
-                  },
-                }
+                page: 'save',
+                locations: {
+                  a: pins[0].point,
+                  b: points[1] ?? null,
+                  modes,
+                  extra: points.length > 2 ? rows.slice(2).map((row) => row.point) : undefined,
+                  labels: points.map((_, i) => labels[i] ?? ''),
+                },
+              }
               : { page: 'list' }
           }
         />

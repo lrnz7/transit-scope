@@ -23,6 +23,6 @@ Buka alamat lokal yang ditampilkan Vite. Tanpa `VITE_CARTO_API_KEY`, peta memaka
 
 ## Lisensi
 
-[MIT](LICENSE) © Lorenzo Calvin (2026)
+[MIT](LICENSE) © Lorenzo Calvin (2027)
 
 Data peta © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
