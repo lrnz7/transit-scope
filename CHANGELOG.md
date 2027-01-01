@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Persiapan v8.4.2
+
+* Panel Kampung Bandan menampilkan Rajawali dan Angke dalam satu baris Cikarang Line. Sisi tanpa stasiun tetangga bertuliskan “Akhir segmen”.
+
 ### Persiapan v8.4.1, PR #2 (label peta)
 
 * Peta mendahulukan stasiun pilihan, stasiun terdekat dari pin aktif dan simpul transit. Nama serta keterangan jalur yang tidak muat disembunyikan.

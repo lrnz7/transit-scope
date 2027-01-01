@@ -133,6 +133,8 @@ Alamat produksi Jangkau adalah [jangkau-jabodetabek.vercel.app](https://jangkau-
 5. Skor menggabungkan kedekatan (60), jumlah moda unik dalam 1.500 meter (25) dan akses hub dalam radius itu (15). Fungsi compare menentukan pemenang dan selisih. Estimasi tidak memperhitungkan hambatan fisik.
 6. Leaflet mengubah urutan koordinat untuk tampilan dan memakai preferCanvas untuk jalur, lingkaran dan garis penghubung. `src/lib/railColors.ts` memetakan koridor dan cabang ke warna operator.
 
+`stationRoutes` menyatukan akhir `cikarang-senen` dan awal `cikarang` di Kampung Bandan hanya untuk panel stasiun. Di Jatinegara, jalur utama punya dua tetangga sehingga cabang tetap terpisah. Tanpa keterangan terminus, panel menulis “Akhir segmen” untuk sisi tanpa tetangga.
+
 ### Skor Transit
 
 `src/lib/scoring.ts` menerima koordinat GeoJSON dalam urutan [bujur, lintang]. Filter memilih stasiun yang memiliki setidaknya satu moda aktif. Hanya moda aktif yang menambah keragaman. Jarak Turf dibulatkan ke meter terdekat sebelum pengurutan dan penilaian.

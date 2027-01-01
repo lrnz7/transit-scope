@@ -27,6 +27,17 @@ export type Line = Feature<
   }
 >
 
+export function stationRoutes({ corridors, neighbors }: Station['properties']) {
+  const routes = corridors.map(id => ({ id, ...neighbors[id] }))
+  const main = routes.find(route => route.id === 'cikarang')
+  const senen = routes.find(route => route.id === 'cikarang-senen')
+  if (main?.prev === null && main.next && senen?.next === null && senen.prev && senen.prev !== main.next) {
+    main.prev = senen.prev
+    return routes.filter(route => route !== senen)
+  }
+  return routes
+}
+
 async function read<T>(name: string): Promise<T[]> {
   const signal = AbortSignal.timeout?.(10000)
   const response = name === 'stations'
