@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { addressNameLimit, updateAddresses, type AddressAction } from './lib/savedAddresses'
 
-export function AddressDialog({ action, close }: { action: AddressAction; close: () => void }) {
+export function AddressDialog({ action, close, onSave }: { onSave: () => void; action: AddressAction; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [name, setName] = useState(action.address.name)
   const [error, setError] = useState('')
@@ -19,6 +19,7 @@ export function AddressDialog({ action, close }: { action: AddressAction; close:
           event.preventDefault()
           try {
             await updateAddresses({ type: action.type, address: { name, point: [lon, lat] } })
+            if (saving) onSave()
             dialog.current?.close()
           } catch (err) {
             setError(err instanceof Error ? err.message : 'Gagal memperbarui alamat.')

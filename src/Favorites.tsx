@@ -27,6 +27,7 @@ type View =
   | { page: 'rename' | 'delete'; item: Favorite }
 
 interface Props {
+  onSave: () => void
   initial: View
   close: () => void
   restore: (item: Favorite) => void
@@ -41,7 +42,7 @@ function message(error: unknown) {
   return 'Favorit tidak dapat diakses. Periksa izin penyimpanan situs dan coba lagi.'
 }
 
-export function Favorites({ initial, close, restore }: Props) {
+export function Favorites({ initial, close, restore, onSave }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const file = useRef<HTMLInputElement>(null)
   const [view, setView] = useState(initial)
@@ -247,8 +248,10 @@ export function Favorites({ initial, close, restore }: Props) {
                   await deleteFavorite(view.item.id)
                   return 'Favorit dihapus.'
                 }
-                if (view.page === 'save') await saveFavorite(name, view.locations)
-                else await renameFavorite(view.item.id, name)
+                if (view.page === 'save') {
+                  await saveFavorite(name, view.locations)
+                  onSave()
+                } else await renameFavorite(view.item.id, name)
                 return view.page === 'save' ? 'Favorit tersimpan.' : 'Nama favorit diperbarui.'
               })
             }}
