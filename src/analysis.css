@@ -1263,7 +1263,9 @@ main {
 
 @media (width < 760px) and (height >= 565px) {
   main:not(.comparing, :has(.tj-error)):has(.peek-region):has(.access-index) { --peek: 230px; }
-  main:not(.comparing, :has(.tj-error)):has(.peek-region):has(.active-profile) { --peek: 270px; }
+  main:not(.comparing, :has(.tj-error)):has(.peek-region):has(.active-profile) { --peek: 252px; }
+  main[data-sheet='half']:not(.comparing) .score-line { line-height: 1.25; }
+  main[data-sheet='half']:not(.comparing) .access-distances { margin-top: 4px; }
   main:not(.comparing):has(.peek-region):has(.score-mode) { --peek: 302px; }
   main:not(.comparing):has(.peek-region):has(.tj-score) { --peek: 346px; }
   main:not(.comparing):has(.peek-region):has(.access-warning) { --peek: 366px; }

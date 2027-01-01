@@ -26,6 +26,8 @@ Sakelar Batas wilayah mati saat aplikasi dibuka. Pin pertama, sakelar aktif atau
 
 Chip wilayah berdiri terpisah dari tombol pemilih pin. Sorotan memakai geometri dari parser yang sama di Canvas noninteraktif tingkat 358. Jika sakelar aktif, arsiran A/B melewati wilayah yang disorot sampai sorotan ditutup. Setelah lembar bawah berhenti bergerak, peta menyesuaikan batas satu kali jika poligon terpotong panel, lembar atau kontrol. Ketuk ulang chip, tombol tutup, Escape atau ketukan pertama di peta kosong menghapus sorotan. Mengganti pin atau mengedit pencarian juga menghapusnya. Sorotan tidak ikut diekspor.
 
+Pada layar ponsel setinggi minimal 565 px, `src/analysis.css` mengatur `--peek` ke 252 px untuk ringkasan Kereta + Tol satu pin dengan wilayah. Jarak antarbaris skor dan jarak di atas rincian akses menyisakan ruang untuk tombol wilayah setinggi 44 px.
+
 Lookup mengikuti posisi pin tanpa menunda skor. Kartu menampilkan nama wilayah dan provinsi atau “Di luar cakupan wilayah” bila lookup menghasilkan `null`. Saat data belum tersedia, PNG dan WhatsApp hanya mencantumkan koordinat di bawah nama pin. Setelah data tersedia, keduanya memakai wilayah dari indeks pin semula, termasuk untuk pilihan sebagian pin. Tautan dan CSV tidak menyimpan wilayah.
 
 Canvas di tingkat 355 mengarsir wilayah Pin A dan B sekali per `osm_id`. Canvas di tingkat 360 menggambar kedua kelas garis dengan ketebalan dan kepekatan sesuai zoom. Pada OSM Standard, arsiran memakai opasitas 0,08 dan garis putih digambar sebelum batas kabupaten dan kota mulai zoom 11. CARTO memakai opasitas 0,05 dan menampilkan label di tingkat 365 pada zoom 11–13. Semua lapisan ini meneruskan klik ke peta.

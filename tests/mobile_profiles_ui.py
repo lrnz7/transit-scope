@@ -63,6 +63,10 @@ def monas(browser, width, height):
     expect(page.locator('.active-profile')).to_have_text('Seimbang 50/50')
     for selector in ('.active-profile', '.score-line', '.access-distances'):
         expect(page.locator(selector)).to_be_in_viewport(ratio=1)
+    if width < 760:
+        region = page.locator('.peek-region .region-chip')
+        expect(region).to_be_in_viewport(ratio=1)
+        assert region.bounding_box()['height'] >= 44
     sizes.append(measure(page, 256))
     assert page.evaluate('view.getZoom()') == 11
     clear_labels(page, ['3,3 km'])

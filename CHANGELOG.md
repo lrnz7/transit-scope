@@ -5,6 +5,7 @@
 ### Persiapan v8.4.2
 
 * Panel Kampung Bandan menampilkan Rajawali dan Angke dalam satu baris Cikarang Line. Sisi tanpa stasiun tetangga bertuliskan “Akhir segmen”.
+* Lembar ringkas Kereta + Tol untuk satu pin memakai 252 px di ponsel, di luar area aman bawah. Tombol wilayah tetap setinggi 44 px.
 
 ### Persiapan v8.4.1, PR #2 (label peta)
 
