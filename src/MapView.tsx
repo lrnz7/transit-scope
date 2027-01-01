@@ -1,6 +1,7 @@
 import { metersText } from './lib/distance'
 import type { GateGroup } from './lib/gateDisplay'
 import { pinLayout } from './lib/pinLayout'
+import { selectedPosition, visibleLabels } from './lib/mapLabels'
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ComponentProps } from 'react'
 import { createPortal } from 'react-dom'
 import { CornersOut, Crosshair, Minus, Plus } from '@phosphor-icons/react'
@@ -41,6 +42,7 @@ function resetView(map: L.Map) {
 const ll = ([x, y]: Position) => L.latLng(y, x)
 
 const mobile = () => window.innerWidth < 760
+const mapPanels = '.layers, .layer-list, .panel header, .sheet, .results, .map-tools, .hint, .credit, .region-notice, .save-address'
 const homeZoom = () => (mobile() ? 14 : window.innerHeight < 700 ? 14 : 14.5)
 
 const motion = () => !matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -98,6 +100,8 @@ function focusPins(map: L.Map, reports: (Report | null)[]) {
 export type MapNavigation = { point: Position; fly: boolean } | { fitPins: true } | 'reset' | null
 
 interface Props extends RoadLayers, PinLayerProps {
+  railLabels: boolean
+  closeStation: () => void
   gateGroups?: GateGroup[][]
   admin?: LoadedAdminLayer
   dismissHighlight?: () => void
@@ -123,6 +127,7 @@ interface Props extends RoadLayers, PinLayerProps {
 }
 
 export function MapView(props: Props) {
+  const { railLabels, closeStation } = props
   const { base, navigation, comparing, network, reports, active, selected, modes, place, picking, dismissHighlight } = props
   const lastNavigation = useRef<Props['navigation']>(null)
   const element = useRef<HTMLDivElement>(null)
@@ -258,6 +263,7 @@ export function MapView(props: Props) {
     if (!map) return
     const drop = (e: L.LeafletMouseEvent) => {
       if (picking) place([e.latlng.lng, e.latlng.lat])
+      else if (selected) closeStation()
       else if (resetBus.current) resetBus.current()
       else if (!tjHit.current?.(e) && !planHit.current?.(e) && !tollHit.current?.(e) &&
         !futureHit.current?.(e)) {
@@ -269,7 +275,7 @@ export function MapView(props: Props) {
     return () => {
       map.off('click', drop)
     }
-  }, [map, place, picking, dismissHighlight])
+  }, [map, place, picking, selected, closeStation, dismissHighlight])
   useEffect(() => {
     if (map && selected)
       focusPoint(map, selected.geometry.coordinates, Math.max(homeZoom(), map.getZoom()))
@@ -285,16 +291,17 @@ export function MapView(props: Props) {
     lastNavigation.current = navigation
   }, [map, reports, selected, navigation, comparing])
   useEffect(() => {
-    if (!map || !modes.length) return
-    const tip = L.tooltip({ className: 'rail-tooltip', offset: [8, -12] })
+    if (!map || !modes.length || !railLabels || selected || picking) return
     const label = document.createElement('span')
+    const tip = L.tooltip({ className: 'rail-tooltip' }).setContent(label)
     let timeout: number | undefined
     function hide() {
       clearTimeout(timeout)
       tip.remove()
     }
     function show(event: L.LeafletMouseEvent) {
-      if (event.originalEvent.buttons || resetBus.current) return hide()
+      if (event.originalEvent.buttons || resetBus.current ||
+          (event.originalEvent.target instanceof Element && event.originalEvent.target.closest('.station'))) return hide()
       const names = new Set<string>()
       const radius = event.type === 'click' ? 10 : 5
       for (const [path, name] of railPaths.current) {
@@ -303,17 +310,26 @@ export function MapView(props: Props) {
       }
       if (!names.size) return hide()
       clearTimeout(timeout)
-      label.textContent = [...names].join(' · ')
-      tip.setLatLng(event.latlng).setContent(label).addTo(event.target)
+      const text = [...names].join(' · ')
+      if (label.textContent !== text) label.textContent = text
+      const obstacles = [...document.querySelectorAll(mapPanels + ', .station-tag, .ring-label, .pin')]
+        .filter(el => getComputedStyle(el).visibility === 'visible')
+        .map(el => el.getBoundingClientRect())
+      const fits = (['right', 'left', 'top', 'bottom'] as const).some(direction => {
+        tip.options.direction = direction
+        tip.setLatLng(event.latlng).addTo(event.target)
+        return visibleLabels([tip.getElement()!.getBoundingClientRect()], obstacles, innerWidth, innerHeight)[0]
+      })
+      if (!fits) return hide()
       if (event.type === 'click') timeout = window.setTimeout(hide, 2400)
     }
-    const events = { mousemove: show, click: show, mouseout: hide, dragstart: hide, zoomstart: hide }
+    const events = { mousemove: show, click: show, mouseout: hide, movestart: hide, zoomstart: hide }
     map.on(events)
     return () => {
       map.off(events)
       hide()
     }
-  }, [map, modes])
+  }, [map, modes, railLabels, selected, picking])
   const detailed = map && map.getZoom() >= 13
   const { onDetailChange } = props
   useEffect(() => onDetailChange(!!detailed), [detailed, onDetailChange])
@@ -516,6 +532,7 @@ function TjPin({ map, slot, point, active, tilt, stem, move }: {
 
 function Markers({
   map,
+  railLabels,
   tj,
   tjIndex,
   tjResults,
@@ -535,42 +552,52 @@ function Markers({
   const observed = useRef(new Set<Element>())
   useLayoutEffect(() => {
     observer.current = new ResizeObserver(() => measure.current())
+    const sheet = document.querySelector('.sheet')
+    const recheck = () => measure.current()
+    sheet?.addEventListener('transitionend', recheck)
     return () => {
+      sheet?.removeEventListener('transitionend', recheck)
       observer.current?.disconnect()
       observed.current.clear()
     }
   }, [])
   useLayoutEffect(() => {
-    const labels = map.getPane('markerPane')!.querySelectorAll<HTMLElement>('.station-tag.detail, .gate-tag')
-    const panels = document.querySelectorAll(
-      '.layers, .panel header, .sheet, .map-tools, .hint, .credit',
-    )
+    const pane = map.getPane('markerPane')!
+    const chosen = pane.querySelector<HTMLElement>('.chosen .station-tag')
+    const labels = [...pane.querySelectorAll<HTMLElement>('.station-tag, .ring-label')].filter(el => el !== chosen)
+    const panels = document.querySelectorAll(mapPanels)
     function checkEdges() {
-      if (!labels.length) return
+      if ((!chosen && !labels.length) || pane.classList.contains('moving')) return
       const obstacles = Array.from(panels, (el) => el.getBoundingClientRect())
+      const origin = map.layerPointToContainerPoint([0, 0])
+      for (const box of markerBoxes) {
+        const { x: left, y: top } = box.min!.add(origin)
+        const { x: right, y: bottom } = box.max!.add(origin)
+        obstacles.push(new DOMRect(left, top, right - left, bottom - top))
+      }
       const bounds = Array.from(labels, (el) => el.getBoundingClientRect())
+      if (chosen) {
+        const button = chosen.parentElement!.getBoundingClientRect()
+        const x = button.left + button.width / 2
+        const y = button.top + button.height / 2
+        const size = chosen.getBoundingClientRect()
+        const box = selectedPosition(x, y, size, obstacles, innerWidth, innerHeight)
+        chosen.style.visibility = box ? '' : 'hidden'
+        if (box) {
+          chosen.style.translate = `${box.left + size.width / 2 - x}px ${box.top + size.height / 2 - y}px`
+          obstacles.push(new DOMRect(box.left, box.top, size.width, size.height))
+        }
+      }
+      const visible = visibleLabels(bounds, obstacles, innerWidth, innerHeight)
       labels.forEach((label, i) => {
-        const b = bounds[i]
-        const clipped =
-          b.top < 5 ||
-          b.left < 5 ||
-          b.right > innerWidth - 5 ||
-          b.bottom > innerHeight - 5 ||
-          obstacles.some(
-            (r) =>
-              r.width &&
-              b.right > r.left &&
-              b.left < r.right &&
-              b.bottom > r.top &&
-              b.top < r.bottom,
-          )
-        label.style.visibility = clipped ? 'hidden' : ''
+        label.style.visibility = visible[i] ? '' : 'hidden'
       })
     }
     checkEdges()
     measure.current = checkEdges
     const current = observer.current!
-    const next = new Set<Element>(labels.length ? [...panels, ...labels] : [])
+    const next = new Set<Element>(chosen || labels.length ? [...panels, ...labels] : [])
+    if (chosen) next.add(chosen)
     for (const el of observed.current) if (!next.has(el)) current.unobserve(el)
     for (const el of next) if (!observed.current.has(el)) current.observe(el)
     observed.current = next
@@ -589,11 +616,13 @@ function Markers({
     .map((station) => ({
       station,
       pt: pos(station.geometry.coordinates),
+      current: selected === station,
       near: report?.nearest.find((item) => item.station === station),
     }))
     .sort(
       (a, b) =>
-        Number(!!b.near) - Number(!!a.near) ||
+        Number(b.current) - Number(a.current) ||
+        (a.near?.meters ?? Number.MAX_VALUE) - (b.near?.meters ?? Number.MAX_VALUE) ||
         Number(b.station.properties.is_hub) - Number(a.station.properties.is_hub),
     )
   const boxes = stops.map(({ pt }) => L.bounds(pt.subtract([8, 8]), pt.add([8, 8])))
@@ -608,7 +637,7 @@ function Markers({
         left: 4,
         top: 68,
         right: w - 4,
-        bottom: h - (h <= 565 ? 167 : 247),
+        bottom: h - (selected ? 188 : h <= 565 ? 167 : 247),
       }
     : {
         left: w >= 990 ? 380 : 344,
@@ -618,13 +647,15 @@ function Markers({
       }
   const available = L.bounds(toLayer(frame.left, frame.top), toLayer(frame.right, frame.bottom))
   const controls = [L.bounds(toLayer(w - 85, frame.bottom - 200), toLayer(w, h))]
-  if (!mobile()) controls.push(L.bounds(toLayer(w - 352, 0), toLayer(w, 535)))
+  if (w >= 970) controls.push(L.bounds(toLayer(w - 352, 0), toLayer(w, 535)))
+  else if (!mobile()) controls.push(L.bounds(toLayer(w - 208, 0), toLayer(w, 76)))
   const clear = (box: L.Bounds) =>
     available.contains(box) &&
     !controls.some((b) => b.intersects(box)) &&
     !boxes.some((b) => b.intersects(box))
   for (const { center: { x, y } } of layout)
     boxes.push(L.bounds([x - 22, y - 22], [x + 22, y + 22]))
+  const markerBoxes = boxes.slice()
   const ringLabel = (origin: L.Point, r: number, meters: number) => {
     const p = [2.24, 2.8, 3.6, 1.45, 0.7, 0, 5]
       .map((angle) => origin.add([r * Math.cos(angle), r * Math.sin(angle)]))
@@ -700,6 +731,8 @@ function Markers({
         for (const horizontal of [0, -64, 64, -120, 120]) {
           candidates.push(toLayer(x + horizontal, y + shift))
         }
+        if (mobile())
+          candidates.push(toLayer(frame.left + width / 2 + 6, y + shift))
       }
     }
     return candidates.find((t) => {
@@ -734,23 +767,22 @@ function Markers({
   return (
     <>
       {gateLabels}
-      {stops.map(({ station, pt, near }) => {
+      {stops.map(({ station, pt, near, current }) => {
         const p = station.properties
-        const current = selected === station
         const line = p.corridors
           .map((id) => network.lineById.get(id)!)
           .find((l) => modes.includes(l.mode))!
-        const detail = !!near && zoom >= 12
+        const detail = !selected && !!near && zoom >= 12
+        const eligible = railLabels && (current || detail || (available.contains(pt) &&
+          (p.is_hub || zoom >= (mobile() ? 13.5 : 12.75))))
         const width = detail
           ? Math.max(
-              (mobile() ? 135 : 146) + (near.meters >= 1000 ? 18 : 0),
-              p.name.length * 8 + 20,
+              (mobile() ? 112 : 146) + (near.meters >= 1000 ? 18 : 0),
+              mobile() ? p.name.length * 7 + 16 : p.name.length * 8 + 20,
             )
-          : p.name.length * 7 + 9
-        const compact = mobile() && h <= 565
-        const height = detail ? (compact ? 28 : 50) : 20
-        const target = placeLabel(pt, width, height, detail)
-        const show = target && (zoom >= 12.75 || p.is_hub || current || detail)
+          : p.name.length * 8 + 9
+        const height = detail ? (mobile() ? 44 : 50) : 20
+        const target = eligible && (current ? pt : placeLabel(pt, width, height, detail))
         return (
           <div
             key={p.id}
@@ -762,7 +794,7 @@ function Markers({
               aria-label={'Stasiun ' + p.name}
               tabIndex={available.contains(pt) && !controls.some((b) => b.contains(pt)) ? 0 : -1}
               onClick={(e) => {
-                if (!e.detail) {
+                if (!e.detail || (e.target as Element).closest('.station-tag')) {
                   e.stopPropagation()
                   return inspect(station)
                 }
@@ -776,25 +808,26 @@ function Markers({
                 inspect(closest.station)
               }}
             >
-              <span />
+              <span className="station-dot" />
+              {target && (
+                <span
+                  key={current ? 'chosen' : 'normal'}
+                  style={css(target.subtract(pt).add([22, 22]))}
+                  className={detail ? 'station-tag detail' : 'station-tag'}
+                >
+                  <b>{p.name}</b>
+                  {detail && (
+                    <span title={'Sekitar ' + near.minutes + ' menit jika jalurnya langsung'}>
+                      {metersText(near.meters)} garis lurus
+                    </span>
+                  )}
+                </span>
+              )}
             </button>
-            {show && (
-              <span
-                style={css(target.subtract(pt))}
-                className={detail ? 'station-tag detail' : 'station-tag'}
-              >
-                {(!compact || !detail) && <b>{p.name}</b>}
-                {detail && (
-                  <span title={'Sekitar ' + near.minutes + ' menit jika jalurnya langsung'}>
-                    {metersText(near.meters)} garis lurus
-                  </span>
-                )}
-              </span>
-            )}
           </div>
         )
       })}
-      {tj ? tjLabels() : !!modes.length && !walking && rings()}
+      {tj ? tjLabels() : railLabels && !!modes.length && !walking && rings()}
       {pins.map(({ id, slot, pt }, i) => {
         const { tilt, stem } = layout[i]
         if (tj) return <TjPin key={id} map={map} slot={slot} point={pt}

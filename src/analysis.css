@@ -291,13 +291,13 @@ footer:has(.save) > .save {
   box-shadow: none;
 }
 .pin.tj-pin:active { cursor: grabbing; }
-.station.overview span {
+.station.overview .station-dot {
   width: 10px;
   height: 10px;
   border-width: 2px;
   box-shadow: 0 0 0 1px white;
 }
-.station.overview.hub span {
+.station.overview.hub .station-dot {
   width: 13px;
   height: 13px;
 }
