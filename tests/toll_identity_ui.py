@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import expect, sync_playwright
 from tj_ui import URL, button, start
@@ -40,7 +41,13 @@ def kosambi(browser, width, height):
             link = routes.nth(index).get_by_role("link")
             expect(link).to_be_visible()
             x, y = coords["node/" + target]
-            assert link.get_attribute("href").endswith(f"origin={lat},{lon}&destination={y},{x}")
+            url = urlparse(link.get_attribute("href"))
+            assert (url.scheme, url.netloc, url.path) == ("https", "www.google.com", "/maps/dir/")
+            assert parse_qs(url.query) == {
+                "api": ["1"], "origin": [f"{lat},{lon}"], "destination": [f"{y},{x}"],
+                "travelmode": ["driving"],
+            }
+            assert url.query.endswith("&travelmode=driving")
             assert f"pilihan {index + 1}" in link.get_attribute("aria-label")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.close()

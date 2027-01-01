@@ -9,7 +9,8 @@ import {
 } from './lib/saw'
 import type { GateGroup } from './lib/gateDisplay'
 import { arterialDetail, metersText, arterialLabel } from './lib/distance'
-import { rating } from './lib/scoring'
+import { rating, type Report } from './lib/scoring'
+import { directions } from './lib/directions'
 import type { IndexTab } from './AccessIndex'
 
 function pinLabel(index: number, label: string) {
@@ -17,7 +18,6 @@ function pinLabel(index: number, label: string) {
 }
 
 export function GateList({ row, groups }: { row: Alternative; groups: GateGroup[] }) {
-  const [lon, lat] = row.point
   if (!groups.length) return null
   return (
     <ol className="gate-list" aria-label={'Akses masuk tol terdekat, jarak garis lurus dari Pin ' + slots[row.index]}>
@@ -27,7 +27,7 @@ export function GateList({ row, groups }: { row: Alternative; groups: GateGroup[
             <b>{name}</b>
             <small>{road}{separation && ' · Jarak antarakses ' + separation}</small>
           </div>}
-          {accesses.map(({ meters, coordinates: [x, y] }, i) => (
+          {accesses.map(({ meters, coordinates }, i) => (
             <div className="gate-route" key={i}>
               <span>{road ? 'Akses ' + (start + i + 1) : name}</span>
               <span>{metersText(meters)}</span>
@@ -36,9 +36,9 @@ export function GateList({ row, groups }: { row: Alternative; groups: GateGroup[
                 rel="noopener noreferrer"
                 aria-label={'Rute ke ' + name + (road ? ' ' + road : '') + ' dari Pin ' + slots[row.index] +
                   ', pilihan ' + (start + i + 1)}
-                href={`https://www.google.com/maps/dir/?api=1&origin=${lat},${lon}&destination=${y},${x}`}
+                href={directions(row.point, coordinates, 'driving')}
               >
-                Rute <ArrowUpRight className="inline" aria-hidden />
+                Rute berkendara <ArrowUpRight className="inline" aria-hidden />
               </a>
             </div>
           ))}
@@ -50,6 +50,7 @@ export function GateList({ row, groups }: { row: Alternative; groups: GateGroup[
 
 export function Ranking({
   rows,
+  reports,
   active,
   choose,
   remove,
@@ -57,6 +58,7 @@ export function Ranking({
   tab,
 }: {
   rows: Alternative[]
+  reports: (Report | null)[]
   active: number
   choose: (i: number) => void
   remove: (i: number) => void
@@ -77,6 +79,10 @@ export function Ranking({
       <tbody>
         {rankAlternatives(rows).map((row, rank) => {
           const { index, label, score, transit, toll, arterialMeters } = row
+          const rail = reports[index]?.nearest[0]
+          const gate = gateGroups[index]?.[0]
+          const destination = tab === 'Tol' || !rail ? gate?.name : rail.station.properties.name
+          const meters = tab === 'Tol' || !rail ? gate?.accesses[0].meters : rail.meters
           const open = active === index && expanded === index
           const toggle = () => {
             choose(index)
@@ -89,6 +95,11 @@ export function Ranking({
                 <td>
                   <button aria-expanded={open}>
                     <span className="rank-label">{pinLabel(index, label)}</span>
+                    {destination && meters != null && (
+                      <span className="rank-detail">
+                        <span>{destination}</span> · {metersText(meters)}
+                      </span>
+                    )}
                     <span className="rank-summary">Pin {slots[index]} · Peringkat {rank + 1} dari {rows.length}</span>
                   </button>
                 </td>

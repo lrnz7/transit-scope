@@ -78,6 +78,13 @@ with sync_playwright() as playwright, TemporaryDirectory() as folder:
         page.get_by_label('Label Pin E').fill('NamaSangatPanjangE')
         scores = list(map(int, page.locator('.ranking tr[data-active] td:nth-child(3) span').all_inner_texts()))
         assert scores == sorted(scores, reverse=True)
+        expect(page.locator('.compare-metric')).to_have_text('Kereta + Tol')
+        expect(page.locator('.rank-detail')).to_have_count(5)
+        assert page.locator('.ranking tr[data-active]').evaluate_all("""rows => rows.every(row => {
+          const score = row.cells[2].querySelector('span').getBoundingClientRect()
+          const del = row.cells[3].querySelector('button').getBoundingClientRect()
+          return del.left - score.right >= 8 && del.width >= 44 && del.height >= 44
+        })""")
         page.locator('.ranking td:nth-child(2) button').first.click()
         page.wait_for_selector('.indicators')
         assert page.locator('.gate-list a').count() == 3

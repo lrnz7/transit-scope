@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -241,8 +242,14 @@ def geometry(browser):
     assert sorted(line["end"] for line in lines if line["dashed"]) == sorted([coords["B00041P"], coords["B02856P"]])
     expect(page.locator(".tj-details ol")).not_to_contain_text("G00171")
 
+    route = page.locator(".tj-details a.directions")
+    query = parse_qs(urlparse(route.get_attribute("href")).query)
+    assert query["origin"] == ["-6.185254,106.90716"] and query["travelmode"] == ["walking"]
+    assert list(map(float, query["destination"][0].split(","))) == coords["G00171"][::-1]
+
     drop(-6.406, 106.82466)
     expect(page.locator(".tj-score strong")).to_have_text("0")
+    expect(route).to_have_count(0)
     lines = check(1)
     assert all(line["color"] == "#788394" and line["opacity"] < 0.7 for line in lines)
     assert next(line["end"] for line in lines if not line["dashed"]) == coords["B00106P"]
