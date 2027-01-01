@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [9.2.0] - 2027-01-02
+
+Penambahan strip saran pintasan layar utama dan desktop yang bersifat *non-blocking*, tanpa mengubah rumus skor, domain cakupan GIS, dataset produksi, maupun renderer peta.
+
+### Pintasan Layar Utama & Desktop
+- Menambahkan `src/InstallPrompt.tsx` dan `src/lib/installPrompt.ts` menggunakan konfigurasi PWA eksisting (manifest, ikon 192/512, `apple-touch-icon`, dan service worker Workbox tetap tanpa duplikasi).
+- Trigger baru aktif setelah minimal satu aksi bernilai (laporan skor `covered`/`distant_land` selesai tampil, membuka mode Bandingkan, atau berhasil menyimpan favorit/alamat) dan tidak pernah muncul di detik awal load.
+- Membedakan platform secara eksplisit: `beforeinstallprompt` untuk Chromium (Android & Desktop), panduan pasif `Bagikan → Tambah ke Layar Utama` untuk Safari iOS, dan disembunyikan pada browser tanpa dukungan API, mode `standalone`, maupun setelah `appinstalled`.
+- Menyimpan *cooldown* penutupan selama 30 hari di `localStorage` dengan fallback `try/catch` aman untuk mode privat/storage diblokir.
+- Menyesuaikan tata letak panel dan `SheetHandle.tsx` agar tidak bertumpuk dengan tombol GPS/kontrol peta serta tetap aman di layar `320×568` (pada tinggi layar `< 565 px`, strip muncul saat panel diperluas).
+
 ## [9.1.0] - 2027-01-02
 
 Pembaruan klasifikasi domain cakupan GIS tanpa mengubah rumus skor, bobot, maupun dataset produksi.
