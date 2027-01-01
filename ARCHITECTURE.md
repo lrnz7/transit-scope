@@ -151,7 +151,7 @@ Skor 85–100 berarti Sangat baik, 70–84 Baik, 45–69 Cukup dan sisanya Terba
 
 ### Zona jalan kaki TJ
 
-`closestPlatform` menyimpan jarak minimum dan peron yang sesuai, mempertahankan urutan awal jika seri. Nama peron dipakai untuk keterangan transit. Keterangan poligon gabungan memakai nama fasilitas bersama atau jumlah peron. Peta tetap menampilkan paling banyak tiga klaster dalam 1.200 m.
+`closestPlatform` menyimpan jarak minimum dan peron yang sesuai, mempertahankan urutan awal jika seri. Jika klaster hilang atau kosong, fungsi mengembalikan `undefined`. Daftar zona terdekat melewati klaster itu dan laporan transit tetap menampilkan koridor tanpa menebak nama halte. Keterangan poligon gabungan memakai nama fasilitas bersama atau jumlah peron. Peta tetap menampilkan paling banyak tiga klaster dalam 1.200 m.
 
 `hybrid` berarti setidaknya satu pemeriksaan bonus memakai zona. Status halte penentu skor memakai ID klaster pemenang sendiri. `lookup` mengembalikan poligon terkecil yang memuat pin, `null` di luar semua ring, atau `undefined` bila klaster tanpa zona. Indeks menyimpan alasan `skipped_euclidean` yang lolos validasi untuk membedakan kegagalan pembuatan dari halte di luar cakupan. `bonusZone` tetap mengembalikan `true`, `false` atau `undefined`. Pada pin uji Tugu Proklamasi, skor berubah dari 60 ke 37 saat zona aktif, sedangkan peron pemenang dan poin jarak tetap sama.
 

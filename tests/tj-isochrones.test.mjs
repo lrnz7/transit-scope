@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { matchesGlob } from 'node:path'
 import { createTjLoader } from '../src/lib/tj.ts'
+import { closestPlatform } from '../src/lib/tjPlatform.ts'
 import { indexTjZones, loadTjZones, productionClusters } from '../src/lib/tjIsochrones.ts'
 import { indexTjStops } from '../src/tj-scoring.js'
 import { precacheExclusions, tjZoneRule } from '../vite.config.ts'
@@ -125,6 +126,25 @@ test('Zona terkecil yang mencakup pin mengikuti urutan radius, bukan urutan fitu
 const data = JSON.parse(readFileSync(new URL('../public/data/tj-isochrones.geojson', import.meta.url)))
 const index = indexTjStops(JSON.parse(raw))
 const zones = indexTjZones(data, productionClusters(index), digest)
+
+test('Peron terdekat mengikuti jarak minimum dan urutan awal saat seri', () => {
+  const first = { lon: 106.8, lat: -6.2 }
+  const second = { lon: 106.81, lat: -6.2 }
+  const stops = [first, second, { ...second }]
+  const platforms = { clusters: new Map([['test', { stops }]]) }
+  const result = closestPlatform(platforms, 'test', [second.lon, second.lat])
+  assert.equal(result.closestStop, second)
+  assert.equal(result.meters, 0)
+})
+
+test('Klaster hilang atau tanpa peron tidak menghasilkan jarak atau zona terdekat', () => {
+  const area = indexTjZones(fixture(), expected, digest)
+  const point = [106.805, -6.195]
+  for (const clusters of [new Map(), new Map([['test', { stops: [] }]])]) {
+    assert.equal(closestPlatform({ clusters }, 'test', point), undefined)
+    assert.deepEqual(area.nearby({ clusters }, point), [])
+  }
+})
 
 function scores(lat, lon, id, direct, hybrid) {
   const base = index.score(lat, lon)
