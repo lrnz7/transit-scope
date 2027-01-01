@@ -1,15 +1,16 @@
 import { metersText as meters } from './lib/distance'
 import { useEffect, useState } from 'react'
 import type { Position } from 'geojson'
-import { MapPin, X } from '@phosphor-icons/react'
+import { ArrowUpRight } from '@phosphor-icons/react'
+import { directions } from './lib/directions'
 import { slots } from './lib/saw'
-import { createTjLoader } from './lib/tj'
+import { createTjLoader, tjRadiusM } from './lib/tj'
 import { closestPlatform } from './lib/tjPlatform'
 import type { TjIndex, TjResult } from './tj-scoring.js'
 import type { NearbyZones, TjZoneIndex } from './lib/tjIsochrones'
 import { ScoreGauge } from './ScoreGauge'
 import { ScoreBreakdown } from './ScoreBreakdown'
-import { PeekRegion, PinLocation, RegionRetry } from './PinLocation'
+import { PeekRegion, PinHeader, PinLocation, RegionRetry } from './PinLocation'
 
 export function useTjData(enabled: boolean) {
   const [load] = useState(createTjLoader)
@@ -71,8 +72,9 @@ function TjDetails({ result, index, pin, zones }: {
   const { winner, diversity, transit } = result
   const nearest = result.nearestStops[0]
   // The review flag belongs to the winning platform, not every child of its parent.
-  const stop = winner && index.clusters.get(winner.cluster_id)?.stops
-    .find(s => s.properties.stop_id === winner.stop_id)?.properties
+  const platform = winner && index.clusters.get(winner.cluster_id)?.stops
+    .find(s => s.properties.stop_id === winner.stop_id)
+  const stop = platform?.properties
   const connection = transit && closestPlatform(index, transit.cluster_id, pin)?.closestStop.properties.stop_name
   const category = winner?.facility_verified_brt ? 'Halte koridor utama'
     : stop?.needs_review ? 'Fasilitas halte belum dikonfirmasi'
@@ -114,6 +116,12 @@ function TjDetails({ result, index, pin, zones }: {
           {winner ? (
             <>
               <div className="tj-line"><b>{winner.stop_name}</b><b>{meters(winner.distanceM)}</b></div>
+              {platform && winner.distanceM <= tjRadiusM && (
+                <a className="directions" href={directions(pin, [platform.lon, platform.lat], 'walking')}
+                  target="_blank" rel="noopener noreferrer">
+                  Rute jalan kaki <ArrowUpRight aria-hidden />
+                </a>
+              )}
               <p>{category} · Bobot {winner.weight.toFixed(2).replace('.', ',')}</p>
               <p>{winnerZone(winner.cluster_id, pin, zones)}</p>
               {result.nearestStops[0] && Math.round(winner.distanceM) > Math.round(result.nearestStops[0].distanceM) && (
@@ -208,12 +216,7 @@ export function TjReport({ layer, nearby, index, results, retry, pins, active, l
       )}
       {result && pin ? (
         <>
-          <div className="row pin-info">
-            <MapPin size={21} weight="fill" aria-hidden />
-            <b>Pin {slots[slot]}</b>
-            {!paired && <PinLocation point={pin} index={slot} />}
-            <button aria-label={'Hapus Pin ' + slots[slot]} onClick={() => remove(slot)}><X /></button>
-          </div>
+          <PinHeader index={slot} point={paired ? undefined : pin} remove={() => remove(slot)} />
           <TjDetails index={index} result={result} pin={pin} zones={layer.zones} />
         </>
       ) : <p className="empty">Pilih lokasi di peta untuk melihat skor TransJakarta.</p>}

@@ -1,7 +1,7 @@
 import { metersText } from './lib/distance'
 import type { GateGroup } from './lib/gateDisplay'
 import { pinLayout } from './lib/pinLayout'
-import { selectedPosition, visibleLabels } from './lib/mapLabels'
+import { labelWidth, selectedPosition, visibleLabels } from './lib/mapLabels'
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ComponentProps } from 'react'
 import { createPortal } from 'react-dom'
 import { CornersOut, Crosshair, Minus, Plus } from '@phosphor-icons/react'
@@ -10,7 +10,7 @@ import type { Position } from 'geojson'
 import { attachBase, type Base } from './lib/basemap'
 import { MAP_BOUNDS } from './lib/geocoding'
 import { BusLayer, type BusCategory } from './BusLayer'
-import { slots } from './lib/saw'
+import { gateLabel, slots } from './lib/saw'
 import { RoadLayer, type RoadLayers } from './Roads'
 import type { LoadedAdminLayer } from './AdminControl'
 import { tjRadiusM } from './lib/tj'
@@ -43,6 +43,16 @@ const ll = ([x, y]: Position) => L.latLng(y, x)
 
 const mobile = () => window.innerWidth < 760
 const mapPanels = '.layers, .layer-list, .panel header, .sheet, .results, .map-tools, .hint, .credit, .region-notice, .save-address'
+const panelRects = new Map<Element, DOMRect>()
+function panelRect(el: Element) {
+  const cached = panelRects.get(el)
+  if (cached) return cached
+  if (!panelRects.size) requestAnimationFrame(() => panelRects.clear())
+  const rect = el.getBoundingClientRect()
+  panelRects.set(el, rect)
+  return rect
+}
+
 const homeZoom = () => (mobile() ? 14 : window.innerHeight < 700 ? 14 : 14.5)
 
 const motion = () => !matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -295,11 +305,18 @@ export function MapView(props: Props) {
     const label = document.createElement('span')
     const tip = L.tooltip({ className: 'rail-tooltip' }).setContent(label)
     let timeout: number | undefined
+    let frame = 0
     function hide() {
+      cancelAnimationFrame(frame)
       clearTimeout(timeout)
       tip.remove()
     }
+    function hover(event: L.LeafletMouseEvent) {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => show(event))
+    }
     function show(event: L.LeafletMouseEvent) {
+      cancelAnimationFrame(frame)
       if (event.originalEvent.buttons || resetBus.current ||
           (event.originalEvent.target instanceof Element && event.originalEvent.target.closest('.station'))) return hide()
       const names = new Set<string>()
@@ -314,7 +331,7 @@ export function MapView(props: Props) {
       if (label.textContent !== text) label.textContent = text
       const obstacles = [...document.querySelectorAll(mapPanels + ', .station-tag, .ring-label, .pin')]
         .filter(el => getComputedStyle(el).visibility === 'visible')
-        .map(el => el.getBoundingClientRect())
+        .map(el => el.matches(mapPanels) ? panelRect(el) : el.getBoundingClientRect())
       const fits = (['right', 'left', 'top', 'bottom'] as const).some(direction => {
         tip.options.direction = direction
         tip.setLatLng(event.latlng).addTo(event.target)
@@ -323,7 +340,7 @@ export function MapView(props: Props) {
       if (!fits) return hide()
       if (event.type === 'click') timeout = window.setTimeout(hide, 2400)
     }
-    const events = { mousemove: show, click: show, mouseout: hide, movestart: hide, zoomstart: hide }
+    const events = { mousemove: hover, click: show, mouseout: hide, movestart: hide, zoomstart: hide }
     map.on(events)
     return () => {
       map.off(events)
@@ -543,6 +560,7 @@ function Markers({
   network,
   nearest,
   gateGroups,
+  gates,
   selected,
   modes,
   inspect,
@@ -568,7 +586,7 @@ function Markers({
     const panels = document.querySelectorAll(mapPanels)
     function checkEdges() {
       if ((!chosen && !labels.length) || pane.classList.contains('moving')) return
-      const obstacles = Array.from(panels, (el) => el.getBoundingClientRect())
+      const obstacles = Array.from(panels, panelRect)
       const origin = map.layerPointToContainerPoint([0, 0])
       for (const box of markerBoxes) {
         const { x: left, y: top } = box.min!.add(origin)
@@ -611,6 +629,7 @@ function Markers({
   const layout = pinLayout(pins.map(pin => pin.pt))
   const css = (p: L.Point): CSSProperties => ({ left: p.x, top: p.y })
   const zoom = map.getZoom()
+  const compact = mobile()
   const stops = network.stations
     .filter((s) => s.properties.modes.some((m) => modes.includes(m)))
     .map((station) => ({
@@ -629,6 +648,12 @@ function Markers({
   for (const gate of nearest.flat()) {
     const pt = pos(gate.coordinates)
     boxes.push(L.bounds(pt.subtract([12, 12]), pt.add([12, 12])))
+  }
+  const viewport = gates && zoom >= 13 ? map.getBounds() : null
+  const visibleGates = viewport && gates ? gates.filter(g => viewport.contains(ll(g.geometry.coordinates))) : []
+  for (const gate of visibleGates) {
+    const pt = pos(gate.geometry.coordinates)
+    boxes.push(L.bounds(pt.subtract([10, 10]), pt.add([10, 10])))
   }
   const toLayer = (x: number, y: number) => map.containerPointToLayerPoint([x, y])
   const { x: w, y: h } = map.getSize()
@@ -745,13 +770,17 @@ function Markers({
   }
 
   const labeled: L.Point[] = []
-  const gateLabels = report && gateGroups?.[active]?.map(({ name, road, accesses, start }) => {
+  // Pin reports keep their distance callout even when the gate overlay is off.
+  const groups = (!gates || zoom >= 13) && report ? gateGroups?.[active] : undefined
+  const gateLabels = groups?.map(({ name, road, accesses, start }) => {
     const { coordinates, meters } = accesses[0]
     const pt = pos(coordinates)
+    if (viewport && !viewport.contains(ll(coordinates))) return null
     const first = start === 0
     if (!road && ((!first && !available.contains(pt)) || labeled.some(other => other.distanceTo(pt) < 40))) return null
-    const width = road ? (mobile() ? 146 : 182) : mobile() ? 120 : Math.min(216, Math.max(124, name.length * 8))
-    const height = road ? 72 : 15 * (1 + Math.ceil(name.length * 8 / width))
+    const nameWidth = labelWidth(name, 12)
+    const width = road ? (compact ? 146 : 182) : compact ? 120 : Math.min(216, Math.max(124, nameWidth))
+    const height = road ? 72 : 15 * (1 + Math.ceil(nameWidth / width))
     const target = placeLabel(pt, width, height, first || !!road, 16)
     if (!target) return null
     labeled.push(pt)
@@ -767,6 +796,19 @@ function Markers({
   return (
     <>
       {gateLabels}
+      {!gateLabels?.some(Boolean) && visibleGates.map(({ properties, geometry }) => {
+        const pt = pos(geometry.coordinates)
+        if (!available.contains(pt) || labeled.some(other => other.distanceTo(pt) < 40)) return null
+        const name = gateLabel(properties.name, properties.highway_name)
+        const width = labelWidth(name, 12)
+        const limit = compact ? 120 : 216
+        const target = placeLabel(pt, Math.min(limit, width), 15 * Math.ceil(width / limit), false, 16)
+        if (!target) return null
+        labeled.push(pt)
+        return <span className="station-tag gate-tag" key={properties.id} style={{ ...css(target), maxWidth: limit }}>
+          <b>{name}</b>
+        </span>
+      })}
       {stops.map(({ station, pt, near, current }) => {
         const p = station.properties
         const line = p.corridors
@@ -774,14 +816,14 @@ function Markers({
           .find((l) => modes.includes(l.mode))!
         const detail = !selected && !!near && zoom >= 12
         const eligible = railLabels && (current || detail || (available.contains(pt) &&
-          (p.is_hub || zoom >= (mobile() ? 13.5 : 12.75))))
+          (p.is_hub || zoom >= (compact ? 13.5 : 12.75))))
+        const nameWidth = eligible ? labelWidth(p.name, detail && compact ? 12 : 13,
+          !detail && !current && !p.is_hub ? 550 : 700) : 0
         const width = detail
-          ? Math.max(
-              (mobile() ? 112 : 146) + (near.meters >= 1000 ? 18 : 0),
-              mobile() ? p.name.length * 7 + 16 : p.name.length * 8 + 20,
-            )
-          : p.name.length * 8 + 9
-        const height = detail ? (mobile() ? 44 : 50) : 20
+          ? Math.max((compact ? 112 : 146) + (near.meters >= 1000 ? 18 : 0),
+            Math.max(nameWidth, p.name.length * (compact ? 7 : 8)) + (compact ? 16 : 20))
+          : nameWidth + 9
+        const height = detail ? (compact ? 44 : 50) : 20
         const target = eligible && (current ? pt : placeLabel(pt, width, height, detail))
         return (
           <div

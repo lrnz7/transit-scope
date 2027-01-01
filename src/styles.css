@@ -301,9 +301,18 @@ small {
   scrollbar-width: thin;
 }
 .pin-info {
-  gap: 8px;
-  min-height: 46px;
+  display: grid;
+  grid-template-columns: 21px auto 1fr 44px;
+  gap: 0 8px;
+  min-height: 44px;
   margin-bottom: 6px;
+}
+.pin-info > .remove-pin {
+  grid-column: 4;
+  margin: 0;
+}
+.pin-info .pin-location {
+  grid-column: 2 / -1;
 }
 .pin-info > svg {
   color: var(--blue);
@@ -326,8 +335,22 @@ small {
   text-align: left;
   overflow-wrap: anywhere;
 }
-.pin-location {
+.pin-coordinates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
   font-variant-numeric: tabular-nums;
+}
+.pin-coordinates > span {
+  user-select: all;
+}
+.sheet-body .pin-coordinates button {
+  width: auto;
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--blue);
 }
 .pin-region {
   text-wrap: balance;
@@ -344,7 +367,7 @@ small {
   line-height: 16px;
   min-height: 48px;
 }
-.index-pins .pin-location {
+.comparing .index-pins .pin-location {
   margin-bottom: 4px;
 }
 .sheet-body button.region-retry {
@@ -463,6 +486,18 @@ small {
   padding-block: 16px;
   font-variant-numeric: tabular-nums;
   container-type: inline-size;
+}
+.directions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--blue);
+}
+.directions:hover {
+  text-decoration: underline;
 }
 .walk-report dl {
   display: grid;
@@ -1718,18 +1753,20 @@ main[data-picking='true'] .station-tag {
 .sheet-body button.region-chip {
   width: fit-content;
   max-width: 100%;
-  padding: 4px 8px;
+  min-height: 44px;
+  padding: 2px 0;
   color: var(--blue);
-  background: #eff5ff;
+  background: transparent;
+  box-shadow: none;
   text-align: left;
   font-size: inherit;
   font-weight: 650;
   line-height: 1.3;
   white-space: normal;
 }
-.sheet-body button.region-chip[aria-pressed='true'] {
-  background: var(--blue);
-  color: white;
+.sheet-body button.region-chip:is(:hover, [aria-pressed='true']) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .region-notice {
   position: absolute;

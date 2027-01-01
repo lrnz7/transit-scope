@@ -38,3 +38,19 @@ export function visibleLabels(labels: Rect[], obstacles: Rect[], width: number, 
     return true
   })
 }
+
+const widths = new Map<string, number>()
+let context: CanvasRenderingContext2D | null
+
+export function labelWidth(text: string, size: number, weight = 700) {
+  const font = `${weight} ${size}px "DM Sans Variable", sans-serif`
+  const key = font + text
+  const cached = widths.get(key)
+  if (cached !== undefined) return cached
+  context ??= document.createElement('canvas').getContext('2d')
+  if (!context) return text.length * 8
+  context.font = font
+  const width = Math.ceil(context.measureText(text).width)
+  if (document.fonts.status === 'loaded') widths.set(key, width)
+  return width
+}

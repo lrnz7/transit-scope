@@ -27,7 +27,7 @@ import type { Position } from 'geojson'
 import { MapView, type MapNavigation } from './MapView'
 import { AdminControl, useAdminLayer } from './AdminControl'
 import type { AdminRegion } from './lib/adminBoundaries'
-import { PeekRegion, PinLocation, PinLocations } from './PinLocation'
+import { PeekRegion, PinHeader, PinLocations } from './PinLocation'
 import { basemaps, defaultBase, type Base } from './lib/basemap'
 import { searchAddress, type Address } from './lib/geocoding'
 import { readAddresses, type Book, type AddressAction } from './lib/savedAddresses'
@@ -1402,7 +1402,11 @@ function App() {
             )}
             {!selected && comparing && rows.length > 0 && (
               <div className="pin-header">
-                <b>{rows.length} lokasi</b>
+                <div>
+                  <b className="compare-metric">{tj ? 'TransJakarta' : tab === 'Transit' ? 'Kereta'
+                    : tab === 'Tol' ? 'Tol' : 'Kereta + Tol'}</b>
+                  <span>{rows.length} lokasi</span>
+                </div>
                 {shareSource &&
                   <button className="share-open" onClick={() => setSharing(true)}>Bagikan</button>}
                 {rows.length >= 2 && <button onClick={clearPins}>Hapus semua</button>}
@@ -1435,6 +1439,7 @@ function App() {
             {!selected && !tj && rows.length > 2 && rows.every(row => row.score !== null) && (
               <Ranking
                 rows={rows}
+                reports={reports}
                 choose={choose}
                 active={active}
                 remove={removePin}
@@ -1445,7 +1450,6 @@ function App() {
             {!selected && rows.length > 0 && !adding && (
               <div className="pin-tools">
                 <label>
-                  {slots[active]}
                   <input
                     aria-label={'Label Pin ' + slots[active]}
                     maxLength={labelLimit * 2}
@@ -1471,6 +1475,9 @@ function App() {
                   </button>
                 )}
               </div>
+            )}
+            {!selected && !tj && rows.length > 2 && !adding && walkReport && (
+              <PinHeader index={walkSlot} point={walkReport.point} />
             )}
             {selected ? (
               <Inspector station={selected} network={network} inspect={inspect} close={close} />
@@ -1522,20 +1529,10 @@ function App() {
             ) : (
               report && (
                 <>
-                  <div className="row pin-info">
-                    <MapPin size={21} weight="fill" aria-hidden />
-                    <b>Pin A</b>
-                    <PinLocation point={report.point} index={0} />
-                    <button
-                      aria-label="Hapus Pin A"
-                      onClick={() => {
-                        removePin(0)
-                        expand(false)
-                      }}
-                    >
-                      <X />
-                    </button>
-                  </div>
+                  <PinHeader index={0} point={report.point} remove={() => {
+                    removePin(0)
+                    expand(false)
+                  }} />
                   <Score zones={zones} modes={modes} report={report} inspect={inspect} network={network} />
                 </>
               )

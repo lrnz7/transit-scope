@@ -1,10 +1,11 @@
-import { MapPin, X } from '@phosphor-icons/react'
+import { ArrowUpRight, X } from '@phosphor-icons/react'
+import { directions } from './lib/directions'
 import { supportsPopover } from './lib/popover'
 import { useRef, useState, type CSSProperties } from 'react'
 import { presets, slots, weights, type Alternative, type NearestGates } from './lib/saw'
 import { GateList } from './Ranking'
 import type { GateGroup } from './lib/gateDisplay'
-import { PeekRegion, PinLocation, RegionRetry } from './PinLocation'
+import { PeekRegion, PinHeader, PinLocation, RegionRetry } from './PinLocation'
 import { metersText, arterialLabel } from './lib/distance'
 import { rating } from './lib/scoring'
 
@@ -123,7 +124,10 @@ export function AccessIndex({
   }
   const w = weights(percent)
   const combined = tab === 'Gabungan'
-  const ranked = rows.length > 2 && rows.find(row => row.index === active)
+  const activeRow = rows.find(row => row.index === active)
+  const current = activeRow ?? rows[0]
+  const closestGate = current && nearest[current.index]?.[0]
+  const ranked = rows.length > 2 && activeRow
   const preset = presets.find(p => p.transit === w.transit)
   const slotWidth = 100 / presets.length
   const slotIndex = preset ? presets.indexOf(preset) : 0
@@ -136,7 +140,7 @@ export function AccessIndex({
   ))
   const profile = combined && (
     <span className="active-profile">
-      {ranked && 'Pin ' + slots[active] + ' · '}{preset?.name ?? 'Custom'} {w.transit}/{w.toll}
+      {preset?.name ?? 'Custom'} {w.transit}/{w.toll}
     </span>
   )
   return (
@@ -165,35 +169,24 @@ export function AccessIndex({
             const slot = slots[index]
             return (
               <div key={slot} data-slot={slot}>
-                <div className="row access-pin">
-                  {comparing ? (
+                {comparing ? (
+                  <div className="row access-pin">
                     <button aria-pressed={active === index} onClick={() => choose(index)}>
                       {row?.label ?? 'Pin ' + slot}
                     </button>
-                  ) : (
-                    <>
-                      <MapPin size={21} weight="fill" aria-hidden />
-                      <b>Pin A</b>
-                      {profile && <button className="profile-link" onClick={openProfiles}>
-                        {profile}
-                      </button>}
-                    </>
-                  )}
-                  {row && (
-                    <button
-                      className="remove-pin"
-                      aria-label={'Hapus Pin ' + slot}
-                      onClick={() => removePin(index)}
-                    >
-                      <X />
-                    </button>
-                  )}
-                </div>
+                    {row && <button className="remove-pin" aria-label={'Hapus Pin ' + slot}
+                      onClick={() => removePin(index)}><X /></button>}
+                  </div>
+                ) : (
+                  <PinHeader access index={index} point={row?.point} remove={() => removePin(index)}>
+                    {profile && <button className="profile-link" onClick={openProfiles}>{profile}</button>}
+                  </PinHeader>
+                )}
                 {!row ? (
                   <p>Pilih titik di peta.</p>
                 ) : (
                   <>
-                    <PinLocation point={row.point} index={index} paired={comparing} />
+                    {comparing && <PinLocation point={row.point} index={index} paired />}
                     <div className={combined ? 'score-line' : undefined}>
                       <div className="index-score">
                         <strong>{row.score == null ? '–' : row.score + '/100'}</strong>
@@ -225,6 +218,13 @@ export function AccessIndex({
         ))}
       {combined ? (
         <>
+          {closestGate && (
+            <a className="directions" target="_blank" rel="noopener noreferrer"
+              title={'Ke ' + closestGate.name}
+              href={directions(current.point, closestGate.coordinates, 'driving')}>
+              Rute berkendara <ArrowUpRight aria-hidden />
+            </a>
+          )}
           <PriorityHelp />
           <div ref={profiles} className="profiles pill-switch" role="group" aria-label="Profil penilaian">
             <div className="pill-inner">

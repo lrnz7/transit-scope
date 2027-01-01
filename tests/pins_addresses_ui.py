@@ -61,6 +61,13 @@ def layers(browser):
         for i in (2, 3):
             assert min(row[i] for row in active) > max(row[i] for row in others)
 
+    def choose_ranked(label):
+        table = page.locator('.ranking')
+        row = table.get_by_role('row').filter(has=page.get_by_text(label, exact=True))
+        detail = row.locator('.rank-detail')
+        expect(detail).to_be_visible()
+        button(row, label + ' ' + detail.text_content()).click()
+
     def ids(rows):
         return {row[0] for row in rows}
 
@@ -75,7 +82,7 @@ def layers(browser):
     lines = snapshot('pinAccess', 15)
     circles = snapshot('pinRadius', 15)
     emphasis(lines, 4, 3)
-    button(page, 'Pin A').click()
+    choose_ranked('Pin A')
     emphasis(snapshot('pinAccess', 15), 0, 3)
     for pin in page.locator('.pin').all():
         expect(pin).to_be_in_viewport(ratio=1)
@@ -84,7 +91,7 @@ def layers(browser):
     snapshot('pinRadius', 0)
     zones = snapshot('walking', 45)
     emphasis(zones, 0, 9)
-    button(page, 'Pin C').click()
+    choose_ranked('Pin C')
     assert ids(snapshot('walking', 45)) == ids(zones)
     toggle = page.get_by_role('switch', name='Tampilkan zona semua pin')
     toggle.press('Space')

@@ -1,3 +1,5 @@
+import { ArrowUpRight } from '@phosphor-icons/react'
+import { directions } from './lib/directions'
 import { metersText } from './lib/distance'
 import type { Report } from './lib/scoring'
 import type { WalkingIndex } from './lib/isochrones'
@@ -26,6 +28,7 @@ export function WalkingReport({ report, zones, enabled, toggle, pin }: {
 }) {
   const { station, meters } = report.nearest[0]
   const { name } = station.properties
+  const walk = meters <= 2500
   const { estimate, warning, fallback } = reportWalking(report, zones)
   return (
     <section className="walk-report" aria-label="Perbandingan jarak jalan kaki">
@@ -34,6 +37,11 @@ export function WalkingReport({ report, zones, enabled, toggle, pin }: {
         <div><dt>Jarak garis lurus</dt><dd>{metersText(meters)}</dd></div>
         <div><dt>Zona jalan kaki</dt><dd>{estimate}</dd></div>
       </dl>
+      <a className="directions" target="_blank" rel="noopener noreferrer"
+        href={directions(report.point, station.geometry.coordinates, walk ? 'walking' : undefined)}>
+        {walk ? 'Rute jalan kaki' : 'Lihat arah'} <ArrowUpRight aria-hidden />
+      </a>
+      <p>{!walk && 'Jarak lurus lebih dari 2,5 km. '}Tujuan di titik stasiun. Letak pintu masuk bisa berbeda.</p>
       {warning && <p>{warning}</p>}
       {fallback && <p>{fallback}</p>}
       {zones && <>
