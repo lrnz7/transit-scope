@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [9.1.0] - 2027-01-02
+
+Pembaruan klasifikasi domain cakupan GIS tanpa mengubah rumus skor, bobot, maupun dataset produksi.
+
+### Domain Cakupan GIS
+- Memperkenalkan 5 status cakupan sinkron lewat `classifyCoverage()` (`covered`, `distant_land`, `island`, `water`, `outside`) dengan geometri statis hasil derivasi `public/data/admin-boundaries.topojson` (`scripts/build-coverage.mjs`, `src/lib/coverageMask.json`, `src/lib/land.ts`) agar validasi tersedia sejak render awal dan offline.
+- Menggabungkan 21 wilayah administratif menjadi 6 poligon daratan tanpa sekat antarkota (batas bersama seperti Jaksel/Jakbar tetap `covered`), serta memisahkan 9 bagian poligon Kepulauan Seribu secara utuh.
+- **`distant_land`:** daratan utama dalam domain yang berjarak >10 km dari 67 anchor (termasuk Jonggol, Cariu, Cibatu Tiga) tetap dapat dinilai & dibandingkan dengan skor `0/100`, disertai keterangan keterbatasan jangkauan jaringan dan penyembunyian estimasi jalan kaki yang tidak realistis.
+- **`island`:** seluruh 9 bagian poligon Kepulauan Seribu tidak lagi diberi skor `0–100` (ditolak seragam karena akses kapal belum dimodelkan).
+- **`water` & `outside`:** perairan pesisir teridentifikasi (termasuk Teluk Jakarta dan titik `[106.92,-6.1]`) ditolak sebagai perairan; titik di luar bounding box, luar klip (seperti `[106.76655,-6.94]`), dan kedua celah klip tetap ditolak secara konservatif sebagai `outside`.
+- Menjaga `inBounds()` tetap seperti semula, serta memastikan seluruh `3.249` titik produksi (`126` stasiun, `280` akses tol, `2.843` halte TJ yang dapat dinaiki) dan `67` anchor tetap berstatus `covered`.
+
+### Penyelarasan Pemanggil, UI & Tes
+- Menyelaraskan seluruh jalur validasi (`main.tsx`, `Hotspot`, `LocateButton`, `SharePanel`, favorit, alamat tersimpan, URL berbagi, WhatsApp, PNG, dan ekspor CSV). Alamat lama tetap dapat dibaca dan dihapus; WhatsApp & PNG menyertakan catatan jangkauan untuk pin `distant_land`.
+- Menyusun ulang kontrol peta secara horizontal saat catatan jangkauan tampil di layar pendek agar tombol GPS tetap dapat dipakai.
+- Memindahkan fixture tes `Kantor` dari `[106.92,-6.1]` ke `[106.88145,-6.110601]` (Tanjung Priok) dan menguji koordinat lama sebagai `water`.
+
 ## [9.0.0] - 2027-01-02
 
 Rilis milestone performa peta, konsistensi antarmuka mobile, penguatan mode Bandingkan, dan tautan rute Google Maps. Tidak ada *breaking change* pada rumus skor maupun aturan domain cakupan GIS (perubahan domain dan perbaikan batas perairan ditunda ke `v9.1.0`).
