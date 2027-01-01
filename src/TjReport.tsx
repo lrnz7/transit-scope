@@ -73,7 +73,7 @@ function TjDetails({ result, index, pin, zones }: {
   // The review flag belongs to the winning platform, not every child of its parent.
   const stop = winner && index.clusters.get(winner.cluster_id)?.stops
     .find(s => s.properties.stop_id === winner.stop_id)?.properties
-  const connection = transit && closestPlatform(index, transit.cluster_id, pin).closestStop.properties.stop_name
+  const connection = transit && closestPlatform(index, transit.cluster_id, pin)?.closestStop.properties.stop_name
   const category = winner?.facility_verified_brt ? 'Halte koridor utama'
     : stop?.needs_review ? 'Fasilitas halte belum dikonfirmasi'
     : winner?.boardable_tiers.filter(t => t !== 'brt').map(t => tiers[t]).join(' & ') || tiers.brt
@@ -130,7 +130,7 @@ function TjDetails({ result, index, pin, zones }: {
           </p>
           <p><b>Transit ({result.transitScore}/15)</b><br />
             {transit ? (
-              <>{connection} · Koridor {transit.brt_main_corridors.join(' + ')}
+              <>{connection ?? 'Nama halte tidak tersedia'} · Koridor {transit.brt_main_corridors.join(' + ')}
                 {transit.points === 8 && ' + ' + transit.boardable_tiers.filter(t => t !== 'brt').map(t => tiers[t]).join(' + ')}
               </>
             ) : 'Belum ada halte koridor utama untuk pindah rute dalam 800 m.'}

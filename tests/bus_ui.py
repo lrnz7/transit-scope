@@ -72,7 +72,8 @@ def check(browser, url, folder, width, available):
     assert all(s.get_attribute("aria-checked") == "false" for s in [brt, other])
     assert not requests and not errors, errors
     if not available:
-        assert brt.is_disabled() and other.is_disabled() and page.locator(".bus-note").is_visible()
+        note = page.locator(".bus-note", has_text="Data rute yang redup belum tersedia.")
+        assert brt.is_disabled() and other.is_disabled() and note.is_visible()
         page.close()
         return
 

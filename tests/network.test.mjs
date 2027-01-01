@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { loadNetwork } from '../src/lib/network.ts'
+import { loadNetwork, stationRoutes } from '../src/lib/network.ts'
 import { validate } from '../scripts/validate-geojson.mjs'
 import { colorFor } from '../src/lib/railColors.ts'
 import { analyze, distanceScore } from '../src/lib/scoring.ts'
@@ -10,6 +10,27 @@ const load = (name) =>
   JSON.parse(readFileSync(new URL('../public/data/' + name + '.geojson', import.meta.url)))
 const points = load('stations')
 const lines = load('lines')
+
+test('Kampung Bandan menyambung dua segmen Cikarang tanpa mengubah tetangga asli', () => {
+  const station = points.features.find(s => s.properties.id === 'kampung-bandan').properties
+  assert.deepEqual(stationRoutes(station), [
+    { id: 'cikarang', prev: 'rajawali', next: 'angke' },
+    { id: 'tanjung-priok', prev: 'jakarta-kota', next: 'ancol' },
+  ])
+  assert.equal(station.neighbors.cikarang.prev, null)
+  assert.equal(station.neighbors['cikarang-senen'].next, null)
+})
+
+test('Jatinegara tetap bercabang dan Cikarang tetap di ujung jalur', () => {
+  const routes = id => stationRoutes(points.features.find(s => s.properties.id === id).properties)
+  assert.deepEqual(routes('jatinegara'), [
+    { id: 'cikarang', prev: 'matraman', next: 'klender' },
+    { id: 'cikarang-senen', prev: null, next: 'pondok-jati' },
+  ])
+  assert.deepEqual(routes('cikarang'), [
+    { id: 'cikarang', prev: 'metland-telagamurni', next: null },
+  ])
+})
 
 test('batas skor jarak dan penurunan monoton', () => {
   for (const [m, score] of [

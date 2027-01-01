@@ -93,9 +93,9 @@ export function indexTjZones(data: Collection, expected: Map<string, string[]>, 
   function nearby(index: TjIndex, point: Position) {
     const ranked = []
     for (const [id, rings] of groups) {
-      const { stops } = index.clusters.get(id)!
-      const { closestStop, meters } = closestPlatform(index, id, point)
-      if (meters > 1200) continue
+      const platform = closestPlatform(index, id, point)
+      if (!platform || platform.meters > 1200) continue
+      const { closestStop, meters, stops } = platform
       const name = closestStop.properties.stop_name
       const facilities = new Set(stops.map(s => s.properties.stop_name.replace(/ Arah .+$/, '')))
       const zoneName = stops.length === 1 ? name : facilities.size === 1

@@ -39,7 +39,7 @@ import { ScoreGauge } from './ScoreGauge'
 import { ScoreBreakdown } from './ScoreBreakdown'
 import { TjMethod, TjReport, useTjData, useTjZones } from './TjReport'
 import type { WalkingIndex } from './lib/isochrones'
-import { loadNetwork, type Network, type Station } from './lib/network'
+import { loadNetwork, stationRoutes, type Network, type Station } from './lib/network'
 import { colorFor } from './lib/railColors'
 import {
   analyze,
@@ -767,11 +767,10 @@ function Inspector({
         {p.city}, {p.region}
       </p>
       <p className="pt-2 font-semibold">{p.is_hub ? 'Stasiun transit' : 'Stasiun nontransit'}</p>
-      {p.corridors.map((id) => {
+      {stationRoutes(p).map(({ id, prev, next }) => {
         const line = network.lineById.get(id)!
-        const { prev, next } = p.neighbors[id]
         function neighbor(key: string | null) {
-          if (!key) return <small>Ujung data</small>
+          if (!key) return <small>Akhir segmen</small>
           const stop = network.stationById.get(key)!
           return <button onClick={() => inspect(stop)}>{stop.properties.name}</button>
         }

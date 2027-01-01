@@ -93,9 +93,47 @@ def check(browser, width, height):
     print('PASS rail labels', width, height)
 
 
+def check_toll(browser):
+    page, errors = start(browser, 390, 844)
+    page.locator('.station').first.wait_for(state='attached')
+    page.evaluate('document.fonts.ready')
+    page.locator('.map').press('Enter')
+    button(page, 'Tol').click()
+    gates = page.locator('.gate-tag:visible')
+    rail = page.locator('.station .station-tag:visible')
+    layers = button(page, 'Lapisan peta')
+    toggle = page.get_by_role('switch', name='Label stasiun dan jalur')
+    expect(page.locator('.index-score strong')).to_have_text('34/100')
+    expect(gates.first).to_be_visible()
+    expect(rail.first).to_be_visible()
+    for enabled in (False, True):
+        layers.tap()
+        expect(page.locator('.layer-list')).to_be_visible()
+        expect(gates).to_have_count(0)
+        toggle.tap()
+        expect(toggle).to_have_attribute('aria-checked', str(enabled).lower())
+        layers.tap()
+        expect(gates.first).to_be_visible()
+        if enabled:
+            expect(rail.first).to_be_visible()
+        else:
+            expect(rail).to_have_count(0)
+            expect(button(page, 'Stasiun Juanda')).to_be_attached()
+    page.locator('#search').tap()
+    expect(page.locator('.results')).to_be_visible()
+    expect(gates).to_have_count(0)
+    page.keyboard.press('Escape')
+    expect(gates.first).to_be_visible()
+    expect(page.locator('.index-score strong')).to_have_text('34/100')
+    assert not errors, errors
+    page.close()
+    print('PASS toll labels, drawers and rail switch 390 844')
+
+
 if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
         for size in [(320, 568), (360, 740), (390, 844), (768, 1024), (1280, 800)]:
             check(browser, *size)
+        check_toll(browser)
         browser.close()

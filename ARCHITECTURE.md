@@ -26,6 +26,8 @@ Sakelar Batas wilayah mati saat aplikasi dibuka. Pin pertama, sakelar aktif atau
 
 Chip wilayah berdiri terpisah dari tombol pemilih pin. Sorotan memakai geometri dari parser yang sama di Canvas noninteraktif tingkat 358. Jika sakelar aktif, arsiran A/B melewati wilayah yang disorot sampai sorotan ditutup. Setelah lembar bawah berhenti bergerak, peta menyesuaikan batas satu kali jika poligon terpotong panel, lembar atau kontrol. Ketuk ulang chip, tombol tutup, Escape atau ketukan pertama di peta kosong menghapus sorotan. Mengganti pin atau mengedit pencarian juga menghapusnya. Sorotan tidak ikut diekspor.
 
+Pada layar ponsel setinggi minimal 565 px, `src/analysis.css` mengatur `--peek` ke 252 px untuk ringkasan Kereta + Tol satu pin dengan wilayah. Jarak antarbaris skor dan jarak di atas rincian akses menyisakan ruang untuk tombol wilayah setinggi 44 px.
+
 Lookup mengikuti posisi pin tanpa menunda skor. Kartu menampilkan nama wilayah dan provinsi atau “Di luar cakupan wilayah” bila lookup menghasilkan `null`. Saat data belum tersedia, PNG dan WhatsApp hanya mencantumkan koordinat di bawah nama pin. Setelah data tersedia, keduanya memakai wilayah dari indeks pin semula, termasuk untuk pilihan sebagian pin. Tautan dan CSV tidak menyimpan wilayah.
 
 Canvas di tingkat 355 mengarsir wilayah Pin A dan B sekali per `osm_id`. Canvas di tingkat 360 menggambar kedua kelas garis dengan ketebalan dan kepekatan sesuai zoom. Pada OSM Standard, arsiran memakai opasitas 0,08 dan garis putih digambar sebelum batas kabupaten dan kota mulai zoom 11. CARTO memakai opasitas 0,05 dan menampilkan label di tingkat 365 pada zoom 11–13. Semua lapisan ini meneruskan klik ke peta.
@@ -133,6 +135,8 @@ Alamat produksi Jangkau adalah [jangkau-jabodetabek.vercel.app](https://jangkau-
 5. Skor menggabungkan kedekatan (60), jumlah moda unik dalam 1.500 meter (25) dan akses hub dalam radius itu (15). Fungsi compare menentukan pemenang dan selisih. Estimasi tidak memperhitungkan hambatan fisik.
 6. Leaflet mengubah urutan koordinat untuk tampilan dan memakai preferCanvas untuk jalur, lingkaran dan garis penghubung. `src/lib/railColors.ts` memetakan koridor dan cabang ke warna operator.
 
+`stationRoutes` menyatukan akhir `cikarang-senen` dan awal `cikarang` di Kampung Bandan hanya untuk panel stasiun. Di Jatinegara, jalur utama punya dua tetangga sehingga cabang tetap terpisah. Tanpa keterangan terminus, panel menulis “Akhir segmen” untuk sisi tanpa tetangga.
+
 ### Skor Transit
 
 `src/lib/scoring.ts` menerima koordinat GeoJSON dalam urutan [bujur, lintang]. Filter memilih stasiun yang memiliki setidaknya satu moda aktif. Hanya moda aktif yang menambah keragaman. Jarak Turf dibulatkan ke meter terdekat sebelum pengurutan dan penilaian.
@@ -147,7 +151,7 @@ Skor 85–100 berarti Sangat baik, 70–84 Baik, 45–69 Cukup dan sisanya Terba
 
 ### Zona jalan kaki TJ
 
-`closestPlatform` menyimpan jarak minimum dan peron yang sesuai, mempertahankan urutan awal jika seri. Nama peron dipakai untuk keterangan transit. Keterangan poligon gabungan memakai nama fasilitas bersama atau jumlah peron. Peta tetap menampilkan paling banyak tiga klaster dalam 1.200 m.
+`closestPlatform` menyimpan jarak minimum dan peron yang sesuai, mempertahankan urutan awal jika seri. Jika klaster hilang atau kosong, fungsi mengembalikan `undefined`. Daftar zona terdekat melewati klaster itu dan laporan transit tetap menampilkan koridor tanpa menebak nama halte. Keterangan poligon gabungan memakai nama fasilitas bersama atau jumlah peron. Peta tetap menampilkan paling banyak tiga klaster dalam 1.200 m.
 
 `hybrid` berarti setidaknya satu pemeriksaan bonus memakai zona. Status halte penentu skor memakai ID klaster pemenang sendiri. `lookup` mengembalikan poligon terkecil yang memuat pin, `null` di luar semua ring, atau `undefined` bila klaster tanpa zona. Indeks menyimpan alasan `skipped_euclidean` yang lolos validasi untuk membedakan kegagalan pembuatan dari halte di luar cakupan. `bonusZone` tetap mengembalikan `true`, `false` atau `undefined`. Pada pin uji Tugu Proklamasi, skor berubah dari 60 ke 37 saat zona aktif, sedangkan peron pemenang dan poin jarak tetap sama.
 
