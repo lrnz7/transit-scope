@@ -4,13 +4,29 @@ Jangkau adalah aplikasi satu halaman yang menghitung akses rel, akses tol dan sk
 
 ## Cakupan penilaian dan pemulihan
 
-`MAP_BOUNDS` di `src/lib/geocoding.ts` mengatur gerak peta. `COVERAGE_BOUNDS` di `src/lib/coverage.ts` membatasi penilaian pada bujur 106,2 hingga 107,35 dan lintang −6,95 hingga −5,85. Validasi geometri rel dan zona memakai persegi ini. Untuk pin, `inArea` juga mensyaratkan jarak paling jauh 10 km dari salah satu dari 67 titik acuan produksi.
+`MAP_BOUNDS` di `src/lib/geocoding.ts` mengatur gerak peta. `inBounds()` di `src/lib/coverage.ts` hanya memeriksa persegi aplikasi, bujur 106,2 sampai 107,35 dan lintang −6,95 sampai −5,85, termasuk tepinya. Validasi jaringan rel dan isokron, prioritas pencarian serta pembacaan data lama tetap memakai persegi ini.
 
-Pada data v7.8.0, jarak maksimum suatu titik ke tetangga terdekat dalam jaringan sejenis adalah 9,18 km untuk stasiun, 9,59 km untuk akses tol dan 5,84 km untuk halte yang bisa dipakai naik. Batas 10 km adalah pengaman untuk titik terpencil di sudut persegi atau di laut. Sebagian perairan dekat jaringan tetap masuk. Cakupan ini tidak menentukan apakah ada jalan yang dapat dilalui.
+`classifyCoverage([lon, lat])` bekerja sinkron sejak tautan awal dibaca. `inArea()` menerima dua status pertama.
 
-Acuan disimpan di kode agar cakupan tetap sama ketika lapisan belum dimuat atau gagal. Dalam urutan berkas stasiun, akses tol lalu halte yang bisa dinaiki, ambil titik pertama dan tambahkan titik yang lebih dari 5 km dari semua acuan sebelumnya. Dengan demikian setiap titik produksi berjarak maksimal 5 km dari acuan. Di dalam persegi, jangkauan skor hingga 5 km dari titik produksi tetap tercakup. Saat dataset berubah, `tests/coverage.test.mjs` menyusun ulang daftar dan memeriksa kesamaannya.
+| Status | Kriteria | Penilaian |
+|---|---|---|
+| `covered` | Daratan dalam domain, jarak ke acuan terdekat ≤10 km | Rumus biasa |
+| `distant_land` | Daratan dalam domain, jarak ke semua acuan >10 km | Bisa dinilai, dibandingkan, disimpan dan dibagikan. Skor 0 pada data sekarang. |
+| `island` | Salah satu dari sembilan bagian Kepulauan Seribu, termasuk tepinya | Tanpa skor karena model belum memperhitungkan kapal |
+| `water` | Ruang di luar poligon daratan dan pulau pada bagian utara klip yang dikenali sebagai perairan | Tanpa skor, pilih titik di darat |
+| `outside` | Koordinat tidak valid, luar persegi, luar klip atau celah yang belum bisa dipastikan | Tanpa skor, di luar cakupan |
 
-Ketukan, pencarian, GPS dan pembukaan Favorit melewati pemeriksaan sebelum skor dihitung. Jika ditolak, laporan disembunyikan dan pengguna bisa kembali ke pin sebelumnya. Tautan dengan satu pin di luar cakupan ditolak seluruhnya. Simpan, impor, salin tautan, WhatsApp dan PNG memeriksa cakupan. Data tersimpan lama di dalam persegi tetap dapat dibaca dan dihapus.
+**Geometri.** Jalankan `node scripts/build-coverage.mjs` setelah memperbarui `public/data/admin-boundaries.topojson` (lihat [sumber dan lisensi](docs/admin-boundaries.md)). Generator memakai `topojson-client.merge` untuk menghapus garis bersama 21 daerah dan memisahkan relasi 5802442. Enam poligon gabungan termasuk lima bagian lepas Jakarta Utara mengikuti aturan daratan. Sembilan bagian Kepulauan Seribu diperiksa sebelum jarak. Bagian yang terpotong di luar klip tidak diekstrapolasi. Batas Jaksel/Jakbar tetap daratan meskipun lookup nama administratif tidak unik.
+
+`src/lib/coverageMask.json` menyimpan selisih koordinat berurutan dengan pengodean polyline, bujur dulu, presisi sumber 10⁻⁷ derajat tanpa simplifikasi tambahan. `src/lib/land.ts` membaca data dari bundle awal, mengelompokkan segmen per pita lintang 0,01° dan menguji titik pada kisi yang sama. Pita hanya mempercepat pencarian. Aplikasi tidak perlu mengunduh TopoJSON atau menunggu lapisan administratif untuk memutuskan cakupan. Tes membandingkan hasil generator dengan berkas yang dikirim.
+
+**Batas interpretasi.** Klip sumber membentang dari [106.1555192, −6.9284331] hingga [107.410143, −5.977]. Dalam irisan klip dan persegi aplikasi, celah pesisir utara mencapai lintang −6.1276755. Hanya ruang kosong di utara atau tepat pada −6.13 yang mendapat status `water` sesuai [audit batas wilayah](docs/admin-boundaries.md#geometri-dan-cakupan). Celah barat dan selatan, sudut barat daya yang meragukan serta titik di selatan klip seperti [106.76655, −6.94] tetap `outside`. Garis pantai bersifat indikatif. Danau, sungai, perubahan pantai dan pulau di luar sumber tidak dapat ditentukan dari data ini. Tinjau kembali celah jika sumber diperbarui.
+
+Bagian Cianjur, Purwakarta, Bandung Barat, Serang, Sukabumi dan Karawang mengikuti aturan titik yang sama. Hanya irisan daratan dengan persegi aplikasi dan klip yang bisa dinilai. Jarak membedakan `covered` dan `distant_land` di dalamnya. Contohnya [107.156701, −6.7985] di Cianjur tergolong jauh, [107.31576, −6.380181] di Karawang dekat acuan, dan [107.355896, −6.765953] di Bandung Barat melewati batas timur. Nama kabupaten tidak memperluas cakupan.
+
+**Makna skor nol.** Urutan pemilihan 67 acuan adalah stasiun, akses tol lalu halte yang bisa dinaiki. Tambahkan titik jika jaraknya lebih dari 5 km dari seluruh acuan sebelumnya. Semua 3.249 titik produksi berada dalam 5 km dari acuan. Karena itu titik yang lebih dari 10 km dari semua acuan juga lebih dari 5 km dari jaringan terpetakan. Di Jonggol, Cariu dan Cibatu Tiga, rumus rel, TJ, tol dan gabungan menghasilkan 0 tanpa penyesuaian angka. Angkutan lokal mungkin tersedia. Panel menandai pin jauh untuk semua mode, menyembunyikan perkiraan menit berjalan dan mempertahankan jarak garis lurus. Ringkasan WhatsApp dan PNG menandai huruf pin sesuai urutan pilihan.
+
+Ketukan, pencarian, GPS dan pembukaan Favorit memeriksa lokasi sebelum menghitung skor. Penolakan menyembunyikan laporan sampai pengguna kembali ke pin sebelumnya. Satu pin yang ditolak membatalkan seluruh tautan, impor, atau ekspor skor. Favorit dan alamat lama di dalam persegi tetap dapat dibaca dan dihapus. Membuka lokasi lama untuk penilaian mengikuti aturan baru.
 
 Peta langsung dibuka. Pemilihan tab berlaku seketika dan mempertahankan posisi lembar. Ketika pemuatan rel selesai, yang diperbarui hanya jaringan, filter dan statusnya. `loadNetwork` memeriksa bentuk data, ID, moda, koridor dan urutan tetangga. Kegagalan rel tetap mengizinkan penilaian tol. Pengguna dapat mencoba memuat ulang data kereta tanpa memuat ulang halaman.
 
@@ -36,7 +52,7 @@ Canvas di tingkat 355 mengarsir wilayah Pin A dan B sekali per `osm_id`. Canvas 
 
 Backlog verifikasi visual CARTO di z12 mencakup Jakarta Timur dan Jatinegara. Irisan kotak teks terlihat saat memakai tile tiruan. Periksa dengan tile asli sebelum mengubah penempatan label.
 
-Diagram PNG satu pin memakai gaya zoom 12 untuk garis saja. Data wilayah tidak ikut menentukan skor atau cakupannya. [Audit batas wilayah](docs/admin-boundaries.md) mencatat cara membangun ulang, sumber nama, celah cakupan, dan hasil uji.
+Diagram PNG satu pin memakai gaya zoom 12 untuk garis saja. Lookup nama dan sakelar batas tidak memengaruhi penilaian. Geometri statis untuk cakupan berasal dari sumber yang sama. [Audit batas wilayah](docs/admin-boundaries.md) mencatat cara membangun ulang, sumber nama, celah cakupan, dan hasil uji.
 
 ## Komparasi dan berbagi
 
@@ -286,7 +302,7 @@ Dua pin mempertahankan tampilan berdampingan. Untuk 3–5 pin, `src/Ranking.tsx`
 
 Kolom kosong menampilkan alamat tersimpan dan **Pilih alamat di peta**. Pengguna bisa mengetuk peta atau memakai panah dan Enter. Tawaran simpan mengikuti titik yang baru dipilih meskipun slot aktif otomatis beralih. Memilih alamat tersimpan menaruh titik di pin aktif tanpa menyalin nama pribadi ke label berbagi.
 
-Database IndexedDB `transitscope` versi 2 menyimpan Favorit dan Alamat Pribadi secara terpisah dalam satu database. Store `addresses` menyimpan daftar pada kunci `book` dengan batas 50 alamat. Setiap alamat berisi nama unik tanpa membedakan kapital (maksimal 80 karakter) dan titik [bujur, lintang]. Pengecekan `inArea` memakai cakupan Jabodetabek yang sama untuk alamat, favorit dan tautan berbagi. Nama alamat pribadi tidak disalin ke label pin atau cadangan Favorit.
+Database IndexedDB `transitscope` versi 2 menyimpan Favorit dan Alamat Pribadi secara terpisah dalam satu database. Store `addresses` menyimpan daftar pada kunci `book` dengan batas 50 alamat. Setiap alamat berisi nama unik tanpa membedakan kapital (maksimal 80 karakter) dan titik [bujur, lintang]. Alamat baru, favorit dan tautan berbagi memakai klasifikasi cakupan yang sama. Nama alamat pribadi tidak disalin ke label pin atau cadangan Favorit.
 
 `src/lib/savedAddresses.ts` membaca data lama dari `localStorage` pada kunci `jangkau.addresses.v1`. Migrasi melewati entri rusak dan mengutamakan nama yang sudah ada di IndexedDB. Aplikasi menghapus kunci lama hanya setelah transaksi selesai dan isinya masih sama. JSON rusak atau versi yang lebih baru tetap utuh. Jika IndexedDB gagal, daftar lama tersedia untuk dibaca dengan peringatan. Pencarian membaca ulang daftar saat kolom atau jendela mendapat fokus.
 

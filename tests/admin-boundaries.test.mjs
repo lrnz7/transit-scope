@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { matchesGlob } from 'node:path'
 import test from 'node:test'
 import { feature } from 'topojson-client'
+import { classifyCoverage, inArea } from '../src/lib/coverage.ts'
 import { parseAdminBoundaries } from '../src/lib/adminBoundaries.ts'
 import { boundaryStyle } from '../src/lib/adminStyles.ts'
 import { adminBoundaryRule, precacheExclusions } from '../vite.config.ts'
@@ -152,4 +153,20 @@ test('TopoJSON hanya masuk cache runtime NetworkFirst', () => {
   assert(precacheExclusions.some(glob => matchesGlob('assets/adminBoundaries-abcdef.js', glob)))
   assert(adminBoundaryRule.urlPattern.test('/' + path))
   assert.equal(adminBoundaryRule.handler, 'NetworkFirst')
+})
+
+test('seluruh vertex dan titik interior sembilan bagian Kepulauan Seribu selalu ditolak sebagai pulau', () => {
+  const interiors = [[106.6938598, -5.9777634], [106.7078248, -5.9786831], [106.734901, -6.0335295],
+    [106.7357841, -6.038828], [106.7468461, -6.0358085], [106.7814859, -6.0042096],
+    [106.8319381, -6.0062919], [106.8473546, -5.9846113], [106.8501755, -6.0316676]]
+  const parts = admin.geometryFor(5802442).coordinates
+  assert.equal(parts.length, interiors.length)
+  for (const point of interiors) assert.equal(lookupAdminBoundary(point[1], point[0])?.osm_id, 5802442)
+  for (const point of [...parts.flat(2), ...interiors]) {
+    assert.equal(classifyCoverage(point), 'island', point.join(','))
+    assert.equal(inArea(point), false)
+  }
+  const border = [106.7905432, -6.2075219]
+  assert.equal(lookupAdminBoundary(border[1], border[0]), null)
+  assert.equal(classifyCoverage(border), 'covered')
 })

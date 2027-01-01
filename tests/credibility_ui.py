@@ -5,10 +5,12 @@ from pins_addresses_ui import URL, button, start
 
 TOMANG = '&p=-6.1802147,106.7960184'
 OUTSIDE = 'Lokasi ini di luar cakupan penilaian Jangkau.'
+WATER = 'Titik ini berada di perairan. Pilih lokasi di darat.'
+ISLAND = 'Kepulauan Seribu belum dinilai karena akses kapal belum diperhitungkan.'
 
 
-def rejected(page):
-    expect(page.get_by_role('alert')).to_contain_text(OUTSIDE)
+def rejected(page, message=OUTSIDE):
+    expect(page.get_by_role('alert')).to_contain_text(message)
     expect(page.locator('.pin, .score, .ranking, .index-score, .walk-report, .calculation, '
                         '.save-address, .save, .share-open, .share-panel')).to_have_count(0)
     expect(button(page, 'Kembali')).to_be_in_viewport(ratio=1)
@@ -209,7 +211,7 @@ def mobile(browser, width, height):
         return right <= b.querySelector(':scope > svg').getBoundingClientRect().left
     }""")
     page.goto(URL + '/?m=tol' + TOMANG + '&p=-6,106.8')
-    rejected(page)
+    rejected(page, WATER)
     button(page, 'Kembali').click()
     page.locator('.map').press('Enter')
     expect(page.locator('.score')).to_be_visible()
@@ -230,6 +232,48 @@ def mobile(browser, width, height):
     print(width, height, 'tabs, badge, filters, Tomang, PNG, link, GPS and address OK')
 
 
+def coverage_domain(browser, width, height):
+    page, errors = start(browser, width, height)
+    page.route('**/data/admin-boundaries.topojson', lambda route: route.fulfill(json={}))
+
+    def check(selector):
+        element = page.locator(selector)
+        expect(element).to_be_in_viewport(ratio=1)
+        assert element.evaluate("""e => {
+            const root = document.documentElement, body = document.querySelector('.sheet-body')
+            return [root, body, e].every(n => n.scrollWidth === n.clientWidth)
+              && e.scrollHeight === e.clientHeight && e.getBoundingClientRect().bottom <= innerHeight
+        }"""), (width, selector)
+
+    for mode in ('rel', 'tj', 'tol', 'gabungan'):
+        page.goto(URL + '/?m=' + mode + '&p=-6.467,107.063')
+        score = '.score .gauge strong' if mode in ('rel', 'tj') else '.index-score strong'
+        expect(page.locator(score)).to_have_text('0' if mode in ('rel', 'tj') else '0/100')
+        page.evaluate('document.fonts.ready')
+        expect(page.locator('.coverage-note')).to_contain_text('Angkutan lokal mungkin tersedia.')
+        expect(page.locator('.walk-report, .walk-time')).to_have_count(0)
+        check('.coverage-note')
+        expect(page.locator(score)).to_be_in_viewport(ratio=1)
+    for point, message in [('-6.07198,106.83883', WATER), ('-6.0335295,106.734901', ISLAND),
+                           ('-6.94,106.76655', OUTSIDE)]:
+        page.goto(URL + '/?m=tol' + TOMANG + '&p=' + point)
+        rejected(page, message)
+        check('.coverage-error')
+
+    page.goto(URL + '/?m=rel&p=-6.467,107.063&p=-6.2,106.82')
+    expect(page.locator('#score-A')).to_have_text('0/100')
+    expect(page.locator('.coverage-note')).to_contain_text('Pin A di luar jangkauan')
+    page.context.grant_permissions(['geolocation'])
+    page.context.set_geolocation({'latitude': -6.1, 'longitude': 106.92})
+    button(page, 'Posisi Saat Ini').click()
+    rejected(page, WATER)
+    button(page, 'Kembali').click()
+    expect(page.locator('#score-A')).to_have_text('0/100')
+    assert not errors, errors
+    page.close()
+    print(width, height, 'coverage, comparison, GPS, recovery and 0 px overflow OK')
+
+
 def recovery(browser):
     page, _ = start(browser, 360, 740)
     errors = []
@@ -242,7 +286,7 @@ def recovery(browser):
 
     # At the initial zoom this tap falls north of the coastline.
     page.locator('.map').tap(position={'x': 180, 'y': 95})
-    rejected(page)
+    rejected(page, WATER)
     page.route('**/data/toll-gates.geojson', corrupt, times=1)
     page.goto(URL + '/?m=rel' + TOMANG)
     expect(page.locator('.score')).to_be_visible()
@@ -283,6 +327,8 @@ if __name__ == '__main__':
         for viewport in [(360, 740), (390, 844), (1280, 800)]:
             visual_patch(browser, *viewport)
         recovery(browser)
+        for viewport in [(390, 844), (320, 568)]:
+            coverage_domain(browser, *viewport)
         for viewport in [(360, 740), (390, 844)]:
             mobile(browser, *viewport)
         browser.close()

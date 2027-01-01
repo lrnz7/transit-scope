@@ -1,4 +1,5 @@
 import { ArrowUpRight } from '@phosphor-icons/react'
+import { classifyCoverage } from './lib/coverage'
 import { directions } from './lib/directions'
 import { metersText } from './lib/distance'
 import type { Report } from './lib/scoring'
@@ -26,6 +27,7 @@ export function WalkingReport({ report, zones, enabled, toggle, pin }: {
   toggle: () => void
   pin: string
 }) {
+  if (classifyCoverage(report.point) === 'distant_land') return null
   const { station, meters } = report.nearest[0]
   const { name } = station.properties
   const walk = meters <= 2500

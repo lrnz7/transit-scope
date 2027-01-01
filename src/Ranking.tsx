@@ -10,6 +10,7 @@ import {
 import type { GateGroup } from './lib/gateDisplay'
 import { arterialDetail, metersText, arterialLabel } from './lib/distance'
 import { rating, type Report } from './lib/scoring'
+import { requireCoverage } from './lib/coverage'
 import { directions } from './lib/directions'
 import type { IndexTab } from './AccessIndex'
 
@@ -150,6 +151,7 @@ export function Calculation({
 }) {
   const w = weights(percent)
   function download() {
+    requireCoverage(rows)
     const link = document.createElement('a')
     link.href = URL.createObjectURL(
       new Blob([sawCsv(rows, percent)], { type: 'text/csv;charset=utf-8' }),

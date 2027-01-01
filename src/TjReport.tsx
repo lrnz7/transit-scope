@@ -2,6 +2,7 @@ import { metersText as meters } from './lib/distance'
 import { useEffect, useState } from 'react'
 import type { Position } from 'geojson'
 import { ArrowUpRight } from '@phosphor-icons/react'
+import { classifyCoverage } from './lib/coverage'
 import { directions } from './lib/directions'
 import { slots } from './lib/saw'
 import { createTjLoader, tjRadiusM } from './lib/tj'
@@ -145,7 +146,7 @@ function TjDetails({ result, index, pin, zones }: {
           </p>
         </section>
         <section>
-          <h2>Tiga halte terdekat</h2>
+          <h2>Tiga halte terdekat{classifyCoverage(pin) === 'distant_land' && ' · garis lurus'}</h2>
           <ol>
             {result.nearestStops.map(item => (
               <li className="tj-line" key={item.stop_id}>

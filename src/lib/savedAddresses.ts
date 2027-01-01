@@ -1,5 +1,5 @@
 import type { Address } from './geocoding.ts'
-import { inBounds, inArea, outsideMessage } from './coverage.ts'
+import { inBounds, outsideMessage, rejectionMessage } from './coverage.ts'
 import { transaction, result } from './storage.ts'
 
 export const addressKey = 'jangkau.addresses.v1'
@@ -85,8 +85,11 @@ export async function readAddresses(): Promise<Book> {
 export async function updateAddresses(action: AddressAction) {
   const address = checkedAddress(action.address)
   if (!address) throw new RangeError('Periksa nama dan koordinat alamat di Jabodetabek.')
-  const covered = action.type === 'save' ? inArea : inBounds
-  if (!covered(address.point)) throw new RangeError(outsideMessage)
+  if (!inBounds(address.point)) throw new RangeError(outsideMessage)
+  if (action.type === 'save') {
+    const message = rejectionMessage(address.point)
+    if (message) throw new RangeError(message)
+  }
   const book = await readAddresses()
   if (book.readOnly) throw new Error(book.warning)
   try {

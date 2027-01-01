@@ -1308,3 +1308,28 @@ main {
   main:not(.comparing):has(.peek-region):has(.tj-score) { --peek: 346px; }
   main:not(.comparing):has(.peek-region):has(.access-warning) { --peek: 366px; }
 }
+
+.coverage-note, .coverage-error {
+  margin-block: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.coverage-note {
+  padding: 8px 12px;
+  background: #f1f5ff;
+  color: #142137;
+  border-left: 3px solid var(--blue);
+}
+@media (width < 760px) {
+  main[data-sheet='half']:has(.coverage-error) { --peek: 236px; }
+  main[data-sheet='half']:not(.expanded):has(.sheet .coverage-note) { --peek: 360px; }
+  main[data-sheet='half']:has(.coverage-note) :is(.peek-access, .peek-region) { display: none; }
+}
+
+@media (width < 760px) and (565px <= height < 660px) {
+  main[data-sheet='half']:has(.coverage-note) .map-tools {
+    grid-auto-flow: column;
+    align-items: end;
+  }
+}

@@ -1,4 +1,5 @@
 import { ArrowUpRight, X } from '@phosphor-icons/react'
+import { classifyCoverage } from './lib/coverage'
 import { directions } from './lib/directions'
 import { supportsPopover } from './lib/popover'
 import { useRef, useState, type CSSProperties } from 'react'
@@ -87,7 +88,8 @@ function Distances({ row, gate, loading }: {
       {!loading && <span className="arterial">
         {row.arterialMeters == null ? 'Data jalan belum tersedia' : arterialLabel(row.point, row.arterialMeters)}
       </span>}
-      {gate && <span>Akses tol {metersText(gate.meters)}</span>}
+      {gate && <span>Akses tol {metersText(gate.meters)}
+        {classifyCoverage(row.point) === 'distant_land' && ' garis lurus'}</span>}
     </div>
   )
 }
