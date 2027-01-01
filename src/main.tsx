@@ -50,6 +50,8 @@ import {
 } from './lib/scoring'
 import { busCategories, type BusCategory } from './BusLayer'
 import { ModeIcon } from './ModeIcon'
+import { useInstallPrompt } from './InstallPrompt'
+import { hasAction } from './lib/installPrompt'
 import { Favorites } from './Favorites'
 import { AccessIndex, type IndexTab } from './AccessIndex'
 import { nearestGates, saw, slots, type Alternative } from './lib/saw'
@@ -965,6 +967,7 @@ function App() {
   const [addressPrompt, setAddressPrompt] = useState<'pick' | Position | null>(null)
   const [addressAction, setAddressAction] = useState<AddressAction | null>(null)
   const picking = addressPrompt === 'pick'
+  const [saved, setSaved] = useState(false)
   const [favorites, setFavorites] = useState<'list' | 'save' | null>(null)
   const [selected, select] = useState<Station | null>(null)
   const [bus, setBus] = useState<BusCategory[]>([])
@@ -1019,8 +1022,8 @@ function App() {
     return outside ? current.map(() => null) : current
   }, [outside, comparing, pins])
   const points = useMemo(() => visiblePins.map(pin => pin?.point ?? null), [visiblePins])
-  const distant = useMemo(() => points.flatMap((point, i) =>
-    point && classifyCoverage(point) === 'distant_land' ? [slots[i]] : []), [points])
+  const coverage = useMemo(() => points.map(point => point ? classifyCoverage(point) : undefined), [points])
+  const distant = coverage.flatMap((status, i) => status === 'distant_land' ? [slots[i]] : [])
   const admin = useAdminLayer(!focus && adminEnabled, points)
   const { highlight, setHighlight } = admin
   const origin = useRef<HTMLButtonElement | null>(null)
@@ -1133,6 +1136,9 @@ function App() {
   useEffect(() => {
     if (shared?.mode !== 'tj') void withRail()
   }, [])
+
+  const installPrompt = useInstallPrompt(hasAction(comparing, saved,
+    !selected && shareSource && rows.length === 1 ? coverage[rows[0].index] : undefined))
 
   function chooseMode(tab: IndexTab, useTj: boolean) {
     setTab(tab)
@@ -1372,6 +1378,7 @@ function App() {
             highlighted: admin.highlightFailed ? undefined : highlight?.osm_id
           }}>
             <div className="sheet-body" key={selected?.properties.id}>
+              {!selected && !outside && !picking && installPrompt}
               {visiblePlan && (
                 <div className="jutpi-status" aria-live="polite" aria-atomic="true">
                   <span>{planState.status === 'loading' ? 'Memuat jaringan 2045…' :
@@ -1574,7 +1581,7 @@ function App() {
           </button>
         )}
       </div>
-      {addressAction && <AddressDialog action={addressAction} close={() => {
+      {addressAction && <AddressDialog onSave={() => setSaved(true)} action={addressAction} close={() => {
         setAddressAction(null)
         setAddressPrompt(null)
         document.getElementById('search')?.focus({ preventScroll: true })
@@ -1586,6 +1593,7 @@ function App() {
       )}
       {favorites && (
         <Favorites
+          onSave={() => setSaved(true)}
           close={() => setFavorites(null)}
           restore={restore}
           initial={

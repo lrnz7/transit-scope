@@ -318,6 +318,8 @@ Setiap operasi menunggu transaksi selesai sebelum menutup koneksi. Ekspor mengha
 
 ## PWA dan distribusi
 
+`src/InstallPrompt.tsx` menampilkan pintasan di panel setelah laporan satu pin siap, mode Bandingkan dibuka, atau favorit maupun alamat berhasil disimpan. Chromium memerlukan event `beforeinstallprompt` sekali pakai. Safari iOS mendapat petunjuk Bagikan. Mode standalone dan event `appinstalled` menonaktifkan strip. `src/lib/installPrompt.ts` menyimpan waktu penutupan selama 30 hari di localStorage. Saat penyimpanan diblokir, penutupan berlaku sampai halaman dimuat ulang.
+
 `vite.config.ts` memakai vite-plugin-pwa dengan `autoUpdate`. Workbox membersihkan precache lama saat aktivasi. Penyimpanan respons HTTP terpisah dari IndexedDB Favorit.
 
 | Sumber | Strategi | Perilaku saat offline |

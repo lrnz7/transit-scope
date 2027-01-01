@@ -1333,3 +1333,54 @@ main {
     align-items: end;
   }
 }
+
+.install-strip {
+  padding-block: 4px;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 6px;
+  line-height: 18px;
+}
+.install-strip p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.install-strip div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--blue);
+  font-weight: 600;
+}
+.install-strip button {
+  padding-inline: 6px;
+}
+.install-strip button:first-child {
+  margin-left: -6px;
+}
+@media (width < 760px) {
+  main:has(.install-strip) {
+    --install-height: 114px;
+  }
+  main[data-sheet='half']:has(.sheet .install-strip) {
+    --sheet: calc(var(--peek) + var(--install-height) + var(--plan-height, 0px) + env(safe-area-inset-bottom));
+  }
+}
+@media (width < 760px) and (height < 780px) {
+  main[data-sheet='half']:has(.install-strip) .map-tools {
+    grid-auto-flow: column;
+    align-items: end;
+  }
+}
+@media (width < 760px) and (565px <= height < 680px) {
+  main:has(.sheet .install-strip):not(.comparing) { --peek: 232px; }
+  main[data-sheet='half']:has(.install-strip) :is(.score-mode, .peek-region) {
+    display: none;
+  }
+  main[data-sheet='half']:not(.expanded):has(.install-strip):has(.sheet .coverage-note) {
+    --peek: 268px;
+  }
+}
+@media (width < 760px) and (height < 565px) {
+  main:not(.expanded) .install-strip { display: none; }
+  main:has(.install-strip) { --install-height: 0px; }
+}
