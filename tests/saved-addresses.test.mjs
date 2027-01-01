@@ -2,10 +2,11 @@ import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { classifyCoverage, islandMessage, waterMessage } from '../src/lib/coverage.ts'
 import { addressKey, readAddresses, updateAddresses } from '../src/lib/savedAddresses.ts'
 
 const home = { name: 'Rumah', point: [106.83, -6.2] }
-const work = { name: 'Kantor', point: [106.92, -6.1] }
+const work = { name: 'Kantor', point: [106.88145, -6.110601] }
 const save = address => updateAddresses({ type: 'save', address })
 const remove = address => updateAddresses({ type: 'delete', address })
 
@@ -136,7 +137,21 @@ test('alamat lama tetap bisa dihapus, penyimpanan titik terpencil ditolak', asyn
   const address = { ...home, point: [106.8, -6] }
   storage(t, JSON.stringify({ version: 1, addresses: [address] }))
   assert.deepEqual((await readAddresses()).items, [address])
-  await assert.rejects(save(address), /di luar cakupan/)
+  await assert.rejects(save(address), { name: 'RangeError', message: waterMessage })
   await remove(address)
   assert.deepEqual((await readAddresses()).items, [])
+})
+
+test('Kantor lama di perairan dan alamat pulau tetap bisa dibaca dan dihapus', async t => {
+  const old = [{ ...work, point: [106.92, -6.1] }, { name: 'Pulau', point: [106.734901, -6.0335295] }]
+  storage(t, JSON.stringify({ version: 1, addresses: old }))
+  assert.equal(classifyCoverage(work.point), 'covered')
+  assert.equal(classifyCoverage(old[0].point), 'water')
+  assert.deepEqual((await readAddresses()).items, old)
+  await assert.rejects(save(old[0]), { name: 'RangeError', message: waterMessage })
+  await assert.rejects(save(old[1]), { name: 'RangeError', message: islandMessage })
+  for (const address of old) await remove(address)
+  assert.deepEqual((await readAddresses()).items, [])
+  await save({ name: 'Jonggol', point: [107.063, -6.467] })
+  assert.equal((await readAddresses()).items[0].name, 'Jonggol')
 })

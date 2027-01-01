@@ -82,7 +82,9 @@ def verify(browser, width, height):
     if width < 760:
         button(page, "Ringkas laporan").click()
     old = page.locator(".tj-details").text_content()
-    page.locator(".map").click(position={"x": width // 2 + 45, "y": height // 2 - 110})
+    # Keep the tap on land and above the sheet and attribution on short phones.
+    dx, dy = (85, -110) if height < 640 else (45, -40)
+    page.locator(".map").click(position={"x": width // 2 + dx, "y": height // 2 + dy})
     expect(page.locator(".tj-details")).not_to_have_text(old)
     if width >= 760:
         button(page, "Bandingkan").click()

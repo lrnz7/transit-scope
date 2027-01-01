@@ -15,6 +15,7 @@ import { RoadLayer, type RoadLayers } from './Roads'
 import type { LoadedAdminLayer } from './AdminControl'
 import { tjRadiusM } from './lib/tj'
 import { createPinLayers, tjLinks, type PinLayerProps } from './lib/pinLayers'
+import { classifyCoverage } from './lib/coverage'
 import { LocateButton } from './LocateButton'
 import { Hotspot } from './Hotspot'
 import { edgePan } from './lib/edgePan'
@@ -132,7 +133,7 @@ interface Props extends RoadLayers, PinLayerProps {
   navigation: MapNavigation
   comparing: boolean
   selected: Station | null
-  place: (point: Position, fly?: boolean) => void
+  place: (point: Position, fly?: boolean) => boolean
   inspect: (station: Station) => void
 }
 
@@ -621,6 +622,7 @@ function Markers({
     observed.current = next
   })
   const report = reports[active]
+  const distant = report && classifyCoverage(report.point) === 'distant_land'
   const pos = (xy: Position) => map.latLngToLayerPoint(ll(xy))
   const center = report && pos(report.point)
   const pins = reports.flatMap((r, slot) => {
@@ -859,7 +861,7 @@ function Markers({
                 >
                   <b>{p.name}</b>
                   {detail && (
-                    <span title={'Sekitar ' + near.minutes + ' menit jika jalurnya langsung'}>
+                    <span title={distant ? undefined : 'Sekitar ' + near.minutes + ' menit jika jalurnya langsung'}>
                       {metersText(near.meters)} garis lurus
                     </span>
                   )}

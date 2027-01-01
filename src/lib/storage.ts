@@ -1,4 +1,4 @@
-import { inBounds, inArea, outsideMessage } from './coverage.ts'
+import { firstRejection, inBounds, outsideMessage } from './coverage.ts'
 import type { Position } from 'geojson'
 import { cleanLabel, labelLimit } from './compare/shareUrl.ts'
 
@@ -112,9 +112,13 @@ function checkRecord(input: unknown, existing = false): Favorite {
   ) {
     throw new RangeError('Data favorit tidak lengkap atau koordinat tidak valid.')
   }
-  const covered = existing ? inBounds : inArea
-  if ([a, b, ...(extra ?? [])].some(point => point && !covered(point)))
-    throw new RangeError(outsideMessage)
+  const points = [a, b, ...(extra ?? [])]
+  if (existing) {
+    if (points.some(point => point && !inBounds(point))) throw new RangeError(outsideMessage)
+  } else {
+    const message = firstRejection(points)
+    if (message) throw new RangeError(message)
+  }
   return {
     id,
     name: checkedName(name),

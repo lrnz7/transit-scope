@@ -1,10 +1,9 @@
 import { NavigationArrow } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import type { Position } from 'geojson'
-import { inArea } from './lib/coverage'
 import { metersText } from './lib/distance'
 
-export function LocateButton({ place }: { place: (point: Position, fly: boolean) => void }) {
+export function LocateButton({ place }: { place: (point: Position, fly: boolean) => boolean }) {
   const [message, notify] = useState('')
   const [busy, setBusy] = useState(false)
   const request = useRef(0)
@@ -32,8 +31,7 @@ export function LocateButton({ place }: { place: (point: Position, fly: boolean)
         setBusy(false)
         const { longitude: x, latitude: y, accuracy } = coords
         const point = [x, y]
-        place(point, true)
-        if (!inArea(point)) return
+        if (!place(point, true)) return
         notify('Perkiraan akurasi lokasi ±' + metersText(Math.ceil(accuracy)) + '.')
       },
       (error) => {

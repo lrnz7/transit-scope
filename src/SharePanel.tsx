@@ -1,4 +1,4 @@
-import { inArea, outsideMessage } from './lib/coverage'
+import { firstRejection } from './lib/coverage'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { X } from '@phosphor-icons/react'
 import type { Position } from 'geojson'
@@ -42,7 +42,8 @@ function download(file: File) {
 }
 
 export function SharePanel(props: Props) {
-  if (props.points.some(point => point && !inArea(point))) return <p role="alert">{outsideMessage}</p>
+  const message = firstRejection(props.points)
+  if (message) return <p role="alert">{message}</p>
   return <ShareDialog {...props} />
 }
 

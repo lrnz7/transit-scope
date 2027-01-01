@@ -1,3 +1,4 @@
+import { classifyCoverage } from '../coverage.ts'
 import { rating } from '../scoring.ts'
 import { correctionText, metersText as meters } from '../distance.ts'
 import { distance } from '@turf/distance'
@@ -98,6 +99,13 @@ function access(source: Exclude<Source, { rows: Alternative[] }>, i: number, poi
     score: report.score, options: report.reachableModes.length }
 }
 
+function coverageNotes(pins: Candidate[]) {
+  const distant = pins.filter(pin => classifyCoverage(pin.point) === 'distant_land')
+  return distant.length
+    ? ['Pin ' + distant.map(pin => pin.slot).join(', ') + ' di luar jangkauan jaringan terpetakan. Angkutan lokal mungkin tersedia.']
+    : []
+}
+
 export function buildSummary(source: Source, input: (SharedPin & {
   index: number; other?: Place; region?: string
 })[]): ComparisonSnapshot {
@@ -134,7 +142,10 @@ export function buildSummary(source: Source, input: (SharedPin & {
     const score = pins.flatMap((p, i) => p.score === high ? [i] : [])
     const verdict = pins.length === 1 ? title + ' · ' + high + '/100'
       : score.length === pins.length ? 'Semua skor sama.' : 'Skor tertinggi di ' + score.map(i => slots[i]).join(' dan ') + '.'
-    const caveats = ['Jarak garis lurus dihitung ke awal akses masuk tol dari jalan umum, yang bisa berada sebelum gardu pembayaran. Jarak berkendara bisa lebih jauh.']
+    const caveats = [
+      ...coverageNotes(pins),
+      'Jarak garis lurus dihitung ke awal akses masuk tol dari jalan umum, yang bisa berada sebelum gardu pembayaran. Jarak berkendara bisa lebih jauh.',
+    ]
     if (combined && source.filters?.length) caveats.push('Moda terpilih · ' + source.filters.join(', '))
     return { mode: source.mode, title, pins, rows, winners: { score }, verdict, caveats }
   }
@@ -143,7 +154,10 @@ export function buildSummary(source: Source, input: (SharedPin & {
   const pins = input.slice(0, 3).map(({ point, label, index, other, region }, i) => {
     const data = access(source, index, point)
     if (!data) throw new Error('Data akses belum tersedia')
-    return { ...data, slot: slots[i], point, other, region, label: cleanLabel(label) || data.nearest.name }
+    const distant = classifyCoverage(point) === 'distant_land'
+    return { ...data, slot: slots[i], point, other, region,
+      walk: distant ? 'Di luar jangkauan jaringan' : data.walk,
+      label: cleanLabel(label) || (distant ? 'Pin ' + slots[i] : data.nearest.name) }
   })
   if (!pins.length) throw new Error('Pilih lokasi')
   function best(values: number[], min = false) {
@@ -177,6 +191,7 @@ export function buildSummary(source: Source, input: (SharedPin & {
   if (pins.some(p => p.other)) rows.push({ key: 'other', name: (tj ? 'Kereta' : 'TransJakarta') + ' terdekat (lurus)',
     values: pins.map(p => p.other ? p.other.name + '\n' + p.other.distance : 'Tidak tersedia') })
   const caveats = [
+    ...coverageNotes(pins),
     tj ? 'Jarak garis lurus belum memperhitungkan penghalang jalan.'
       : 'Skor Kedekatan Transit memakai jarak lurus tanpa memperhitungkan penghalang jalan.',
     ...(source.mode === 'tj' && source.zones ? ['Bonus TJ menggunakan zona jalan kaki jika tersedia.'] : []),

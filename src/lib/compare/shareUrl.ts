@@ -1,4 +1,4 @@
-import { inArea, requireCoverage } from '../coverage.ts'
+import { inArea, rejectionMessage, requireCoverage } from '../coverage.ts'
 import type { Position } from 'geojson'
 import { slots } from '../saw.ts'
 
@@ -30,7 +30,7 @@ export function encodeShareUrl(base: string, { mode, pins, filters, w, percent }
   return url.href
 }
 
-export function decodeShareUrl(search: string, onOutside?: () => void): SharedView | undefined {
+export function decodeShareUrl(search: string, onOutside?: (message: string) => void): SharedView | undefined {
   if (search.length > 4096 || /%(?![0-9a-f]{2})/i.test(search)) return
   const params = new URLSearchParams(search)
   const mode = params.get('m')
@@ -40,8 +40,9 @@ export function decodeShareUrl(search: string, onOutside?: () => void): SharedVi
     const parts = /^(-?\d{1,2}(?:\.\d{1,16})?),(\d{1,3}(?:\.\d{1,16})?)(?:,([\s\S]*))?$/.exec(raw)
     if (!parts || raw.includes('\uFFFD')) continue
     const point = [Number(parts[2]), Number(parts[1])]
-    if (!inArea(point)) {
-      onOutside?.()
+    const message = rejectionMessage(point)
+    if (message) {
+      onOutside?.(message)
       return
     }
     pins.push({ point, label: cleanLabel(parts[3] ?? '') })

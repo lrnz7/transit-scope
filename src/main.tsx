@@ -1,4 +1,4 @@
-import { inArea, outsideMessage } from './lib/coverage'
+import { classifyCoverage, firstRejection, rejectionMessage } from './lib/coverage'
 import { metersText } from './lib/distance'
 import { gateDisplay } from './lib/gateDisplay'
 import { memoPoints } from './lib/spatial'
@@ -686,6 +686,7 @@ function Score({
   modes: string[]
 }) {
   const { score, rating, nearest } = report
+  const distant = classifyCoverage(report.point) === 'distant_land'
   return (
     <>
       <section className="score">
@@ -728,7 +729,7 @@ function Score({
                 <b>{metersText(meters)}</b>
               </span>
               <CaretRight aria-hidden size={15} />
-              <small className="walk-time">Sekitar {minutes} menit jika jalurnya langsung</small>
+              {!distant && <small className="walk-time">Sekitar {minutes} menit jika jalurnya langsung</small>}
             </button>
           )
         })}
@@ -937,8 +938,8 @@ function Method({ save, tj }: { save?: () => void; tj: boolean }) {
   )
 }
 
-let outsideLink = false
-const shared = decodeShareUrl(location.search, () => { outsideLink = true })
+let outsideLink = ''
+const shared = decodeShareUrl(location.search, message => { outsideLink = message })
 type Pin = { id: number; point: Position }
 const emptyNetwork: Network = {
   modes: [], stations: [], lines: [], stationById: new Map(), lineById: new Map(),
@@ -1018,6 +1019,8 @@ function App() {
     return outside ? current.map(() => null) : current
   }, [outside, comparing, pins])
   const points = useMemo(() => visiblePins.map(pin => pin?.point ?? null), [visiblePins])
+  const distant = useMemo(() => points.flatMap((point, i) =>
+    point && classifyCoverage(point) === 'distant_land' ? [slots[i]] : []), [points])
   const admin = useAdminLayer(!focus && adminEnabled, points)
   const { highlight, setHighlight } = admin
   const origin = useRef<HTMLButtonElement | null>(null)
@@ -1154,8 +1157,8 @@ function App() {
     }
     action?.()
   }
-  const rejectPoint = useCallback(() => {
-    setOutside(true)
+  const rejectPoint = useCallback((message: string) => {
+    setOutside(message)
     setAddressPrompt(null)
     setSharing(false)
     setFavorites(null)
@@ -1166,11 +1169,12 @@ function App() {
   const place = useCallback(
     (pt: Position, fly = false, slot = active) => {
       if (slot >= slots.length) return false
-      if (!inArea(pt)) {
-        rejectPoint()
+      const message = rejectionMessage(pt)
+      if (message) {
+        rejectPoint(message)
         return false
       }
-      setOutside(false)
+      setOutside('')
       setAddressPrompt(picking ? pt : null)
       navigate({ point: pt, fly })
       select(null)
@@ -1234,8 +1238,9 @@ function App() {
     select(null)
   }
   function restore(item: Favorite) {
-    if ([item.a, item.b, ...(item.extra ?? [])].some(p => p && !inArea(p))) return rejectPoint()
-    setOutside(false)
+    const message = firstRejection([item.a, item.b, ...(item.extra ?? [])])
+    if (message) return rejectPoint(message)
+    setOutside('')
     setAddressPrompt(null)
     navigate(null)
     setPins([item.a, item.b, ...(item.extra ?? [])].map(point =>
@@ -1254,7 +1259,7 @@ function App() {
   }
   const inspect = (station: Station, fromMap = false) => {
     setHighlight(null)
-    setOutside(false)
+    setOutside('')
     if (tj) {
       place(station.geometry.coordinates, true)
       return
@@ -1394,6 +1399,12 @@ function App() {
                   ]}
                 />
               )}
+              {!selected && distant.length > 0 && (
+                <p className="coverage-note" role="status">
+                  <strong>Pin {distant.join(', ')} di luar jangkauan jaringan.</strong>{' '}
+                  Skor 0 karena akses rel, TJ dan tol terpetakan di luar radius penilaian. Angkutan lokal mungkin tersedia.
+                </p>
+              )}
               {!outside && !selected && !tj && tab !== 'Tol' && railStatus !== 'ready' && (
                 railStatus === 'error' ? (
                   <div role="alert" className="tj-error">
@@ -1484,9 +1495,9 @@ function App() {
               {selected ? (
                 <Inspector station={selected} network={network} inspect={inspect} close={close} />
               ) : outside ? (
-                <div className="tj-error" role="alert">
-                  <span>{outsideMessage}</span>
-                  <button onClick={() => setOutside(false)}>Kembali</button>
+                <div className="tj-error coverage-error" role="alert">
+                  <span>{outside}</span>
+                  <button onClick={() => setOutside('')}>Kembali</button>
                 </div>
               ) : tj ? (
                 <TjReport layer={tjLayer} nearby={nearbyTj?.[walkSlot]} index={tjIndex} retry={retryTj} results={tjResults} pins={points} active={active} labels={labels}

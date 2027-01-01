@@ -1,4 +1,5 @@
 import { CheckCircle, MapPin, PersonSimpleWalk } from '@phosphor-icons/react'
+import { classifyCoverage } from './lib/coverage'
 import { compare, type Report, type Reports, type Slot } from './lib/scoring'
 import { metersText } from './lib/distance'
 import { PinLocation, RegionRetry } from './PinLocation'
@@ -23,8 +24,10 @@ export function Comparison({ labels, reports, active, choose, swap }: Props) {
           <>
             <b>{station.properties.name}</b>
             <small>
-              {metersText(meters)} garis lurus · <PersonSimpleWalk aria-hidden />
-              sekitar {minutes} menit jika jalurnya langsung
+              {metersText(meters)} garis lurus
+              {classifyCoverage(r.point) !== 'distant_land' && <>
+                {' · '}<PersonSimpleWalk aria-hidden /> sekitar {minutes} menit jika jalurnya langsung
+              </>}
             </small>
           </>
         )

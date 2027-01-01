@@ -362,9 +362,7 @@ def coverage(browser):
     for points, ids in [
         (["-6.1754,106.8272", "-6.183,106.823"], [7625977]),
         ([PIN, "-6.3561649,106.83136"], [5802438, 14525364]),
-        (["-6.0335295,106.734901"], [5802442]),
         (["-6.131,106.86"], [7626002]),
-        (["-6.055,106.85"], []),
         (["-6.48,106.8"], [14762112]),
     ]:
         page.goto(URL + "/?m=rel&p=" + "&p=".join(points))
@@ -390,6 +388,20 @@ def coverage(browser):
             button(page, "Hapus semua").click()
             expect(switch).not_to_be_checked()
             expect(page.locator(LINES + "," + TINT)).to_have_count(0)
+    for point, message in [("-6.055,106.85", "perairan"), ("-6.0335295,106.734901", "akses kapal")]:
+        page.goto(URL + "/?m=rel&p=" + point)
+        expect(page.get_by_role("alert")).to_contain_text(message)
+        expect(page.locator(".pin, .score")).to_have_count(0)
+        observe(page)
+        layers(page).click()
+        expect(page.locator(LINES)).to_have_count(1)
+        assert page.evaluate("paths('admin-tint').map(p=>p.feature.properties.osm_id)") == []
+    layers(page, False)
+    page.locator("#search").fill("Kepulauan Seribu")
+    page.locator(".region-result").click()
+    expect(page.locator(HIGHLIGHT)).to_have_count(1)
+    assert page.evaluate("paths('admin-highlight').map(p=>p.feature.properties.osm_id)") == [5802442]
+    expect(page.locator(".pin, .score")).to_have_count(0)
     assert not errors, errors
     print("A/B dedup, different regions, clear all, islands, sea, Bogor OK")
     page.close()

@@ -1,4 +1,5 @@
 import { distance } from '@turf/distance'
+import { landAt } from './land.ts'
 import type { Position } from 'geojson'
 
 export const COVERAGE_BOUNDS = { west: 106.2, east: 107.35, south: -6.95, north: -5.85 }
@@ -38,11 +39,43 @@ export const coverageAnchors: Position[] = [
   [106.9841836, -6.298414],
 ]
 
+export type Coverage = 'covered' | 'distant_land' | 'island' | 'water' | 'outside'
+
+export function classifyCoverage(point: Position): Coverage {
+  if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isFinite) || !inBounds(point))
+    return 'outside'
+  const land = landAt(point[0], point[1])
+  if (land !== 'mainland') return land
+  return coverageAnchors.some(anchor => distance(point, anchor) <= 10) ? 'covered' : 'distant_land'
+}
+
+export const waterMessage = 'Titik ini berada di perairan. Pilih lokasi di darat.'
+export const islandMessage = 'Kepulauan Seribu belum dinilai karena akses kapal belum diperhitungkan.'
+
+export function rejectionMessage(point: Position) {
+  switch (classifyCoverage(point)) {
+    case 'water': return waterMessage
+    case 'island': return islandMessage
+    case 'outside': return outsideMessage
+    default: return undefined
+  }
+}
+
+export function firstRejection(points: (Position | null)[]) {
+  for (const point of points) {
+    if (!point) continue
+    const message = rejectionMessage(point)
+    if (message) return message
+  }
+}
+
 export function inArea(point: Position) {
-  return point.length === 2 && point.every(Number.isFinite) && inBounds(point) &&
-    coverageAnchors.some(anchor => distance(point, anchor) <= 10)
+  return !rejectionMessage(point)
 }
 
 export function requireCoverage(pins: { point: Position }[]) {
-  if (!pins.every(pin => inArea(pin.point))) throw new RangeError(outsideMessage)
+  for (const { point } of pins) {
+    const message = rejectionMessage(point)
+    if (message) throw new RangeError(message)
+  }
 }

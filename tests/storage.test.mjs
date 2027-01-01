@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto'
 import assert from 'node:assert/strict'
+import { islandMessage, waterMessage } from '../src/lib/coverage.ts'
 import { test } from 'node:test'
 import {
   listFavorites,
@@ -132,11 +133,19 @@ test('Impor memeriksa properti terlarang di semua tingkat dan batas berkas', asy
   })), /5 MB/)
 })
 
-test('favorit dan pemulihan cadangan menolak titik terpencil di dalam batas persegi', async () => {
-  const outside = { ...pair, extra: [[106.8, -6]] }
-  await assert.rejects(saveFavorite('Laut', outside), /di luar cakupan/)
-  const invalid = { ...outside, id: 'test', name: 'Laut', updatedAt: new Date().toISOString() }
-  await assert.rejects(importBackup(JSON.stringify({
-    format: 'Jangkau', version: 1, favorites: [invalid],
-  })), /di luar cakupan/)
+test('simpan dan impor menilai seluruh pin, termasuk lokasi jauh dan pin lama di laut', async () => {
+  const distant = { ...pair, extra: [[107.063, -6.467]] }
+  const item = await saveFavorite('Jonggol', distant)
+  const backup = favorites => JSON.stringify({ format: 'Jangkau', version: 1, favorites })
+  await deleteFavorite(item.id)
+  await importBackup(backup([item]))
+  assert.deepEqual((await listFavorites()).find(row => row.id === item.id).extra, distant.extra)
+  for (const [point, message] of [[[106.8, -6], waterMessage], [[106.92, -6.1], waterMessage],
+    [[106.734901, -6.0335295], islandMessage]]) {
+    const invalid = { ...item, id: 'test', extra: [point] }
+    const error = { name: 'RangeError', message }
+    await assert.rejects(saveFavorite('Laut', { ...pair, extra: [point] }), error)
+    await assert.rejects(importBackup(backup([item, invalid])), error)
+  }
+  await deleteFavorite(item.id)
 })
