@@ -63,9 +63,17 @@ def verify(browser, width, height):
             page.evaluate("document.fonts.ready")
             page.screenshot(path=Path(folder) / f"{name}-{width}.png")
 
-    page.evaluate("""() => L.Marker.addInitHook(function() {
+    page.evaluate("""() => {
+      const draw = CanvasRenderingContext2D.prototype.drawImage
+      CanvasRenderingContext2D.prototype.drawImage = function(image, ...args) {
+        if (this.canvas.closest('.leaflet-toll-gates-pane'))
+          this.canvas.symbol = [image.src, ...args.slice(-2)]
+        return draw.call(this, image, ...args)
+      }
+      L.Canvas.addInitHook(function() {
         if (this.options.pane === 'toll-gates') this.once('add', () => window.view = this._map)
-    })""")
+      })
+    }""")
     button(page, "Tol").click()
     layers(True)
     gates = page.get_by_role("switch", name="Akses masuk tol", exact=True)
@@ -75,31 +83,46 @@ def verify(browser, width, height):
     expect(active).to_be_checked()
     future.check()
     expect(page.locator(".leaflet-future-fill-pane canvas")).to_have_count(1)
-    icons = page.locator(".leaflet-toll-gates-pane .gate-symbol")
-    expect(icons).to_have_count(280)
+    canvas = page.locator(".leaflet-toll-gates-pane canvas")
+    expect(canvas).to_have_count(1)
+    expect(page.locator(".leaflet-toll-gates-pane .gate-symbol")).to_have_count(0)
     expect(page.locator(".leaflet-toll-gates-pane")).to_have_css("z-index", "455")
-    actual = page.evaluate("""() => Object.values(view._layers)
-        .filter(l => l.options?.pane === 'toll-gates').map(l => {
-          const {lat,lng} = l.getLatLng()
-          return [lng, lat, l.getTooltip().getContent().textContent]
-        })""")
+    actual = page.evaluate("""() => {
+      window.markers = () => Object.values(view._layers)
+        .filter(l => l instanceof L.CircleMarker && l.options.pane === 'toll-gates')
+      view.setView([-6.45,106.78],8,{animate:false})
+      return markers().map(l => {
+        const {lat,lng} = l.getLatLng()
+        return [lng, lat, l.getTooltip().getContent().textContent]
+      })
+    }""")
+    assert len(actual) == len(GATES) == 280
     assert len(UNNAMED) == 79
-    for gate, (x, y, label) in zip(GATES, actual, strict=True):
+    ordered = sorted(GATES, key=lambda g: g["geometry"]["coordinates"])
+    for gate, (x, y, label) in zip(ordered, sorted(actual), strict=True):
         assert [x, y] == gate["geometry"]["coordinates"]
         p = gate["properties"]
         assert label == (p["name"] or ("Akses masuk · " + p["highway_name"]
                          if p.get("highway_name") else "Akses masuk tol tanpa nama"))
-    for zoom, size, weights in [(11, 14, [5.8, 3.8]), (16, 20, [7.6, 5.6, 1])]:
+    for zoom, size, weights in [(11, 8, [5.8, 3.8]), (12, 14, [5.8, 3.8]),
+                                (13, 20, [7.6, 5.6, 1]), (16, 20, [7.6, 5.6, 1])]:
         page.evaluate("""z => { view.setView([-6.1802147,106.7960184],z,{animate:false}) }""", zoom)
         swatch = gates.locator(".gate-symbol")
-        expect(swatch).to_have_css("background-size", f"{size}px auto")
-        for prop in ("background-image", "background-size"):
-            value = swatch.evaluate("(el,k) => getComputedStyle(el).getPropertyValue(k)", prop)
-            assert value != "none"
-            expect(icons.first).to_have_css(prop, value)
-        if mobile:
-            expect(icons.first).to_have_css("width", "44px")
-            expect(icons.first).to_have_css("height", "44px")
+        expect(swatch).to_have_css("background-size", "20px auto" if zoom >= 13 else "14px auto")
+        source = swatch.evaluate("el => getComputedStyle(el).backgroundImage.slice(5,-2)")
+        assert source
+        page.wait_for_function("""([src,size]) => {
+          const symbol = document.querySelector('.leaflet-toll-gates-pane canvas').symbol
+          return symbol && symbol[0] === src && symbol[1] === size && symbol[2] === size
+        }""", arg=[source, size])
+        assert page.evaluate("""([points,radius]) => {
+          const bounds = view.getBounds().pad(0.1)
+          const expected = points.filter(([x,y]) => bounds.contains([y,x]))
+          const paths = markers()
+          return paths.length > 0 && paths.length === expected.length && paths.length < 280 &&
+            paths.every(l => expected.some(([x,y]) => l.getLatLng().equals([y,x])) &&
+              l._containsPoint(l._point.add([radius,0])) && !l._containsPoint(l._point.add([radius+1,0])))
+        }""", [[g["geometry"]["coordinates"] for g in GATES], 22 if mobile else 10])
         lines = active.locator("svg line")
         assert lines.evaluate_all("els => els.map(el => +el.getAttribute('stroke-width'))") == weights
         assert lines.nth(1).get_attribute("stroke") == "#48443f"
@@ -110,9 +133,16 @@ def verify(browser, width, height):
             assert control.bounding_box()["height"] >= 44
         capture(f"legend-z{zoom}")
         layers(False)
+        labels = page.locator(".gate-tag:visible")
+        if zoom < 13:
+            expect(labels).to_have_count(0)
+        else:
+            expect(labels.first).to_be_visible()
         capture(f"map-z{zoom}")
-        if zoom == 11:
+        if zoom != 16:
             layers(True)
+            if mobile:
+                expect(labels).to_have_count(0)
 
     lon, lat = UNKNOWN["geometry"]["coordinates"]
     target = page.evaluate("""([lat,lon]) => {
@@ -121,7 +151,7 @@ def verify(browser, width, height):
       return view.latLngToContainerPoint([lat,lon])
     }""", [lat, lon])
     tap = page.touchscreen.tap if mobile else page.mouse.move
-    tap(target["x"], target["y"])
+    tap(target["x"] + (20 if mobile else 0), target["y"])
     if mobile:
         expect(page.locator(".gate-tag").first).to_contain_text("Akses masuk tol tanpa nama")
         expect(page.locator(".index-score strong")).to_have_text("100/100")
