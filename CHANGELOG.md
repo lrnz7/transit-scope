@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- Sakelar Kereta dan TransJakarta mengingat pilihan terakhir selama sesi. Hanya ini menyembunyikan lapisan lain. Rute pengumpan bisa tampil sendiri, dan Tampilan Transit menyimpan pilihan label serta area saat Kereta nonaktif.
+
 ### Fixed
 - Kode, halte dan garis TransJakarta berwarna terang kini lebih terbaca di peta terang. Warna rute tetap mengikuti data operator.
 

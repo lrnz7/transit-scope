@@ -309,7 +309,7 @@ def recovery(browser):
     expect(page.locator('.score')).to_be_visible()
     page.route('**/data/bus-brt-routes.geojson', lambda r: r.fulfill(json={}), times=1)
     button(page, 'Lapisan peta').click()
-    page.get_by_role('switch', name='Bus koridor utama (1–14)').click()
+    page.get_by_role('switch', name='Koridor utama (1–14)').click()
     button(page, 'Lapisan peta').click()
     expect(page.locator('.bus-error')).to_be_visible()
     with page.expect_response('**/data/bus-brt-routes.geojson') as response:

@@ -29,17 +29,17 @@ async function read<T>(name: string, signal: AbortSignal): Promise<T[]> {
 }
 
 export const busCategories = [
-  { key: 'brt', label: 'Bus koridor utama (1–14)', color: '#176b78', minZoom: 13, weight: 4 },
+  { key: 'brt', label: 'Koridor utama (1–14)', color: '#176b78', minZoom: 13, weight: 4 },
+  { key: 'nonbrt', label: 'Rute pengumpan', color: '#64748b', minZoom: 15, weight: 2 },
   {
     key: 'transjabo',
-    label: 'Bus lintas kota (B/D/S/T/P)',
+    label: 'Lintas kota (B/D/S/T/P)',
     color: '#68599b',
     minZoom: 15,
     weight: 3,
   },
 ] as const
-const feeder = { key: 'nonbrt', color: '#64748b', minZoom: 15, weight: 2 } as const
-type Category = (typeof busCategories)[number] | typeof feeder
+type Category = (typeof busCategories)[number]
 export type BusCategory = Category['key']
 type Feed = {
   category: Category
@@ -86,8 +86,8 @@ type Props = {
 
 export function BusLayer({ map, enabled, reset }: Props) {
   const [brt, retryBrt] = useFeed(busCategories[0], enabled.includes('brt'))
-  const [transjabo, retryRegional] = useFeed(busCategories[1], enabled.includes('transjabo'))
-  const [nonbrt, retryFeeder] = useFeed(feeder, enabled.includes('brt') && enabled.includes('nonbrt'))
+  const [nonbrt, retryFeeder] = useFeed(busCategories[1], enabled.includes('nonbrt'))
+  const [transjabo, retryRegional] = useFeed(busCategories[2], enabled.includes('transjabo'))
   const [selection, select] = useState<Selection>()
   const [content] = useState(() => document.createElement('div'))
 
@@ -118,7 +118,8 @@ export function BusLayer({ map, enabled, reset }: Props) {
         const opacity = match ? 1 : ids.size ? 0.15 : casing ? 1 : 0.45
         const width = match ? weight + 3 : weight
         if (line.options.opacity !== opacity || line.options.weight !== width) {
-          line.setStyle({ opacity, weight: width })
+          line.setStyle({ opacity, weight: width,
+            color: match && line.options.className === 'nonbrt' ? '#006aff' : color(routes[0]) })
           casing?.setStyle({ opacity: ids.size && !match ? 0.1 : 0.8, weight: width + 2 })
         }
       }

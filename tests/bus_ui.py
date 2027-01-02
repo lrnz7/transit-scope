@@ -65,8 +65,8 @@ def check(browser, url, folder, width, available):
     page.goto(url)
     page.locator(".map").press("Enter")
     before = page.locator(".gauge").inner_text()
-    brt = page.get_by_role("switch", name="Bus koridor utama (1–14)")
-    other = page.get_by_role("switch", name="Bus lintas kota (B/D/S/T/P)")
+    brt = page.get_by_role("switch", name="Koridor utama (1–14)")
+    other = page.get_by_role("switch", name="Lintas kota (B/D/S/T/P)")
     if not brt.is_visible():
         page.get_by_role("button", name="Lapisan peta").click()
     assert all(s.get_attribute("aria-checked") == "false" for s in [brt, other])
@@ -118,7 +118,7 @@ def check(browser, url, folder, width, available):
         focused = [[7, 1], [3, 0.15]] if weight == 14 else [[4, 0.15], [6, 1]]
         assert page.evaluate("styles()") == focused
         page.mouse.click(x, y)
-        page.locator(".leaflet-popup-content").filter(has_text=label).wait_for()
+        page.locator(".leaflet-popup-content").filter(has_text=label.split(" · ")[-1]).wait_for()
         assert page.evaluate("clicks.at(-1)") == [weight, True]
         # Use an exposed part of the map above the mobile sheet.
         clear = (125, 135) if width < 760 else (x, y + 70)
@@ -167,9 +167,9 @@ def check(browser, url, folder, width, available):
     page.wait_for_function("lines().length === 2")
     page.get_by_role("button", name="Lapisan peta").click()
     brt.click()
-    assert not feeder.count()
+    assert feeder.get_attribute("aria-checked") == "true"
     brt.click()
-    assert feeder.get_attribute("aria-checked") == "false"
+    assert feeder.get_attribute("aria-checked") == "true"
     assert not errors, errors
     page.close()
 

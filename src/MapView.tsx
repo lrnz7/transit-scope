@@ -157,7 +157,7 @@ export function MapView(props: Props) {
   useLayoutEffect(() => {
     if (!map || !pinLayers) return
     const targets = pinLayers.update({
-      reports, active, modes, nearest, walking, allZones, tjIndex, tjResults, nearbyTj,
+      reports, active, modes: props.tj ? [] : modes, nearest, walking, allZones, tjIndex, tjResults, nearbyTj,
     })
     if (!targets.length) return
 
@@ -194,7 +194,7 @@ export function MapView(props: Props) {
       tjHit.current = null
       hide()
     }
-  }, [map, pinLayers, reports, active, modes, nearest, walking, allZones, tjIndex, tjResults, nearbyTj])
+  }, [map, pinLayers, reports, active, modes, nearest, walking, allZones, tjIndex, tjResults, nearbyTj, props.tj])
   useEffect(() => {
     if (!map || !tjStops) return
     // A non-interactive Canvas keeps pin placement available even on dense platforms.
