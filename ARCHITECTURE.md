@@ -231,11 +231,23 @@ Jalankan `python tests/map_labels_ui.py` dengan Chromium pada preview produksi l
 
 ## Lapisan bus opsional
 
+`routeMotion.ts` menghentikan gerak kamera sebelumnya. Untuk rute yang memotong area peta ditambah margin 10%, aplikasi memanggil `fitBounds` dengan durasi 0,45 detik. Untuk rute lebih jauh, `flyToBounds` memakai durasi 0,65 detik. Jika Leaflet masih menyelesaikan zoom CSS, hanya pilihan terakhir yang menunggu `zoomend`. Keduanya memakai ruang tersisa setelah panel dan batas zoom 16.
+
+Sorotan dan garis bus lain berganti opasitas selama 200 ms melalui `requestAnimationFrame`. Kartu masuk selama 220 ms. Saat pengguna menutupnya, kartu dan sorotan memudar bersama tanpa mengubah posisi kamera. Preferensi pengurangan gerak menonaktifkan transisi kartu, perubahan opasitas bertahap dan animasi kamera.
+
+Vite menyusun indeks ringkas dari metadata rute visual dan `boardable_routes` di `tj-stops.geojson`. Modul rute ikut precache agar pencarian kode tetap tersedia saat offline. `routeSearch.ts` menyatukan bentuk lintasan berdasarkan kode publik, mendahulukan kode persis lalu awalan dan nama. Dari 143 kode, 105 masuk skor dan 38 hanya untuk tampilan. Daftar 13 Royaltrans mengikuti [laporan data TJ](docs/tj-build-report.md).
+
+Pencarian dan peta memakai data kategori yang sama melalui `useBusFeeds`. Pilihan rute menambahkan kategori bila perlu, meredupkan rute lain dan menggambar semua bentuk serta halte terkait di Canvas terpisah. `fitBounds` menyisakan ruang untuk panel dan lembar bawah. Kartu memakai `stop_id` untuk membedakan titik bernama sama. Data visual tidak memuat arah atau urutan perjalanan sehingga daftar halte diurutkan berdasarkan nama. Menutup kartu melepas sorotan dan mengembalikan laporan pin.
+
+`routeContrast.ts` menghitung luminans relatif sRGB. Badge memakai teks dengan rasio kontras tertinggi antara biru gelap dan putih, atau hitam bila keduanya di bawah 4,5:1. Garis, titik dan badge berwarna terang memakai tepi gelap saat kontras terhadap putih kurang dari 3:1. Warna isi mengikuti `route_color`.
+
 1. [Konverter GTFS](docs/GTFS.md) memisahkan BRT, Non-BRT dan Transjabodetabek, melewati JAK, memeriksa batas koordinat lalu membulatkannya ke lima desimal. Tiap kategori menyimpan bentuk dan relasi halte sendiri.
 2. Setiap kategori (`brt`, `transjabo`, `nonbrt`) memiliki `bus-{kategori}-routes.geojson` berisi LineString dan `bus-{kategori}-stops.geojson` berisi Point. `route_ids` pada halte merujuk ke `route_id` pada rute atau `other_routes` untuk lintasan bersama. Vite mendeteksi setiap pasangan GeoJSON saat mulai. Sakelar awalnya mati dan hanya tersedia jika kedua berkas ada. Workbox mengecualikan bus dari precache. Setelah pengguna mengaktifkan kategori, `useFeed` memuat pasangan itu dan Workbox menyimpan respons dengan strategi NetworkFirst. Mematikan kategori membatalkan permintaan yang masih berlangsung.
 3. `BusLayer` mempertahankan objek per kategori dan memperbarui halte menurut ID yang berubah. Pilihan rute aktif bertahan saat feed lain masuk. Komponen ini mengelola garis dan area interaksi transparan 14 piksel. Saat zoom melintasi 13 atau 15, grup halte diperbarui dan halte bersama digabung menurut `stop_id`. Sorotan lintas kategori mengikuti `route_id`. Pilihan klik tetap disorot saat kursor melewati rute lain. Halte BRT muncul mulai zoom 13 dan Transjabodetabek mulai zoom 15.
 4. Garis, area interaksi dan halte menghentikan propagasi klik. `MapView` memakai klik kosong pertama untuk menghapus pilihan aktif. Data bus tetap di luar `loadNetwork()`, filter moda rel dan `analyze()`.
-5. Rute Non-BRT hanya tersedia saat BRT aktif. Mematikan BRT juga mematikan submenu. Garis Non-BRT muncul mulai zoom 13 dan halte mulai zoom 15. Di bawah zoom 13 hanya garis dan area klik rute terpilih yang bertahan hingga pengguna menutup pilihan.
+5. Koridor utama, pengumpan dan lintas kota berdiri sendiri. Garis pengumpan muncul mulai zoom 13 dan halte mulai zoom 15. Di bawah zoom 13 hanya garis dan area klik rute terpilih yang bertahan hingga pengguna menutup pilihan.
+
+Sakelar grup membaca jumlah anggota aktif dari daftar datar `modes` dan `bus`. `lastActiveRail` dan `lastActiveTj` mengingat pilihan terakhir selama sesi. Tautan tetap memakai `f` untuk filter skor rel. Tidak ada kunci localStorage untuk lapisan. Menyembunyikan grup Kereta mempertahankan filter skor, label dan preferensi area. Pengguna dapat menampilkan lagi jaringan rel dalam mode TJ tanpa mengganti mode skor. Tombol Hanya ini memulihkan pilihan grup dan menyembunyikan lapisan lain.
 
 ## Overlay Rencana 2045
 

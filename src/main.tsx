@@ -48,7 +48,11 @@ import {
   metersPerMinute,
   type Report,
 } from './lib/scoring'
-import { busCategories, type BusCategory } from './BusLayer'
+import { busCategories, routeDetails, useBusFeeds, type BusStop } from './BusLayer'
+import { searchRoutes, type BusCategory, type RouteEntry } from './lib/routeSearch'
+import { fadeDuration, reduceMotion } from './lib/routeMotion'
+import { RouteBadge } from './RouteBadge'
+import { RouteCard, routeStatus, routeIndex } from './RouteCard'
 import { ModeIcon } from './ModeIcon'
 import { useInstallPrompt } from './InstallPrompt'
 import { hasAction } from './lib/installPrompt'
@@ -74,6 +78,7 @@ const favoriteNote = 'Favorit tersimpan di perangkat ini selama data situs tidak
 type Inspect = (s: Station) => void
 
 function Search({
+  chooseRoute,
   admin,
   highlight,
   network,
@@ -84,6 +89,7 @@ function Search({
   pick,
   manage,
 }: {
+  chooseRoute: (route: RouteEntry) => void
   admin: ReturnType<typeof useAdminLayer>
   highlight: (region: AdminRegion) => void
   network: Network
@@ -109,6 +115,18 @@ function Search({
       .replace(/^kabupaten /, 'kab')
       .replace(/[ .]/g, '')
   const term = normalize(query.trim())
+  const routes = open ? searchRoutes(routeIndex, query) : []
+  const [narrow, setNarrow] = useState(innerWidth < 760)
+  useEffect(() => {
+    const media = matchMedia('(width < 760px)')
+    const update = () => setNarrow(media.matches)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+  function pickRoute(route: RouteEntry) {
+    finish()
+    chooseRoute(route)
+  }
   const findRegion = open && term.length >= 3
   const { setSearching } = admin
   useEffect(() => {
@@ -218,9 +236,10 @@ function Search({
     >
       <label htmlFor="search" className="flex items-center gap-2.5">
         <MagnifyingGlass size={20} weight="bold" aria-hidden />
-        <span className={query ? 'sr-only' : 'prompt'}>Alamat, stasiun, kota</span>
+        <span className="sr-only">Cari alamat, stasiun, kota, atau rute TJ</span>
         <input
           id="search"
+          placeholder={narrow ? 'Cari tempat atau rute TJ...' : 'Cari alamat, stasiun, atau rute TJ (mis. 7C, 1)'}
           aria-controls={open ? 'search-results' : undefined}
           autoComplete="off"
           ref={input}
@@ -239,6 +258,7 @@ function Search({
           onKeyDown={(e) => {
             if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
             e.preventDefault()
+            if (routes[0]?.code === query.trim().toUpperCase()) return pickRoute(routes[0])
             void submit()
           }}
         />
@@ -247,6 +267,20 @@ function Search({
       {open && (
         <div id="search-results" className="results surface" onMouseDown={(e) => e.preventDefault()}>
           <div className="result-list" ref={list}>
+            {!!routes.length && <section className="route-results" aria-label="Rute TransJakarta">
+              <h2>Rute TransJakarta</h2>
+              <div className={query.trim() ? 'route-matches' : 'route-examples'}>
+                {routes.map(route => (
+                  <button key={route.code} onClick={() => pickRoute(route)}>
+                    <RouteBadge code={route.code} color={route.color} />
+                    {!!query.trim() && <span>
+                      <strong>{route.name}</strong>
+                      <small>{routeStatus(route)}</small>
+                    </span>}
+                  </button>
+                ))}
+              </div>
+            </section>}
             {!query.trim() && <>
               <button className="address-action" onClick={() => { finish(); pick() }}>
                 <MapPin aria-hidden size={20} />
@@ -274,7 +308,7 @@ function Search({
                     ? 'Alamat gagal dimuat. Coba lagi nanti.'
                     : status === 'empty'
                       ? 'Alamat tidak ditemukan. Tambahkan nama kota.'
-                      : !results.length && !addresses.length && !saved.length && districts?.length === 0
+                      : !routes.length && !results.length && !addresses.length && !saved.length && districts?.length === 0
                         ? 'Belum ada stasiun yang cocok. Cari sebagai alamat?'
                         : ''}
             </div>
@@ -386,6 +420,23 @@ const noModes: string[] = []
 const noGates: ReturnType<typeof nearestGates>[] = []
 
 const loadingPlan: PlanState = { status: 'loading', visibleCount: 0 }
+const availableBus = busCategories.map(c => c.key).filter(key => import.meta.env.BUS_CATEGORIES.includes(key))
+
+function LayerHeading({ name, count, total, change }: {
+  name: string; count: number; total: number; change: (only: boolean) => void
+}) {
+  return (
+    <div className="layer-heading">
+      <h3>{name}</h3>
+      {count > 0 && count < total && <span>{count}/{total}</span>}
+      <button disabled={!total} aria-label={'Hanya ini, ' + name} onClick={() => change(true)}>Hanya ini</button>
+      <button disabled={!total} role="switch" aria-label={name} aria-checked={count > 0}
+        onClick={() => change(false)}>
+        <span className="switch" aria-hidden><i /></span>
+      </button>
+    </div>
+  )
+}
 
 function Filters({
   admin,
@@ -416,6 +467,8 @@ function Filters({
   toggleHotspot,
   bus,
   toggleBus,
+  changeRail,
+  changeBus,
   base,
   setBase,
 }: {
@@ -447,6 +500,8 @@ function Filters({
   toggleHotspot: () => void
   bus: BusCategory[]
   toggleBus: (key: BusCategory) => void
+  changeRail: (only: boolean) => void
+  changeBus: (only: boolean) => void
   base: Base
   setBase: (base: Base) => void
 }) {
@@ -508,38 +563,8 @@ function Filters({
           />
           <div className="layer-scroll">
             <AdminControl admin={admin} toggle={toggleAdmin} />
-            <h3>Angkutan Umum</h3>
-            {!tj && (
-              <button role="switch" aria-checked={railLabels} onClick={toggleRailLabels}>
-                Label stasiun dan jalur
-                <span className="switch" aria-hidden><i /></span>
-              </button>
-            )}
-            {tj ? (
-              <>
-                <button role="switch" aria-checked={showStops} onClick={toggleStops}>
-                  Titik halte skor TJ
-                  <span className="switch" aria-hidden><i /></span>
-                </button>
-                {showStops && (
-                  <div className="tj-legend">
-                    <span>Halte koridor utama · 1,00</span>
-                    <span>Halte lain · 0,60</span>
-                    <span>Perlu diperiksa · 0,60</span>
-                  </div>
-                )}
-              </>
-            ) : (
-              <button role="switch" aria-checked={hotspot} onClick={toggleHotspot}>
-                <span className="hotspot-sample" aria-hidden />
-                Area dekat stasiun
-                <span className="switch" aria-hidden>
-                  <i />
-                </span>
-              </button>
-            )}
-            {!tj && hotspot && <p>Area ini mencakup semua jenis kereta. Skor pin mengikuti pilihanmu.</p>}
-            {!tj && network.modes.map((mode) => {
+            <LayerHeading name="Kereta" count={modes.length} total={network.modes.length || (tj ? 1 : 0)} change={changeRail} />
+            {network.modes.map((mode) => {
               const on = modes.includes(mode)
               const colors = new Set(
                 network.lines
@@ -560,12 +585,13 @@ function Filters({
                 </button>
               )
             })}
+            <LayerHeading name="TransJakarta" count={bus.length} total={availableBus.length} change={changeBus} />
             {busCategories.map(({ key, label, color }) => (
               <div key={key}>
                 <button
                   role="switch"
                   aria-checked={bus.includes(key)}
-                  disabled={!import.meta.env.BUS_CATEGORIES.includes(key)}
+                  disabled={!availableBus.includes(key)}
                   onClick={() => toggleBus(key)}
                 >
                   <ModeIcon line={{ id: 'bus', mode: 'bus', color }} />
@@ -574,29 +600,36 @@ function Filters({
                     <i />
                   </span>
                 </button>
-                {key === 'brt' && bus.includes('brt') && (
-                  <div className="feeder">
-                    <button
-                      role="switch"
-                      aria-checked={bus.includes('nonbrt')}
-                      disabled={!import.meta.env.BUS_CATEGORIES.includes('nonbrt')}
-                      onClick={() => toggleBus('nonbrt')}
-                    >
-                      Rute pengumpan
-                      <span className="switch" aria-hidden>
-                        <i />
-                      </span>
-                    </button>
-                    {!import.meta.env.BUS_CATEGORIES.includes('nonbrt') && (
-                      <p className="bus-note">Data pengumpan belum tersedia.</p>
-                    )}
-                  </div>
-                )}
               </div>
             ))}
-            {busCategories.some(({ key }) => !import.meta.env.BUS_CATEGORIES.includes(key)) && (
+            {availableBus.length < busCategories.length && (
               <p className="bus-note">Data rute yang redup belum tersedia.</p>
             )}
+            <h3>Tampilan Transit</h3>
+            <button role="switch" disabled={!modes.length} aria-checked={railLabels} onClick={toggleRailLabels}>
+              Label stasiun dan jalur
+              <span className="switch" aria-hidden><i /></span>
+            </button>
+            <button role="switch" disabled={!modes.length} aria-checked={hotspot} onClick={toggleHotspot}>
+              <span className="hotspot-sample" aria-hidden />
+              Area dekat stasiun
+              <span className="switch" aria-hidden><i /></span>
+            </button>
+            {!modes.length ? <p className="bus-note">Tersembunyi saat Kereta nonaktif</p>
+              : hotspot && <p>Area ini mencakup semua jenis kereta. Skor pin mengikuti pilihanmu.</p>}
+            {tj && <>
+              <button role="switch" aria-checked={showStops} onClick={toggleStops}>
+                Titik halte skor TJ
+                <span className="switch" aria-hidden><i /></span>
+              </button>
+              {showStops && (
+                <div className="tj-legend">
+                  <span>Halte koridor utama · 1,00</span>
+                  <span>Halte lain · 0,60</span>
+                  <span>Perlu diperiksa · 0,60</span>
+                </div>
+              )}
+            </>}
             <div className="road-heading">
               <h3>Jalan & Tol</h3>
               <button onClick={roadsOnly} aria-label="Hanya ini, Jalan dan Tol">
@@ -988,7 +1021,28 @@ function App() {
   const tjLayer = useTjZones(tj, tjIndex, shared?.w === 'network')
   const [percent, setPercent] = useState(shared?.percent ?? 50)
   const [focus, setFocus] = useState(false)
+  const feeds = useBusFeeds(focus ? [] : bus)
+  const [route, setRoute] = useState<RouteEntry>()
+  const [routeStop, setRouteStop] = useState<BusStop>()
+  const [notice, setNotice] = useState('')
+  const liveFeed = route && feeds[route.category]
+  // Freeze the visible feed so a late response cannot move the camera during exit.
+  const [routeExit, setRouteExit] = useState<{ feed: typeof liveFeed }>()
+  const feed = routeExit ? routeExit.feed : liveFeed
+  const details = useMemo(() => route && feed ? routeDetails(route, feed) : undefined, [route, feed])
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(''), 3000)
+    return () => clearTimeout(timer)
+  }, [notice])
   const [hideRail, setHideRail] = useState(false)
+  const [railInTj, setRailInTj] = useState(false)
+  const lastActiveRail = useRef<string[]>([])
+  const lastActiveTj = useRef<BusCategory[]>([])
+  useEffect(() => {
+    if (modes.length) lastActiveRail.current = modes
+    if (bus.length) lastActiveTj.current = bus
+  }, [modes, bus])
   const [visibility, setVisibility] = useState({ gates: false, roads: false })
   const [futureEnabled, setFutureEnabled] = useState(false)
   const [adminEnabled, setAdminEnabled] = useState(false)
@@ -1005,7 +1059,7 @@ function App() {
   const arterial = useRoadData('arterial-roads', visibility.roads || tab === 'Gabungan')
   const roads = arterial.data
   // Hide rail overlays without mutating the user's rail filters or SAW inputs.
-  const visibleModes = tj || hideRail || focus ? noModes : modes
+  const visibleModes = (tj && !railInTj) || hideRail || focus ? noModes : modes
   const visiblePlan = focus ? null : planned
   useEffect(() => {
     if (!visiblePlan) setPlanState(loadingPlan)
@@ -1026,6 +1080,52 @@ function App() {
   const distant = coverage.flatMap((status, i) => status === 'distant_land' ? [slots[i]] : [])
   const admin = useAdminLayer(!focus && adminEnabled, points)
   const { highlight, setHighlight } = admin
+  const clearRoute = useCallback(() => {
+    setRouteExit(undefined)
+    setRoute(undefined)
+    setRouteStop(undefined)
+    setNotice('')
+    setSheet('half')
+  }, [])
+  const closeRoute = useCallback(() => {
+    if (reduceMotion()) return clearRoute()
+    setNotice('')
+    setRouteExit(current => current ?? { feed })
+  }, [feed, clearRoute])
+  useEffect(() => {
+    if (!routeExit) return
+    const timer = window.setTimeout(clearRoute, fadeDuration)
+    return () => window.clearTimeout(timer)
+  }, [routeExit, clearRoute])
+  useEffect(() => {
+    if (!route) return
+    if (focus || !bus.includes(route.category) || selected || highlight || picking) {
+      clearRoute()
+      return
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || overlayOpen() || document.querySelector('.results')) return
+      if (event.target instanceof Element && event.target.closest('.layers')) return
+      event.stopPropagation()
+      closeRoute()
+    }
+    window.addEventListener('keydown', escape, true)
+    return () => window.removeEventListener('keydown', escape, true)
+  }, [route, focus, bus, selected, highlight, picking, closeRoute, clearRoute])
+  function chooseRoute(next: RouteEntry) {
+    const enable = focus || !bus.includes(next.category)
+    const label = busCategories.find(category => category.key === next.category)!.label
+    if (!bus.includes(next.category)) setBus([...bus, next.category])
+    setNotice(enable ? label + ' aktif' : '')
+    setFocus(false)
+    setHighlight(null)
+    select(null)
+    setRouteStop(undefined)
+    setRouteExit(undefined)
+    setRoute({ ...next })
+    setSheet('half')
+    collapse(false)
+  }
   const origin = useRef<HTMLButtonElement | null>(null)
   const closeHighlight = useRef<HTMLButtonElement>(null)
   useEffect(() => { setHighlight(null) }, [points, active, picking, setHighlight])
@@ -1143,6 +1243,7 @@ function App() {
   function chooseMode(tab: IndexTab, useTj: boolean) {
     setTab(tab)
     setTj(useTj)
+    setRailInTj(false)
     if (!useTj && railStatus === 'idle') void withRail()
   }
 
@@ -1175,6 +1276,7 @@ function App() {
   const place = useCallback(
     (pt: Position, fly = false, slot = active) => {
       if (slot >= slots.length) return false
+      clearRoute()
       const message = rejectionMessage(pt)
       if (message) {
         rejectPoint(message)
@@ -1193,7 +1295,7 @@ function App() {
       collapse(false)
       return true
     },
-    [active, comparing, pins, picking, rejectPoint],
+    [active, comparing, pins, picking, rejectPoint, clearRoute],
   )
   function choose(index: number) {
     setHighlight(null)
@@ -1281,6 +1383,7 @@ function App() {
   function toggle(mode: string) {
     setFocus(false)
     setHideRail(false)
+    setRailInTj(tj)
     setModes(
       visibleModes.includes(mode)
         ? visibleModes.filter((m) => m !== mode)
@@ -1288,6 +1391,35 @@ function App() {
     )
     select(null)
     expand(false)
+  }
+  function transitOnly(rail: boolean) {
+    setVisibility({ gates: false, roads: false })
+    setManualCorridors(false)
+    setFutureEnabled(false)
+    setAdminEnabled(false)
+    setPlanned(null)
+    setShowStops(false)
+    if (rail) setBus([])
+    else setHideRail(true)
+    select(null)
+  }
+  function changeRail(only: boolean) {
+    setFocus(false)
+    const enable = only || !visibleModes.length
+    if (only) transitOnly(true)
+    setHideRail(!enable)
+    setRailInTj(tj && enable)
+    if (enable) {
+      if (!network.modes.length) void withRail()
+      else setModes(lastActiveRail.current.length ? lastActiveRail.current : network.modes)
+    }
+    select(null)
+  }
+  function changeBus(only: boolean) {
+    setFocus(false)
+    if (only) transitOnly(false)
+    const restore = lastActiveTj.current.length ? lastActiveTj.current : availableBus
+    setBus(only || focus || !bus.length ? restore : [])
   }
   function close() {
     select(null)
@@ -1340,7 +1472,7 @@ function App() {
               {collapsed ? <CaretDown /> : <CaretUp />}
             </button>
           </div>
-          <Search admin={admin} highlight={toggleRegion} network={network} inspect={inspect} active={active}
+          <Search chooseRoute={chooseRoute} admin={admin} highlight={toggleRegion} network={network} inspect={inspect} active={active}
             current={walkReport ? { slot: walkSlot, point: walkReport.point } : undefined}
             manage={setAddressAction}
             pick={() => {
@@ -1371,9 +1503,16 @@ function App() {
             </button>
           </div>
         )}
-        <aside className="sheet" aria-label="Analisis akses">
+        <aside className="sheet" aria-label={route ? 'Rute TransJakarta' : 'Analisis akses'}>
           <SheetHandle state={sheet} snap={setSheet} />
-          <PinLocations.Provider value={{
+          {route ? <div className="sheet-body" key={route.code}>
+            <RouteCard route={route} closing={!!routeExit} stops={details?.stops} failed={feed === null}
+              close={closeRoute} expanded={expanded}
+              expand={expand} visit={stop => {
+                setRouteStop({ ...stop })
+                if (innerWidth < 760) expand(false)
+              }} />
+          </div> : <PinLocations.Provider value={{
             ...admin, toggle: toggleRegion,
             highlighted: admin.highlightFailed ? undefined : highlight?.osm_id
           }}>
@@ -1573,7 +1712,7 @@ function App() {
               )}
               <Method tj={tj} save={canSave ? () => setFavorites('save') : undefined} />
             </div>
-          </PinLocations.Provider>
+          </PinLocations.Provider>}
         </aside>
         {visiblePlan && (
           <button className="plan-compact-off" onClick={() => setPlanned(null)}>
@@ -1651,7 +1790,6 @@ function App() {
           setHideRail(true)
           setBus([])
           setShowStops(false)
-          setHotspot(false)
           setPlanned(null)
           select(null)
         }}
@@ -1663,25 +1801,28 @@ function App() {
         }}
         planState={planState}
         retryPlan={retryPlan}
-        hotspot={!focus && hotspot}
+        hotspot={hotspot}
         toggleHotspot={() => {
           setHotspot(focus || !hotspot)
           setFocus(false)
         }}
         bus={focus ? [] : bus}
+        changeRail={changeRail}
+        changeBus={changeBus}
         toggleBus={(key) => {
           setFocus(false)
           setBus((keys) =>
             !focus && keys.includes(key)
-              ? keys.filter((k) => k !== key && !(key === 'brt' && k === 'nonbrt'))
+              ? keys.filter((k) => k !== key)
               : [...new Set([...keys, key])],
           )
         }}
         base={base}
         setBase={setBase}
       />
+      {route && notice && <div className="route-notice surface" role="status">{notice}</div>}
       <MapView
-        railLabels={railLabels}
+        railLabels={!!visibleModes.length && railLabels}
         closeStation={close}
         admin={admin.layer}
         dismissHighlight={highlight ? dismissHighlight : undefined}
@@ -1707,8 +1848,9 @@ function App() {
         ramps={corridors && detailed ? ramps.data : undefined}
         gates={focus || visibility.gates ? gates : undefined}
         roads={!focus && visibility.roads ? roads : undefined}
-        hotspot={!tj && !focus && hotspot}
-        bus={focus ? [] : bus}
+        hotspot={!!visibleModes.length && hotspot}
+        bus={!focus && bus.length ? { feeds, details, stop: routeStop, closing: !!routeExit } : undefined}
+        closeRoute={route ? closeRoute : undefined}
         planned={visiblePlan}
         planAttempt={planAttempt}
         onPlanState={setPlanState}
@@ -1737,7 +1879,7 @@ function App() {
             <X size={20} aria-hidden />
           </button>
         </div>
-      ) : <div className="hint surface">
+      ) : !route && <div className="hint surface">
         <CursorClick size={20} weight="bold" />
         {pins[active] ? 'Ketuk peta untuk memindahkan Pin ' : 'Ketuk peta untuk menaruh Pin '}
         {slots[active]}

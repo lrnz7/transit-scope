@@ -2,22 +2,14 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import { createPortal } from 'react-dom'
 import L from 'leaflet'
 import type { Feature, LineString, Point } from 'geojson'
-import { ModeIcon } from './ModeIcon'
+import { RouteBadge } from './RouteBadge'
+import { isLightRouteColor } from './lib/routeContrast'
+import { fadeRoute, frameRoute } from './lib/routeMotion'
+import { routeColor as color, type BusCategory, type Route, type RouteEntry } from './lib/routeSearch'
 
-type Route = {
-  route_id: string
-  route_short_name: string
-  route_long_name: string
-  route_color: string
-}
 type Stop = { stop_id: string; stop_name: string; route_ids: string[] }
-type BusLine = { line: L.Polyline; hitbox: L.Polyline; routes: Route[]; weight: number }
+type BusLine = { line: L.Polyline; casing?: L.Polyline; group: L.LayerGroup; routes: Route[]; weight: number }
 type Selection = { at: L.LatLng; stop?: string; routes: Route[] }
-
-function color(route?: Route) {
-  const hex = route?.route_color?.replace(/^#/, '')
-  return hex && /^[a-f0-9]{6}$/i.test(hex) ? '#' + hex : '#176b78'
-}
 
 async function read<T>(name: string, signal: AbortSignal): Promise<T[]> {
   const response = await fetch('/data/bus-' + name + '.geojson', { signal })
@@ -28,22 +20,22 @@ async function read<T>(name: string, signal: AbortSignal): Promise<T[]> {
 }
 
 export const busCategories = [
-  { key: 'brt', label: 'Bus koridor utama (1–14)', color: '#176b78', minZoom: 13, weight: 4 },
+  { key: 'brt', label: 'Koridor utama (1–14)', color: '#176b78', minZoom: 13, weight: 4 },
+  { key: 'nonbrt', label: 'Rute pengumpan', color: '#64748b', minZoom: 15, weight: 2 },
   {
     key: 'transjabo',
-    label: 'Bus lintas kota (B/D/S/T/P)',
+    label: 'Lintas kota (B/D/S/T/P)',
     color: '#68599b',
     minZoom: 15,
     weight: 3,
   },
 ] as const
-const feeder = { key: 'nonbrt', color: '#64748b', minZoom: 15, weight: 2 } as const
-type Category = (typeof busCategories)[number] | typeof feeder
-export type BusCategory = Category['key']
+type Category = (typeof busCategories)[number]
+export type BusStop = Feature<Point, Stop>
 type Feed = {
   category: Category
   lines: Feature<LineString, Route & { other_routes?: Route[] }>[]
-  stops: Feature<Point, Stop>[]
+  stops: BusStop[]
 }
 
 function useFeed(category: Category, enabled: boolean) {
@@ -77,20 +69,112 @@ function routeLabel(route: Route) {
     .join(' · ')
 }
 
-type Props = {
+export function useBusFeeds(enabled: BusCategory[]) {
+  const [brt, retryBrt] = useFeed(busCategories[0], enabled.includes('brt'))
+  const [nonbrt, retryFeeder] = useFeed(busCategories[1], enabled.includes('nonbrt'))
+  const [transjabo, retryRegional] = useFeed(busCategories[2], enabled.includes('transjabo'))
+  function retry() {
+    if (brt === null) retryBrt()
+    if (transjabo === null) retryRegional()
+    if (nonbrt === null) retryFeeder()
+  }
+  return { brt, nonbrt, transjabo, retry }
+}
+
+export function routeDetails(route: RouteEntry, feed: Feed) {
+  const lines = feed.lines.filter(({ properties: p }) =>
+    p.route_id === route.id || p.other_routes?.some(other => other.route_id === route.id))
+  const stops = feed.stops.filter(stop => stop.properties.route_ids.includes(route.id))
+    .sort((a, b) => a.properties.stop_name.localeCompare(b.properties.stop_name, 'id'))
+  return { route, lines, stops }
+}
+
+export type BusView = {
+  feeds: ReturnType<typeof useBusFeeds>
+  details?: ReturnType<typeof routeDetails>
+  stop?: BusStop
+  closing: boolean
+}
+
+type Props = BusView & {
   map: L.Map
-  enabled: BusCategory[]
   reset: RefObject<(() => void) | null>
 }
 
-export function BusLayer({ map, enabled, reset }: Props) {
-  const [brt, retryBrt] = useFeed(busCategories[0], enabled.includes('brt'))
-  const [transjabo, retryRegional] = useFeed(busCategories[1], enabled.includes('transjabo'))
-  const [nonbrt, retryFeeder] = useFeed(feeder, enabled.includes('brt') && enabled.includes('nonbrt'))
+function routePadding() {
+  const mobile = innerWidth < 760
+  const panel = document.querySelector('.panel')!.getBoundingClientRect()
+  const layers = document.querySelector('.layers')!.getBoundingClientRect()
+  const sheet = getComputedStyle(document.querySelector('.sheet')!)
+  const bottom = parseFloat(sheet.getPropertyValue('--peek')) + parseFloat(sheet.paddingBottom)
+  return {
+    paddingTopLeft: L.point(mobile ? 16 : panel.right + 20, mobile ? panel.bottom + 24 : 36),
+    paddingBottomRight: L.point(mobile ? 68 : innerWidth - layers.left + 20, mobile ? bottom + 20 : 48),
+  }
+}
+
+function useRouteHighlight(map: L.Map, details: BusView['details'], closing: boolean, stop?: BusStop) {
+  const dots = useRef(new Map<string, L.CircleMarker>())
+  const routeBounds = useRef<L.LatLngBounds | null>(null)
+  useEffect(() => {
+    if (!details) return
+    const pane = map.getPane('routeFocus') ?? map.createPane('routeFocus')
+    pane.style.zIndex = '470'
+    const renderer = L.canvas({ pane: 'routeFocus', padding: 0.4 }).addTo(map)
+    const group = L.layerGroup().addTo(map)
+    const coords = details.lines.map(line => L.GeoJSON.coordsToLatLngs(line.geometry.coordinates))
+    const options = { renderer, pane: 'routeFocus', bubblingMouseEvents: false }
+    const outline = L.polyline(coords, { ...options, color: '#fff', weight: 10 }).addTo(group)
+    L.polyline(coords, { ...options, color: '#006aff', weight: 5 }).addTo(group)
+    const bounds = outline.getBounds()
+    for (const { properties, geometry } of details.stops) {
+      const [lon, lat] = geometry.coordinates
+      const at = L.latLng(lat, lon)
+      bounds.extend(at)
+      const label = document.createElement('strong')
+      label.textContent = properties.stop_name + ' · ' + details.route.code
+      const dot = L.circleMarker(at, {
+        ...options, color: '#0f172a', weight: 2, radius: 4, fillColor: '#fff', fillOpacity: 1,
+      }).addTo(group).bindPopup(label, {
+        className: 'route-popup', maxWidth: Math.min(190, innerWidth - 144), autoPanPaddingTopLeft: [12, 76],
+      })
+      dot.on('popupopen', ({ popup }) => {
+        popup.getElement()?.querySelector('.leaflet-popup-close-button')?.setAttribute('aria-label', 'Tutup informasi halte')
+      })
+      dots.current.set(properties.stop_id, dot)
+    }
+    routeBounds.current = bounds
+    return () => {
+      routeBounds.current = null
+      dots.current.clear()
+      group.remove()
+      renderer.remove()
+    }
+  }, [map, details])
+  useEffect(() => {
+    if (closing || !details) return
+    if (!stop) {
+      const bounds = routeBounds.current
+      if (bounds?.isValid()) return frameRoute(map, bounds, routePadding)
+      return
+    }
+    const dot = dots.current.get(stop.properties.stop_id)
+    if (!dot) return
+    const { paddingTopLeft, paddingBottomRight } = routePadding()
+    const offset = paddingTopLeft.subtract(paddingBottomRight).divideBy(2)
+    const center = map.unproject(map.project(dot.getLatLng(), 17).subtract(offset), 17)
+    map.stop().setView(center, 17, { animate: false })
+    dot.openPopup()
+  }, [map, details, closing, stop])
+}
+
+export function BusLayer({ map, feeds: { brt, nonbrt, transjabo, retry }, details, stop, closing, reset }: Props) {
   const [selection, select] = useState<Selection>()
   const [content] = useState(() => document.createElement('div'))
 
-  const sync = useRef<(feeds: Feed[]) => void>(() => {})
+  const sync = useRef<(feeds: Feed[], dim: boolean) => void>(() => {})
+  const redraw = useRef<() => void>(() => {})
+  const dimLevel = useRef(0)
 
   useEffect(() => {
     let feeds: Feed[] = []
@@ -101,25 +185,31 @@ export function BusLayer({ map, enabled, reset }: Props) {
     const markers = L.layerGroup().addTo(map)
     const index = new Map<string, Route>()
     let pinned: Route[] = []
+    let dimmed = false
 
     function focus(active: Route[]) {
       const ids = new Set(active.map((route) => route.route_id))
-      for (const lines of mounted.values()) for (const { line, hitbox, routes, weight } of lines) {
-        const match = routes.some((r) => ids.has(r.route_id))
+      for (const lines of mounted.values()) for (const { line, casing, group, routes, weight } of lines) {
+        const match = !dimmed && routes.some((r) => ids.has(r.route_id))
         if (line.options.className === 'nonbrt') {
           const visible = map.getZoom() >= 13 || (pinned.length > 0 && match)
-          if (visible !== paths.hasLayer(line)) {
-            if (visible) paths.addLayer(hitbox).addLayer(line)
-            else paths.removeLayer(hitbox).removeLayer(line)
+          if (visible !== paths.hasLayer(group)) {
+            if (visible) paths.addLayer(group)
+            else paths.removeLayer(group)
           }
           if (!visible) continue
         }
-        const opacity = match ? 1 : ids.size ? 0.15 : 0.45
-        if (line.options.opacity !== opacity) {
-          line.setStyle({
-            opacity,
-            weight: match ? weight + 3 : weight,
-            ...(line.options.className === 'nonbrt' && { color: match ? '#006aff' : feeder.color }),
+        const muted = !dimmed && ids.size > 0 && !match
+        const base = muted ? 0.15 : match || casing ? 1 : 0.45
+        const level = dimLevel.current
+        const opacity = level === 1 ? 0.1 : base + (0.1 - base) * level
+        const width = match ? weight + 3 : weight
+        if (line.options.opacity !== opacity || line.options.weight !== width) {
+          line.setStyle({ opacity, weight: width,
+            ...(line.options.className === 'nonbrt' && line.options.weight !== width
+              ? { color: match ? '#006aff' : color(routes[0]) } : {}) })
+          casing?.setStyle({
+            opacity: muted ? 0.1 : 0.8 - 0.7 * level, weight: width + 2,
           })
         }
       }
@@ -168,24 +258,28 @@ export function BusLayer({ map, enabled, reset }: Props) {
         const coords = L.GeoJSON.coordsToLatLngs(geometry.coordinates)
         const options = {
           className: category.key,
-          color: category.key === 'nonbrt' ? feeder.color : color(properties),
+          color: color(properties),
           bubblingMouseEvents: false,
         }
         const hitbox = L.polyline(coords, { ...options, weight: 14, opacity: 0 })
+        const group = L.layerGroup([hitbox])
+        const casing = isLightRouteColor(options.color) ? L.polyline(coords, {
+          color: '#334155', weight: category.weight + 2, opacity: 0.8, interactive: false,
+        }).addTo(group) : undefined
         const line = L.polyline(coords, {
           ...options,
           weight: category.weight,
-          opacity: 0.45,
-        })
-        if (category.key !== 'nonbrt') paths.addLayer(hitbox).addLayer(line)
-        lines.push({ line, hitbox, routes, weight: category.weight })
+          opacity: casing ? 1 : 0.45,
+        }).addTo(group)
+        if (category.key !== 'nonbrt') paths.addLayer(group)
+        lines.push({ line, casing, group, routes, weight: category.weight })
         bind(hitbox, routes)
         bind(line, routes)
       }
     }
 
     function updateStops() {
-      const current = feeds.filter(({ category }) => map.getZoom() >= category.minZoom)
+      const current = dimmed ? [] : feeds.filter(({ category }) => map.getZoom() >= category.minZoom)
       focus(pinned)
       const changed = new Set<string>()
       for (const [feed, stops] of visible) {
@@ -210,11 +304,13 @@ export function BusLayer({ map, enabled, reset }: Props) {
         const stop = members[0].properties.stop_name
         const routes = members.flatMap(member =>
           member.properties.route_ids.flatMap(key => index.get(key) ?? []))
+        const stopColor = color(routes[0])
+        const light = isLightRouteColor(stopColor)
         const marker = L.circleMarker(at, {
           radius: 5,
-          color: color(routes[0]),
+          color: light ? '#334155' : stopColor,
           weight: 2,
-          fillColor: '#fff',
+          fillColor: light ? stopColor : '#fff',
           fillOpacity: 1,
           bubblingMouseEvents: false,
         }).addTo(markers)
@@ -222,11 +318,16 @@ export function BusLayer({ map, enabled, reset }: Props) {
         bind(marker, routes, stop)
       }
     }
-    sync.current = next => {
+    redraw.current = () => focus(pinned)
+    sync.current = (next, dim) => {
+      if (dim !== dimmed) {
+        dimmed = dim
+        clear()
+      }
       for (const [feed, lines] of mounted) {
         if (next.includes(feed)) continue
-        for (const { hitbox, line, routes } of lines) {
-          paths.removeLayer(hitbox).removeLayer(line)
+        for (const { group, routes } of lines) {
+          paths.removeLayer(group)
           for (const route of routes) index.delete(route.route_id)
         }
         mounted.delete(feed)
@@ -247,8 +348,31 @@ export function BusLayer({ map, enabled, reset }: Props) {
   }, [map, reset])
 
   useEffect(() => {
-    sync.current([brt, transjabo, nonbrt].filter((feed): feed is Feed => !!feed))
-  }, [map, brt, transjabo, nonbrt, reset])
+    sync.current([brt, transjabo, nonbrt].filter((feed): feed is Feed => !!feed), !!details)
+  }, [map, brt, transjabo, nonbrt, reset, details])
+
+  useRouteHighlight(map, details, closing, stop)
+
+  useEffect(() => {
+    const pane = map.getPane('routeFocus')
+    const from = dimLevel.current
+    const target = details && !closing ? 1 : 0
+    const initialOpacity = closing ? Number(pane?.style.opacity || 1) : 0
+    if (!details) {
+      if (from) {
+        dimLevel.current = 0
+        redraw.current()
+      }
+      return
+    }
+    return fadeRoute(progress => {
+      if (pane) pane.style.opacity = String(closing ? initialOpacity * (1 - progress) : progress)
+      const level = from + (target - from) * progress
+      if (level === dimLevel.current) return
+      dimLevel.current = level
+      redraw.current()
+    })
+  }, [map, details, closing])
 
   useLayoutEffect(() => {
     if (!selection) return
@@ -277,11 +401,7 @@ export function BusLayer({ map, enabled, reset }: Props) {
     return (
       <div className="bus-error surface tj-error" role="alert">
         Data bus gagal dimuat.
-        <button onClick={() => {
-          if (brt === null) retryBrt()
-          if (transjabo === null) retryRegional()
-          if (nonbrt === null) retryFeeder()
-        }}>Coba lagi</button>
+        <button onClick={retry}>Coba lagi</button>
       </div>
     )
   if (!selection) return null
@@ -291,8 +411,8 @@ export function BusLayer({ map, enabled, reset }: Props) {
       {!selection.routes.length && <div>Rute halte belum diketahui.</div>}
       {selection.routes.map((route) => (
         <div className="bus-route" key={route.route_id}>
-          <ModeIcon line={{ id: 'bus', mode: 'bus', color: color(route) }} />
-          {routeLabel(route)}
+          <RouteBadge code={route.route_short_name || route.route_id} color={color(route)} />
+          {route.route_long_name}
         </div>
       ))}
     </>,

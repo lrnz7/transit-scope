@@ -4,6 +4,22 @@ import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { buildRouteIndex } from './src/lib/routeSearch.ts'
+
+const busCategories = (['brt', 'transjabo', 'nonbrt'] as const).filter(key =>
+  ['routes', 'stops'].every(name => existsSync(`public/data/bus-${key}-${name}.geojson`)))
+
+function features(name: string) {
+  return JSON.parse(readFileSync(`public/data/${name}.geojson`, 'utf8')).features
+}
+
+export const routeIndex = buildRouteIndex(
+  busCategories.map(category => ({ category, lines: features('bus-' + category + '-routes') })),
+  new Set(existsSync('public/data/tj-stops.geojson')
+    ? features('tj-stops').flatMap(({ properties }: { properties: { boardable_routes: string[] } }) =>
+        properties.boardable_routes)
+    : []),
+)
 
 function digest(file: string) {
   return 'sha256-' + createHash('sha256').update(readFileSync('public/data/' + file)).digest('base64')
@@ -49,7 +65,10 @@ export default defineConfig(({ mode }) => ({
   build: {
     rolldownOptions: {
       output: {
-        codeSplitting: { groups: [{ name: 'leaflet', test: /node_modules[\\/]leaflet[\\/]/ }] },
+        codeSplitting: { groups: [
+          { name: 'leaflet', test: /node_modules[\\/]leaflet[\\/]/ },
+          { name: 'routes', test: /src[\\/]RouteCard\.tsx$/ },
+        ] },
       },
     },
   },
@@ -59,11 +78,8 @@ export default defineConfig(({ mode }) => ({
     'import.meta.env.ROAD_FILES': JSON.stringify(
       ['toll-gates', 'toll-roads', 'toll-road-links', 'toll-roads-planned', 'arterial-roads'].filter((name) => existsSync(`public/data/${name}.geojson`)),
     ),
-    'import.meta.env.BUS_CATEGORIES': JSON.stringify(
-      ['brt', 'transjabo', 'nonbrt'].filter((key) =>
-        ['routes', 'stops'].every((name) => existsSync(`public/data/bus-${key}-${name}.geojson`)),
-      ),
-    ),
+    'import.meta.env.BUS_CATEGORIES': JSON.stringify(busCategories),
+    'import.meta.env.TJ_ROUTE_INDEX': JSON.stringify(routeIndex),
     'import.meta.env.VITE_CARTO_API_KEY': JSON.stringify(
       loadEnv(mode, process.cwd(), 'VITE_CARTO_API_KEY').VITE_CARTO_API_KEY?.trim() ?? '',
     ),
