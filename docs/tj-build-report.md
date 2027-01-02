@@ -1,5 +1,9 @@
 # Hasil build data TransJakarta Tahap 1B
 
+> **Koreksi manual setelah build.** Angka di bawah tetap mencatat hasil GTFS awal. Arsip `tmp/transjakarta.zip` tidak tersedia saat koreksi ini dibuat. Verifikasi lapangan mengonfirmasi penumpang bisa naik dan turun P11 di Rest Area TMII (`B03097P`, `[106.8812, -6.29467]`) hanya ke arah Bogor. Ada jalan setapak sempit dari luar tol.
+>
+> Setelah koreksi, peta dan skor mencakup 20 halte P11. Data skor memuat 2.844 halte dalam 2.524 klaster. Skema halte tidak menyimpan arah perjalanan. Bonus Transjabodetabek memakai radius Euclidean 1.000 m di sini sehingga titik di seberang tol seperti Dukuh 5 juga mendapat bonus. Impor ulang GTFS lama bisa menimpa koreksi ini. Periksa kembali kedua layer sebelum menerbitkan hasil impor.
+
 Sumber `tmp/transjakarta.zip`. Waktu internal routes.txt 2026-11-20 15:58:16 waktu Jakarta. Tanggal unduh 22 Desember 2026. Arsip tidak mencantumkan versi feed.
 
 SHA-256 sumber `6f0c4f9161f3e930efe72d0cefc205dcbcb5fd74d9b8f013a3343d23131fc297`

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+- Koreksi manual berdasarkan verifikasi lapangan menambahkan Rest Area TMII (`B03097P`) ke peta dan skor P11. Penumpang bisa naik dan turun **hanya ke arah Bogor**. Pejalan kaki bisa masuk dari luar tol lewat jalan setapak sempit.
+- P11 kini memiliki 20 halte. Total halte visual Transjabodetabek menjadi 463 dan halte skor TJ menjadi 2.844. Impor ulang GTFS lama bisa menimpa koreksi ini. Radius Euclidean 1.000 m untuk bonus Transjabodetabek masih menjangkau sisi seberang tol, termasuk Dukuh 5.
+
 ## [9.3.0] - 2027-01-02
 
 ### Added

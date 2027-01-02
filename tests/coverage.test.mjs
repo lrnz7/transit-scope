@@ -38,7 +38,7 @@ test('semua titik produksi berada dalam 5 km dari acuan, termasuk tepi jaringan'
   const anchors = []
   const stops = read('tj-stops').filter(stop => stop.properties.is_boardable)
   const stations = read('stations')
-  assert.deepEqual([stations.length, gates.length, stops.length], [126, 280, 2843])
+  assert.deepEqual([stations.length, gates.length, stops.length], [126, 280, 2844])
   for (const { geometry: { coordinates: point } } of [...stations, ...gates, ...stops]) {
     assert.equal(classifyCoverage(point), 'covered', point.join(','))
     if (anchors.every(other => distance(point, other) > 5)) anchors.push(point)
