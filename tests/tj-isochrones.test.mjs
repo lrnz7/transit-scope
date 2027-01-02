@@ -31,7 +31,7 @@ test('Hanya permintaan zona eksplisit yang mengunduh berkas, kegagalan tidak men
   assert.equal(await index.stopsSha256, digest)
   assert.equal(request.mock.callCount(), 1)
   const keys = productionClusters(index)
-  assert.equal(keys.size, 277)
+  assert.equal(keys.size, 315)
   assert(keys.has('B06942P') && !keys.has('B06781P'))
   const before = index.score(-6.250507, 106.873562)
   for (const bad of [new Response('', { status: 404 }), new Response('<html>'),
@@ -126,6 +126,33 @@ test('Zona terkecil yang mencakup pin mengikuti urutan radius, bukan urutan fitu
 const data = JSON.parse(readFileSync(new URL('../public/data/tj-isochrones.geojson', import.meta.url)))
 const index = indexTjStops(JSON.parse(raw))
 const zones = indexTjZones(data, productionClusters(index), digest)
+
+test('Zona lama tetap membatasi bonus setelah reklasifikasi Non-BRT', () => {
+  assert.equal(data.features.length, 897)
+  for (const [id, total, nonBrt, regional] of [
+    ['B08052P', 36, 0, 0], ['B04671P', 47, 5, 5],
+    ['B01775P', 41, 5, 0], ['B03077P', 41, 5, 0], ['B07304P', 41, 5, 0],
+  ]) {
+    const [{ lat, lon }] = index.clusters.get(id).stops
+    const result = index.score(lat, lon, { bonusZone: zones.bonusZone })
+    assert.deepEqual([result.total, result.diversity.non_brt, result.diversity.transjabodetabek],
+      [total, nonBrt, regional], id)
+  }
+})
+
+test('Klaster lama menolak pergeseran koordinat dan pergantian peron', () => {
+  const id = 'B08052P'
+  const cluster = index.clusters.get(id)
+  const [stop] = cluster.stops
+  for (const changed of [
+    { ...stop, lat: stop.lat + 0.000001 },
+    { ...stop, properties: { ...stop.properties, stop_id: 'replacement' } },
+  ]) {
+    const clusters = new Map(index.clusters)
+    clusters.set(id, { ...cluster, stops: [changed] })
+    assert.throws(() => productionClusters({ clusters }), /B08052P/)
+  }
+})
 
 test('Peron terdekat mengikuti jarak minimum dan urutan awal saat seri', () => {
   const first = { lon: 106.8, lat: -6.2 }

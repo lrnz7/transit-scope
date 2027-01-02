@@ -16,7 +16,7 @@ Setiap pin memiliki lingkaran **1.200 m**, batas maksimum komponen jarak lurus. 
 
 Di laporan TJ, **Zona jalan kaki TJ** menampilkan zona hingga tiga klaster terdekat dalam 1.200 m dari tiap pin. Zona berwarna hijau untuk satu lokasi dan mengikuti warna pin untuk beberapa lokasi. Matikan **Tampilkan zona semua pin** untuk melihat zona pin aktif saja. Pilihan tampilan ini tidak memengaruhi bonus.
 
-Saat **Zona jalan kaki TJ** aktif dan datanya sesuai, aplikasi memeriksa bonus pada 261 klaster dengan poligon jalan kaki. Selain memenuhi syarat jarak lurus dan izin naik, pin harus berada dalam zona 1.000 m untuk keragaman BRT dan Transjabodetabek, atau 800 m untuk Non-BRT dan transit. Sebanyak 16 klaster lain memakai jarak lurus karena posisi halte tidak dapat dicocokkan dengan aman ke jaringan jalan. Batas zona termasuk. Zona 1.200 m membantu membaca peta. Poin jarak, halte penentu dan urutan terdekat tetap memakai jarak lurus. Jika sakelar mati, zona belum tersedia atau halte berada di luar cakupan, aturan jarak lurus berlaku.
+Saat **Zona jalan kaki TJ** aktif dan datanya sesuai, aplikasi memeriksa bonus pada 299 klaster dengan poligon jalan kaki. Selain memenuhi syarat jarak lurus dan izin naik, pin harus berada dalam zona 1.000 m untuk keragaman BRT dan Transjabodetabek, atau 800 m untuk Non-BRT dan transit. Sebanyak 16 klaster lain memakai jarak lurus karena posisi halte tidak dapat dicocokkan dengan aman ke jaringan jalan. Batas zona termasuk. Zona 1.200 m membantu membaca peta. Poin jarak, halte penentu dan urutan terdekat tetap memakai jarak lurus. Jika sakelar mati, zona belum tersedia atau halte berada di luar cakupan, aturan jarak lurus berlaku.
 
 Di **Lapisan peta**, aktifkan **Titik halte skor TJ** untuk memeriksa sebaran fasilitas. Biru menandai induk BRT terverifikasi, hijau menandai titik lain dan jingga menandai titik yang perlu diperiksa. Sakelar ini hanya mengubah tampilan. Kembali ke **Rel Saja** untuk memulihkan lapisan rel. Tab Tol dan Gabungan tetap memakai perhitungan yang sudah ada, tanpa kontribusi TJ.
 
@@ -33,7 +33,9 @@ Dari 241 rute dalam GTFS TransJakarta bertanggal arsip 20 November 2026, 105 rut
 
 Jangkau memakai kode baru **1X** (sebelumnya S21), **7X** (S22) dan **8P** (D21). Ketiganya masuk Non-BRT (`nonbrt` di peta dan `non_brt` dalam skor). Geometri lintasan, daftar halte serta izin naik dan turun masih mengikuti arsip GTFS 20 November 2026 sampai kami mengimpor ulang feed resmi terbaru.
 
-Perubahan kelompok menggeser batas bonus dari 1.000 m ke 800 m. Di 39 klaster, jumlah rute Transjabodetabek yang bisa dinaiki kini kurang dari dua. Aplikasi memakai jarak lurus di sana. Sebelumnya 38 klaster itu memiliki poligon dan satu sudah memakai jarak lurus.
+Perubahan kelompok menggeser batas bonus dari 1.000 m ke 800 m. Setelah reklasifikasi, 39 klaster tidak lagi memenuhi syarat dua rute Transjabodetabek yang bisa dinaiki. Sebanyak 38 di antaranya sudah memiliki zona jalan kaki. Satu klaster lain, `B00610P`, tetap memakai jarak lurus.
+
+Jangkau mempertahankan ketiga zona jalan kaki di masing-masing dari 38 klaster itu. Pergantian kode layanan tidak mengubah posisi halte maupun jaringan jalan pada snapshot OpenStreetMap 22 Desember 2026. Menghapus zona akan membuat aplikasi memakai jarak lurus dan bisa memberi bonus meski pin berada di luar zona jalan kaki. [Daftar 38 klaster](../scripts/tj-retained-clusters.json) mencatat ID dan koordinat asli agar perubahan lokasi atau peron bisa diperiksa sebelum zona lama dipakai kembali.
 
 Sebanyak 136 rute berada di luar cakupan. Rinciannya meliputi **Mikrotrans (kode rute `JAK`)** sebanyak 98 rute, 3 Bus Wisata, 13 Royaltrans, 14 Rusun, 2 layanan kawasan bandara (SH1 dan SH2), 4 rute khusus akhir pekan (9N, 13E, 7T dan 51ST) dan 2 rute khusus pagi hari kerja (7R dan 7U).
 

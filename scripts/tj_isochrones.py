@@ -3,6 +3,7 @@ import json
 from collections import Counter, defaultdict
 from functools import cache
 from math import isfinite
+from pathlib import Path
 
 import shapely as sh
 from shapely.geometry import shape
@@ -11,6 +12,7 @@ from isochrone import graph, segments, shortest, zone
 from walk_network import CACHE, DATA, MAX_SNAP, METRIC, bounds
 
 STOPS = DATA / "tj-stops.geojson"
+RETAINED = json.loads(Path(__file__).with_name("tj-retained-clusters.json").read_bytes())
 PILOT = CACHE / "tj-isochrones-pilot.geojson"
 FULL = DATA / "tj-isochrones.geojson"
 MIN_HOLE_AREA = 2500
@@ -70,6 +72,11 @@ def select_hubs(groups, mode):
         if verified:
             brt.append(key)
         elif len(board) >= 2:
+            outside.append(key)
+        elif key in RETAINED:
+            if (len(stops) != 1 or stops[0]["properties"]["stop_id"] != key
+                    or stops[0]["geometry"]["coordinates"] != RETAINED[key]):
+                raise ValueError(f"Retained TJ stop changed: {key}")
             outside.append(key)
     if not brt and not outside:
         raise ValueError("No eligible TJ clusters")

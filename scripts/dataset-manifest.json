@@ -203,10 +203,10 @@
     "file": "tj-isochrones.geojson",
     "geometry": ["Polygon"],
     "required": true,
-    "expectedFeatures": 783,
+    "expectedFeatures": 897,
     "source": "OpenStreetMap via Geofabrik",
     "snapshot": "2026-12-22T21:21:12Z",
-    "sha256": "1cf84715f5ec8d6d31c3976983fa0a053a7b4e3e11879672f0fe33c69b006dbf",
+    "sha256": "6ae02e0415e929a33d3a12f5bc559d4cbd14652e979556b39206ebe5705223f2",
     "dependsOn": ["tj-stops", "stations"],
     "knownWarnings": []
   },
