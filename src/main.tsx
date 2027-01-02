@@ -50,6 +50,7 @@ import {
 } from './lib/scoring'
 import { busCategories, routeDetails, useBusFeeds, type BusStop } from './BusLayer'
 import { searchRoutes, type BusCategory, type RouteEntry } from './lib/routeSearch'
+import { fadeDuration, reduceMotion } from './lib/routeMotion'
 import { RouteBadge } from './RouteBadge'
 import { RouteCard, routeStatus, routeIndex } from './RouteCard'
 import { ModeIcon } from './ModeIcon'
@@ -1024,7 +1025,10 @@ function App() {
   const [route, setRoute] = useState<RouteEntry>()
   const [routeStop, setRouteStop] = useState<BusStop>()
   const [notice, setNotice] = useState('')
-  const feed = route && feeds[route.category]
+  const liveFeed = route && feeds[route.category]
+  // Freeze the visible feed so a late response cannot move the camera during exit.
+  const [routeExit, setRouteExit] = useState<{ feed: typeof liveFeed }>()
+  const feed = routeExit ? routeExit.feed : liveFeed
   const details = useMemo(() => route && feed ? routeDetails(route, feed) : undefined, [route, feed])
   useEffect(() => {
     if (!notice) return
@@ -1076,26 +1080,38 @@ function App() {
   const distant = coverage.flatMap((status, i) => status === 'distant_land' ? [slots[i]] : [])
   const admin = useAdminLayer(!focus && adminEnabled, points)
   const { highlight, setHighlight } = admin
-  const closeRoute = useCallback(() => {
+  const clearRoute = useCallback(() => {
+    setRouteExit(undefined)
     setRoute(undefined)
     setRouteStop(undefined)
     setNotice('')
     setSheet('half')
   }, [])
+  const closeRoute = useCallback(() => {
+    if (reduceMotion()) return clearRoute()
+    setNotice('')
+    setRouteExit(current => current ?? { feed })
+  }, [feed, clearRoute])
+  useEffect(() => {
+    if (!routeExit) return
+    const timer = window.setTimeout(clearRoute, fadeDuration)
+    return () => window.clearTimeout(timer)
+  }, [routeExit, clearRoute])
   useEffect(() => {
     if (!route) return
     if (focus || !bus.includes(route.category) || selected || highlight || picking) {
-      closeRoute()
+      clearRoute()
       return
     }
     function escape(event: KeyboardEvent) {
       if (event.key !== 'Escape' || overlayOpen() || document.querySelector('.results')) return
       if (event.target instanceof Element && event.target.closest('.layers')) return
+      event.stopPropagation()
       closeRoute()
     }
     window.addEventListener('keydown', escape, true)
     return () => window.removeEventListener('keydown', escape, true)
-  }, [route, focus, bus, selected, highlight, picking, closeRoute])
+  }, [route, focus, bus, selected, highlight, picking, closeRoute, clearRoute])
   function chooseRoute(next: RouteEntry) {
     const enable = focus || !bus.includes(next.category)
     const label = busCategories.find(category => category.key === next.category)!.label
@@ -1105,6 +1121,7 @@ function App() {
     setHighlight(null)
     select(null)
     setRouteStop(undefined)
+    setRouteExit(undefined)
     setRoute({ ...next })
     setSheet('half')
     collapse(false)
@@ -1259,8 +1276,7 @@ function App() {
   const place = useCallback(
     (pt: Position, fly = false, slot = active) => {
       if (slot >= slots.length) return false
-      setRoute(undefined)
-      setRouteStop(undefined)
+      clearRoute()
       const message = rejectionMessage(pt)
       if (message) {
         rejectPoint(message)
@@ -1279,7 +1295,7 @@ function App() {
       collapse(false)
       return true
     },
-    [active, comparing, pins, picking, rejectPoint],
+    [active, comparing, pins, picking, rejectPoint, clearRoute],
   )
   function choose(index: number) {
     setHighlight(null)
@@ -1490,7 +1506,8 @@ function App() {
         <aside className="sheet" aria-label={route ? 'Rute TransJakarta' : 'Analisis akses'}>
           <SheetHandle state={sheet} snap={setSheet} />
           {route ? <div className="sheet-body" key={route.code}>
-            <RouteCard route={route} stops={details?.stops} failed={feed === null} close={closeRoute} expanded={expanded}
+            <RouteCard route={route} closing={!!routeExit} stops={details?.stops} failed={feed === null}
+              close={closeRoute} expanded={expanded}
               expand={expand} visit={stop => {
                 setRouteStop({ ...stop })
                 if (innerWidth < 760) expand(false)
@@ -1832,7 +1849,7 @@ function App() {
         gates={focus || visibility.gates ? gates : undefined}
         roads={!focus && visibility.roads ? roads : undefined}
         hotspot={!!visibleModes.length && hotspot}
-        bus={!focus && bus.length ? { feeds, details, stop: routeStop } : undefined}
+        bus={!focus && bus.length ? { feeds, details, stop: routeStop, closing: !!routeExit } : undefined}
         closeRoute={route ? closeRoute : undefined}
         planned={visiblePlan}
         planAttempt={planAttempt}

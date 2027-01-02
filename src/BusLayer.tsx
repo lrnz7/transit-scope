@@ -4,6 +4,7 @@ import L from 'leaflet'
 import type { Feature, LineString, Point } from 'geojson'
 import { RouteBadge } from './RouteBadge'
 import { isLightRouteColor } from './lib/routeContrast'
+import { fadeRoute, frameRoute } from './lib/routeMotion'
 import { routeColor as color, type BusCategory, type Route, type RouteEntry } from './lib/routeSearch'
 
 type Stop = { stop_id: string; stop_name: string; route_ids: string[] }
@@ -92,6 +93,7 @@ export type BusView = {
   feeds: ReturnType<typeof useBusFeeds>
   details?: ReturnType<typeof routeDetails>
   stop?: BusStop
+  closing: boolean
 }
 
 type Props = BusView & {
@@ -111,8 +113,9 @@ function routePadding() {
   }
 }
 
-function useRouteHighlight(map: L.Map, details: BusView['details'], stop?: BusStop) {
+function useRouteHighlight(map: L.Map, details: BusView['details'], closing: boolean, stop?: BusStop) {
   const dots = useRef(new Map<string, L.CircleMarker>())
+  const routeBounds = useRef<L.LatLngBounds | null>(null)
   useEffect(() => {
     if (!details) return
     const pane = map.getPane('routeFocus') ?? map.createPane('routeFocus')
@@ -140,15 +143,21 @@ function useRouteHighlight(map: L.Map, details: BusView['details'], stop?: BusSt
       })
       dots.current.set(properties.stop_id, dot)
     }
-    if (bounds.isValid()) map.stop().fitBounds(bounds, { ...routePadding(), animate: false, maxZoom: 16 })
+    routeBounds.current = bounds
     return () => {
+      routeBounds.current = null
       dots.current.clear()
       group.remove()
       renderer.remove()
     }
   }, [map, details])
   useEffect(() => {
-    if (!stop) return
+    if (closing || !details) return
+    if (!stop) {
+      const bounds = routeBounds.current
+      if (bounds?.isValid()) return frameRoute(map, bounds, routePadding)
+      return
+    }
     const dot = dots.current.get(stop.properties.stop_id)
     if (!dot) return
     const { paddingTopLeft, paddingBottomRight } = routePadding()
@@ -156,14 +165,16 @@ function useRouteHighlight(map: L.Map, details: BusView['details'], stop?: BusSt
     const center = map.unproject(map.project(dot.getLatLng(), 17).subtract(offset), 17)
     map.stop().setView(center, 17, { animate: false })
     dot.openPopup()
-  }, [map, details, stop])
+  }, [map, details, closing, stop])
 }
 
-export function BusLayer({ map, feeds: { brt, nonbrt, transjabo, retry }, details, stop, reset }: Props) {
+export function BusLayer({ map, feeds: { brt, nonbrt, transjabo, retry }, details, stop, closing, reset }: Props) {
   const [selection, select] = useState<Selection>()
   const [content] = useState(() => document.createElement('div'))
 
   const sync = useRef<(feeds: Feed[], dim: boolean) => void>(() => {})
+  const redraw = useRef<() => void>(() => {})
+  const dimLevel = useRef(0)
 
   useEffect(() => {
     let feeds: Feed[] = []
@@ -188,12 +199,18 @@ export function BusLayer({ map, feeds: { brt, nonbrt, transjabo, retry }, detail
           }
           if (!visible) continue
         }
-        const opacity = dimmed ? 0.1 : match ? 1 : ids.size ? 0.15 : casing ? 1 : 0.45
+        const muted = !dimmed && ids.size > 0 && !match
+        const base = muted ? 0.15 : match || casing ? 1 : 0.45
+        const level = dimLevel.current
+        const opacity = level === 1 ? 0.1 : base + (0.1 - base) * level
         const width = match ? weight + 3 : weight
         if (line.options.opacity !== opacity || line.options.weight !== width) {
           line.setStyle({ opacity, weight: width,
-            color: match && line.options.className === 'nonbrt' ? '#006aff' : color(routes[0]) })
-          casing?.setStyle({ opacity: dimmed || (ids.size && !match) ? 0.1 : 0.8, weight: width + 2 })
+            ...(line.options.className === 'nonbrt' && line.options.weight !== width
+              ? { color: match ? '#006aff' : color(routes[0]) } : {}) })
+          casing?.setStyle({
+            opacity: muted ? 0.1 : 0.8 - 0.7 * level, weight: width + 2,
+          })
         }
       }
     }
@@ -301,6 +318,7 @@ export function BusLayer({ map, feeds: { brt, nonbrt, transjabo, retry }, detail
         bind(marker, routes, stop)
       }
     }
+    redraw.current = () => focus(pinned)
     sync.current = (next, dim) => {
       if (dim !== dimmed) {
         dimmed = dim
@@ -333,7 +351,28 @@ export function BusLayer({ map, feeds: { brt, nonbrt, transjabo, retry }, detail
     sync.current([brt, transjabo, nonbrt].filter((feed): feed is Feed => !!feed), !!details)
   }, [map, brt, transjabo, nonbrt, reset, details])
 
-  useRouteHighlight(map, details, stop)
+  useRouteHighlight(map, details, closing, stop)
+
+  useEffect(() => {
+    const pane = map.getPane('routeFocus')
+    const from = dimLevel.current
+    const target = details && !closing ? 1 : 0
+    const initialOpacity = closing ? Number(pane?.style.opacity || 1) : 0
+    if (!details) {
+      if (from) {
+        dimLevel.current = 0
+        redraw.current()
+      }
+      return
+    }
+    return fadeRoute(progress => {
+      if (pane) pane.style.opacity = String(closing ? initialOpacity * (1 - progress) : progress)
+      const level = from + (target - from) * progress
+      if (level === dimLevel.current) return
+      dimLevel.current = level
+      redraw.current()
+    })
+  }, [map, details, closing])
 
   useLayoutEffect(() => {
     if (!selection) return

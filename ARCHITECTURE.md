@@ -231,6 +231,10 @@ Jalankan `python tests/map_labels_ui.py` dengan Chromium pada preview produksi l
 
 ## Lapisan bus opsional
 
+`routeMotion.ts` menghentikan gerak kamera sebelumnya. Untuk rute yang memotong area peta ditambah margin 10%, aplikasi memanggil `fitBounds` dengan durasi 0,45 detik. Untuk rute lebih jauh, `flyToBounds` memakai durasi 0,65 detik. Jika Leaflet masih menyelesaikan zoom CSS, hanya pilihan terakhir yang menunggu `zoomend`. Keduanya memakai ruang tersisa setelah panel dan batas zoom 16.
+
+Sorotan dan garis bus lain berganti opasitas selama 200 ms melalui `requestAnimationFrame`. Kartu masuk selama 220 ms. Saat pengguna menutupnya, kartu dan sorotan memudar bersama tanpa mengubah posisi kamera. Preferensi pengurangan gerak menonaktifkan transisi kartu, perubahan opasitas bertahap dan animasi kamera.
+
 Vite menyusun indeks ringkas dari metadata rute visual dan `boardable_routes` di `tj-stops.geojson`. Modul rute ikut precache agar pencarian kode tetap tersedia saat offline. `routeSearch.ts` menyatukan bentuk lintasan berdasarkan kode publik, mendahulukan kode persis lalu awalan dan nama. Dari 143 kode, 105 masuk skor dan 38 hanya untuk tampilan. Daftar 13 Royaltrans mengikuti [laporan data TJ](docs/tj-build-report.md).
 
 Pencarian dan peta memakai data kategori yang sama melalui `useBusFeeds`. Pilihan rute menambahkan kategori bila perlu, meredupkan rute lain dan menggambar semua bentuk serta halte terkait di Canvas terpisah. `fitBounds` menyisakan ruang untuk panel dan lembar bawah. Kartu memakai `stop_id` untuk membedakan titik bernama sama. Data visual tidak memuat arah atau urutan perjalanan sehingga daftar halte diurutkan berdasarkan nama. Menutup kartu melepas sorotan dan mengembalikan laporan pin.

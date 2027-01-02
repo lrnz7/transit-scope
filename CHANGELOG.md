@@ -6,6 +6,7 @@
 
 ### Added
 - Pencarian lokal mencakup 143 rute TransJakarta. Kartu rute menampilkan lintasan, halte dan status skor, termasuk 38 rute visual saja. Memilih rute menyalakan lapisan terkait dan menyorot jalurnya tanpa memindahkan pin.
+- Kamera bergerak mengikuti jarak ke rute pilihan. Kartu dan sorotan memudar saat ditutup tanpa menggeser peta kembali. Transisi mengikuti preferensi pengurangan gerak perangkat.
 - Sakelar Kereta dan TransJakarta mengingat pilihan terakhir selama sesi. Hanya ini menyembunyikan lapisan lain. Rute pengumpan bisa tampil sendiri, dan Tampilan Transit menyimpan pilihan label serta area saat Kereta nonaktif.
 
 ### Fixed

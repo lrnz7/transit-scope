@@ -13,8 +13,9 @@ export function routeStatus(route: RouteEntry) {
   return label + (route.scored ? ' · Masuk skor' : ' · Visual saja, tidak masuk skor')
 }
 
-export function RouteCard({ route, stops, failed, close, visit, expand, expanded }: {
+export function RouteCard({ route, closing, stops, failed, close, visit, expand, expanded }: {
   route: RouteEntry
+  closing: boolean
   stops?: BusStop[]
   failed: boolean
   close: () => void
@@ -25,7 +26,7 @@ export function RouteCard({ route, stops, failed, close, visit, expand, expanded
   const button = useRef<HTMLButtonElement>(null)
   useEffect(() => { button.current?.focus({ preventScroll: true }) }, [route])
   return (
-    <section className="route-card" aria-label={'Rute ' + route.code}>
+    <section className="route-card" inert={closing} aria-label={'Rute ' + route.code}>
       <div>
         <RouteBadge code={route.code} color={route.color} />
         <h2>{route.name}</h2>

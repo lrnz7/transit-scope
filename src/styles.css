@@ -246,6 +246,22 @@ kbd {
 .route-card {
   padding-block: 8px 12px;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .route-card {
+    transition: opacity 220ms, transform 220ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @starting-style {
+    .route-card {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  .route-card[inert] {
+    opacity: 0;
+    transition: opacity 200ms ease-out;
+  }
+}
 .route-card > div {
   display: flex;
   align-items: center;
