@@ -9,7 +9,7 @@ import L from 'leaflet'
 import type { Position } from 'geojson'
 import { attachBase, type Base } from './lib/basemap'
 import { MAP_BOUNDS } from './lib/geocoding'
-import { BusLayer, type BusCategory } from './BusLayer'
+import { BusLayer, type BusView } from './BusLayer'
 import { gateLabel, slots } from './lib/saw'
 import { RoadLayer, type RoadLayers } from './Roads'
 import type { LoadedAdminLayer } from './AdminControl'
@@ -123,7 +123,8 @@ interface Props extends RoadLayers, PinLayerProps {
   showTjStops: boolean
   moveTjPin: (slot: number, point?: Position) => void
   hotspot: boolean
-  bus: BusCategory[]
+  bus?: BusView
+  closeRoute?: () => void
   planned: PlanFilters | null
   onPlanState: (state: PlanState) => void
   planAttempt: number
@@ -276,6 +277,7 @@ export function MapView(props: Props) {
       if (picking) place([e.latlng.lng, e.latlng.lat])
       else if (selected) closeStation()
       else if (resetBus.current) resetBus.current()
+      else if (props.closeRoute) props.closeRoute()
       else if (!tjHit.current?.(e) && !planHit.current?.(e) && !tollHit.current?.(e) &&
         !futureHit.current?.(e)) {
         if (dismissHighlight) dismissHighlight()
@@ -286,13 +288,13 @@ export function MapView(props: Props) {
     return () => {
       map.off('click', drop)
     }
-  }, [map, place, picking, selected, closeStation, dismissHighlight])
+  }, [map, place, picking, selected, closeStation, dismissHighlight, props.closeRoute])
   useEffect(() => {
     if (map && selected)
       focusPoint(map, selected.geometry.coordinates, Math.max(homeZoom(), map.getZoom()))
   }, [map, selected])
   useEffect(() => {
-    if (!map || selected) return
+    if (!map || selected || props.closeRoute) return
     if (navigation && lastNavigation.current !== navigation) {
       if (navigation === 'reset') resetView(map)
       else if ('fitPins' in navigation) focusPins(map, reports)
@@ -442,7 +444,7 @@ export function MapView(props: Props) {
         zoom={map.getZoom()} tollOnly={props.tollOnly}
         futureRoads={props.futureRoads} futureHit={futureHit}
         motorway={props.motorway} ramps={detailed ? props.ramps : undefined} hit={tollHit} />}
-      {map && props.bus.length > 0 && <BusLayer map={map} enabled={props.bus} reset={resetBus} />}
+      {map && props.bus && <BusLayer map={map} {...props.bus} reset={resetBus} />}
       {map && createPortal(<Markers {...props} map={map} />, map.getPane('markerPane')!)}
       <div className="credit">
         <span className="map-author">

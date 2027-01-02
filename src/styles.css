@@ -135,10 +135,17 @@ header {
   color: #142137;
   font-size: 16px;
 }
-.prompt {
-  position: absolute;
-  left: 43px;
-  pointer-events: none;
+.search input::placeholder {
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (width >= 760px) {
+  .search label:has(input:placeholder-shown) :is(kbd, svg) {
+    display: none;
+  }
+  .search label:has(input:placeholder-shown) {
+    padding-inline: 8px;
+  }
 }
 kbd {
   border: 1px solid #d7dfe9;
@@ -208,6 +215,92 @@ kbd {
   justify-content: start;
   align-items: center;
   gap: 8px;
+}
+.route-results h2 {
+  margin: 0;
+  border: 0;
+  padding-top: 6px;
+}
+.route-examples {
+  display: flex;
+  gap: 8px;
+  padding: 0 6px 4px;
+  flex-wrap: wrap;
+}
+.route-results button {
+  flex-direction: row;
+  align-items: center;
+  justify-content: start;
+  gap: 10px;
+}
+.route-examples button {
+  justify-content: center;
+  padding: 4px;
+  width: auto;
+}
+.route-matches small, .route-card p {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.route-card {
+  padding-block: 8px 12px;
+}
+.route-card > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.route-card h2 {
+  flex: 1;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.route-card p {
+  margin-top: 4px;
+}
+.route-summary, .route-card li button {
+  cursor: pointer;
+  min-height: 44px;
+  width: 100%;
+  text-align: left;
+  justify-content: start;
+  padding: 12px 4px;
+}
+.route-summary {
+  font-weight: 700;
+  color: var(--blue);
+}
+.route-summary::after {
+  content: '';
+  margin-left: auto;
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.route-summary[aria-expanded='true']::after {
+  transform: rotate(225deg);
+}
+.route-card li small {
+  color: var(--muted);
+  margin-left: auto;
+}
+.route-card li {
+  border-top: 1px solid var(--rule);
+}
+.route-notice {
+  position: absolute;
+  z-index: 4;
+  bottom: calc(var(--sheet) + 36px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 96px);
+  padding: 8px 12px;
+  font-weight: 650;
+  pointer-events: none;
 }
 .results svg {
   flex: none;
@@ -1256,9 +1349,6 @@ main[data-picking='true'] .station-tag {
     margin: 0;
     flex: 1;
   }
-  .prompt {
-    left: 12px;
-  }
   .results {
     width: calc(100% + 42px);
     left: -42px;
@@ -1715,6 +1805,10 @@ main[data-picking='true'] .station-tag {
   line-height: 44px;
   font-size: 22px;
   color: #334155;
+}
+.route-popup .leaflet-popup-content {
+  margin-right: 44px;
+  overflow-wrap: anywhere;
 }
 .plan-popup .leaflet-popup-content {
   margin: 12px 22px;

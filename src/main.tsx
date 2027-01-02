@@ -48,7 +48,10 @@ import {
   metersPerMinute,
   type Report,
 } from './lib/scoring'
-import { busCategories, type BusCategory } from './BusLayer'
+import { busCategories, routeDetails, useBusFeeds, type BusStop } from './BusLayer'
+import { searchRoutes, type BusCategory, type RouteEntry } from './lib/routeSearch'
+import { RouteBadge } from './RouteBadge'
+import { RouteCard, routeStatus, routeIndex } from './RouteCard'
 import { ModeIcon } from './ModeIcon'
 import { useInstallPrompt } from './InstallPrompt'
 import { hasAction } from './lib/installPrompt'
@@ -74,6 +77,7 @@ const favoriteNote = 'Favorit tersimpan di perangkat ini selama data situs tidak
 type Inspect = (s: Station) => void
 
 function Search({
+  chooseRoute,
   admin,
   highlight,
   network,
@@ -84,6 +88,7 @@ function Search({
   pick,
   manage,
 }: {
+  chooseRoute: (route: RouteEntry) => void
   admin: ReturnType<typeof useAdminLayer>
   highlight: (region: AdminRegion) => void
   network: Network
@@ -109,6 +114,18 @@ function Search({
       .replace(/^kabupaten /, 'kab')
       .replace(/[ .]/g, '')
   const term = normalize(query.trim())
+  const routes = open ? searchRoutes(routeIndex, query) : []
+  const [narrow, setNarrow] = useState(innerWidth < 760)
+  useEffect(() => {
+    const media = matchMedia('(width < 760px)')
+    const update = () => setNarrow(media.matches)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+  function pickRoute(route: RouteEntry) {
+    finish()
+    chooseRoute(route)
+  }
   const findRegion = open && term.length >= 3
   const { setSearching } = admin
   useEffect(() => {
@@ -218,9 +235,10 @@ function Search({
     >
       <label htmlFor="search" className="flex items-center gap-2.5">
         <MagnifyingGlass size={20} weight="bold" aria-hidden />
-        <span className={query ? 'sr-only' : 'prompt'}>Alamat, stasiun, kota</span>
+        <span className="sr-only">Cari alamat, stasiun, kota, atau rute TJ</span>
         <input
           id="search"
+          placeholder={narrow ? 'Cari tempat atau rute TJ...' : 'Cari alamat, stasiun, atau rute TJ (mis. 7C, 1)'}
           aria-controls={open ? 'search-results' : undefined}
           autoComplete="off"
           ref={input}
@@ -239,6 +257,7 @@ function Search({
           onKeyDown={(e) => {
             if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
             e.preventDefault()
+            if (routes[0]?.code === query.trim().toUpperCase()) return pickRoute(routes[0])
             void submit()
           }}
         />
@@ -247,6 +266,20 @@ function Search({
       {open && (
         <div id="search-results" className="results surface" onMouseDown={(e) => e.preventDefault()}>
           <div className="result-list" ref={list}>
+            {!!routes.length && <section className="route-results" aria-label="Rute TransJakarta">
+              <h2>Rute TransJakarta</h2>
+              <div className={query.trim() ? 'route-matches' : 'route-examples'}>
+                {routes.map(route => (
+                  <button key={route.code} onClick={() => pickRoute(route)}>
+                    <RouteBadge code={route.code} color={route.color} />
+                    {!!query.trim() && <span>
+                      <strong>{route.name}</strong>
+                      <small>{routeStatus(route)}</small>
+                    </span>}
+                  </button>
+                ))}
+              </div>
+            </section>}
             {!query.trim() && <>
               <button className="address-action" onClick={() => { finish(); pick() }}>
                 <MapPin aria-hidden size={20} />
@@ -274,7 +307,7 @@ function Search({
                     ? 'Alamat gagal dimuat. Coba lagi nanti.'
                     : status === 'empty'
                       ? 'Alamat tidak ditemukan. Tambahkan nama kota.'
-                      : !results.length && !addresses.length && !saved.length && districts?.length === 0
+                      : !routes.length && !results.length && !addresses.length && !saved.length && districts?.length === 0
                         ? 'Belum ada stasiun yang cocok. Cari sebagai alamat?'
                         : ''}
             </div>
@@ -987,6 +1020,17 @@ function App() {
   const tjLayer = useTjZones(tj, tjIndex, shared?.w === 'network')
   const [percent, setPercent] = useState(shared?.percent ?? 50)
   const [focus, setFocus] = useState(false)
+  const feeds = useBusFeeds(focus ? [] : bus)
+  const [route, setRoute] = useState<RouteEntry>()
+  const [routeStop, setRouteStop] = useState<BusStop>()
+  const [notice, setNotice] = useState('')
+  const feed = route && feeds[route.category]
+  const details = useMemo(() => route && feed ? routeDetails(route, feed) : undefined, [route, feed])
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(''), 3000)
+    return () => clearTimeout(timer)
+  }, [notice])
   const [hideRail, setHideRail] = useState(false)
   const [railInTj, setRailInTj] = useState(false)
   const lastActiveRail = useRef<string[]>([])
@@ -1032,6 +1076,39 @@ function App() {
   const distant = coverage.flatMap((status, i) => status === 'distant_land' ? [slots[i]] : [])
   const admin = useAdminLayer(!focus && adminEnabled, points)
   const { highlight, setHighlight } = admin
+  const closeRoute = useCallback(() => {
+    setRoute(undefined)
+    setRouteStop(undefined)
+    setNotice('')
+    setSheet('half')
+  }, [])
+  useEffect(() => {
+    if (!route) return
+    if (focus || !bus.includes(route.category) || selected || highlight || picking) {
+      closeRoute()
+      return
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || overlayOpen() || document.querySelector('.results')) return
+      if (event.target instanceof Element && event.target.closest('.layers')) return
+      closeRoute()
+    }
+    window.addEventListener('keydown', escape, true)
+    return () => window.removeEventListener('keydown', escape, true)
+  }, [route, focus, bus, selected, highlight, picking, closeRoute])
+  function chooseRoute(next: RouteEntry) {
+    const enable = focus || !bus.includes(next.category)
+    const label = busCategories.find(category => category.key === next.category)!.label
+    if (!bus.includes(next.category)) setBus([...bus, next.category])
+    setNotice(enable ? label + ' aktif' : '')
+    setFocus(false)
+    setHighlight(null)
+    select(null)
+    setRouteStop(undefined)
+    setRoute({ ...next })
+    setSheet('half')
+    collapse(false)
+  }
   const origin = useRef<HTMLButtonElement | null>(null)
   const closeHighlight = useRef<HTMLButtonElement>(null)
   useEffect(() => { setHighlight(null) }, [points, active, picking, setHighlight])
@@ -1182,6 +1259,8 @@ function App() {
   const place = useCallback(
     (pt: Position, fly = false, slot = active) => {
       if (slot >= slots.length) return false
+      setRoute(undefined)
+      setRouteStop(undefined)
       const message = rejectionMessage(pt)
       if (message) {
         rejectPoint(message)
@@ -1377,7 +1456,7 @@ function App() {
               {collapsed ? <CaretDown /> : <CaretUp />}
             </button>
           </div>
-          <Search admin={admin} highlight={toggleRegion} network={network} inspect={inspect} active={active}
+          <Search chooseRoute={chooseRoute} admin={admin} highlight={toggleRegion} network={network} inspect={inspect} active={active}
             current={walkReport ? { slot: walkSlot, point: walkReport.point } : undefined}
             manage={setAddressAction}
             pick={() => {
@@ -1408,9 +1487,15 @@ function App() {
             </button>
           </div>
         )}
-        <aside className="sheet" aria-label="Analisis akses">
+        <aside className="sheet" aria-label={route ? 'Rute TransJakarta' : 'Analisis akses'}>
           <SheetHandle state={sheet} snap={setSheet} />
-          <PinLocations.Provider value={{
+          {route ? <div className="sheet-body" key={route.code}>
+            <RouteCard route={route} stops={details?.stops} failed={feed === null} close={closeRoute} expanded={expanded}
+              expand={expand} visit={stop => {
+                setRouteStop({ ...stop })
+                if (innerWidth < 760) expand(false)
+              }} />
+          </div> : <PinLocations.Provider value={{
             ...admin, toggle: toggleRegion,
             highlighted: admin.highlightFailed ? undefined : highlight?.osm_id
           }}>
@@ -1610,7 +1695,7 @@ function App() {
               )}
               <Method tj={tj} save={canSave ? () => setFavorites('save') : undefined} />
             </div>
-          </PinLocations.Provider>
+          </PinLocations.Provider>}
         </aside>
         {visiblePlan && (
           <button className="plan-compact-off" onClick={() => setPlanned(null)}>
@@ -1718,6 +1803,7 @@ function App() {
         base={base}
         setBase={setBase}
       />
+      {route && notice && <div className="route-notice surface" role="status">{notice}</div>}
       <MapView
         railLabels={!!visibleModes.length && railLabels}
         closeStation={close}
@@ -1746,7 +1832,8 @@ function App() {
         gates={focus || visibility.gates ? gates : undefined}
         roads={!focus && visibility.roads ? roads : undefined}
         hotspot={!!visibleModes.length && hotspot}
-        bus={focus ? [] : bus}
+        bus={!focus && bus.length ? { feeds, details, stop: routeStop } : undefined}
+        closeRoute={route ? closeRoute : undefined}
         planned={visiblePlan}
         planAttempt={planAttempt}
         onPlanState={setPlanState}
@@ -1775,7 +1862,7 @@ function App() {
             <X size={20} aria-hidden />
           </button>
         </div>
-      ) : <div className="hint surface">
+      ) : !route && <div className="hint surface">
         <CursorClick size={20} weight="bold" />
         {pins[active] ? 'Ketuk peta untuk memindahkan Pin ' : 'Ketuk peta untuk menaruh Pin '}
         {slots[active]}

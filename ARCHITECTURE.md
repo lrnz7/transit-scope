@@ -231,6 +231,10 @@ Jalankan `python tests/map_labels_ui.py` dengan Chromium pada preview produksi l
 
 ## Lapisan bus opsional
 
+Vite menyusun indeks ringkas dari metadata rute visual dan `boardable_routes` di `tj-stops.geojson`. Modul rute ikut precache agar pencarian kode tetap tersedia saat offline. `routeSearch.ts` menyatukan bentuk lintasan berdasarkan kode publik, mendahulukan kode persis lalu awalan dan nama. Dari 143 kode, 105 masuk skor dan 38 hanya untuk tampilan. Daftar 13 Royaltrans mengikuti [laporan data TJ](docs/tj-build-report.md).
+
+Pencarian dan peta memakai data kategori yang sama melalui `useBusFeeds`. Pilihan rute menambahkan kategori bila perlu, meredupkan rute lain dan menggambar semua bentuk serta halte terkait di Canvas terpisah. `fitBounds` menyisakan ruang untuk panel dan lembar bawah. Kartu memakai `stop_id` untuk membedakan titik bernama sama. Data visual tidak memuat arah atau urutan perjalanan sehingga daftar halte diurutkan berdasarkan nama. Menutup kartu melepas sorotan dan mengembalikan laporan pin.
+
 `routeContrast.ts` menghitung luminans relatif sRGB. Badge memakai teks dengan rasio kontras tertinggi antara biru gelap dan putih, atau hitam bila keduanya di bawah 4,5:1. Garis, titik dan badge berwarna terang memakai tepi gelap saat kontras terhadap putih kurang dari 3:1. Warna isi mengikuti `route_color`.
 
 1. [Konverter GTFS](docs/GTFS.md) memisahkan BRT, Non-BRT dan Transjabodetabek, melewati JAK, memeriksa batas koordinat lalu membulatkannya ke lima desimal. Tiap kategori menyimpan bentuk dan relasi halte sendiri.

@@ -500,11 +500,18 @@ footer:has(.save) > .save {
   }
 }
 @media (width < 365px) {
+  .panel header .brand {
+    display: none;
+  }
+  .panel .results {
+    left: -8px;
+    width: calc(100% + 56px);
+  }
   .compare-actions button,
   footer:has(.save) > button {
     font-size: 12px;
   }
-  .prompt {
+  .search input::placeholder {
     font-size: 12px;
   }
   .save-address { font-size: 13px; gap: 4px; }
@@ -1269,6 +1276,7 @@ main {
 }
 @media (width < 760px) and (height >= 565px) {
   main:has(.score-mode) { --peek: 208px; }
+  main:has(.route-card) { --peek: 224px; }
   main:has(.score-mode):has(.score) { --peek: 256px; }
   main:has(.score-mode):has(.tj-score) { --peek: 300px; }
   main.comparing:has(.score-mode) { --peek: 232px; }
