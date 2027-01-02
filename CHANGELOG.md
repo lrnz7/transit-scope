@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Kode, halte dan garis TransJakarta berwarna terang kini lebih terbaca di peta terang. Warna rute tetap mengikuti data operator.
+
 ## [9.2.1] - 2027-01-02
 
 ### Changed

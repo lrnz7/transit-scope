@@ -231,6 +231,8 @@ Jalankan `python tests/map_labels_ui.py` dengan Chromium pada preview produksi l
 
 ## Lapisan bus opsional
 
+`routeContrast.ts` menghitung luminans relatif sRGB. Badge memakai teks dengan rasio kontras tertinggi antara biru gelap dan putih, atau hitam bila keduanya di bawah 4,5:1. Garis, titik dan badge berwarna terang memakai tepi gelap saat kontras terhadap putih kurang dari 3:1. Warna isi mengikuti `route_color`.
+
 1. [Konverter GTFS](docs/GTFS.md) memisahkan BRT, Non-BRT dan Transjabodetabek, melewati JAK, memeriksa batas koordinat lalu membulatkannya ke lima desimal. Tiap kategori menyimpan bentuk dan relasi halte sendiri.
 2. Setiap kategori (`brt`, `transjabo`, `nonbrt`) memiliki `bus-{kategori}-routes.geojson` berisi LineString dan `bus-{kategori}-stops.geojson` berisi Point. `route_ids` pada halte merujuk ke `route_id` pada rute atau `other_routes` untuk lintasan bersama. Vite mendeteksi setiap pasangan GeoJSON saat mulai. Sakelar awalnya mati dan hanya tersedia jika kedua berkas ada. Workbox mengecualikan bus dari precache. Setelah pengguna mengaktifkan kategori, `useFeed` memuat pasangan itu dan Workbox menyimpan respons dengan strategi NetworkFirst. Mematikan kategori membatalkan permintaan yang masih berlangsung.
 3. `BusLayer` mempertahankan objek per kategori dan memperbarui halte menurut ID yang berubah. Pilihan rute aktif bertahan saat feed lain masuk. Komponen ini mengelola garis dan area interaksi transparan 14 piksel. Saat zoom melintasi 13 atau 15, grup halte diperbarui dan halte bersama digabung menurut `stop_id`. Sorotan lintas kategori mengikuti `route_id`. Pilihan klik tetap disorot saat kursor melewati rute lain. Halte BRT muncul mulai zoom 13 dan Transjabodetabek mulai zoom 15.

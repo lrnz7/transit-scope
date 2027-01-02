@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import { createPortal } from 'react-dom'
 import L from 'leaflet'
 import type { Feature, LineString, Point } from 'geojson'
-import { ModeIcon } from './ModeIcon'
+import { RouteBadge } from './RouteBadge'
+import { isLightRouteColor } from './lib/routeContrast'
 
 type Route = {
   route_id: string
@@ -11,7 +12,7 @@ type Route = {
   route_color: string
 }
 type Stop = { stop_id: string; stop_name: string; route_ids: string[] }
-type BusLine = { line: L.Polyline; hitbox: L.Polyline; routes: Route[]; weight: number }
+type BusLine = { line: L.Polyline; casing?: L.Polyline; group: L.LayerGroup; routes: Route[]; weight: number }
 type Selection = { at: L.LatLng; stop?: string; routes: Route[] }
 
 function color(route?: Route) {
@@ -104,23 +105,21 @@ export function BusLayer({ map, enabled, reset }: Props) {
 
     function focus(active: Route[]) {
       const ids = new Set(active.map((route) => route.route_id))
-      for (const lines of mounted.values()) for (const { line, hitbox, routes, weight } of lines) {
+      for (const lines of mounted.values()) for (const { line, casing, group, routes, weight } of lines) {
         const match = routes.some((r) => ids.has(r.route_id))
         if (line.options.className === 'nonbrt') {
           const visible = map.getZoom() >= 13 || (pinned.length > 0 && match)
-          if (visible !== paths.hasLayer(line)) {
-            if (visible) paths.addLayer(hitbox).addLayer(line)
-            else paths.removeLayer(hitbox).removeLayer(line)
+          if (visible !== paths.hasLayer(group)) {
+            if (visible) paths.addLayer(group)
+            else paths.removeLayer(group)
           }
           if (!visible) continue
         }
-        const opacity = match ? 1 : ids.size ? 0.15 : 0.45
-        if (line.options.opacity !== opacity) {
-          line.setStyle({
-            opacity,
-            weight: match ? weight + 3 : weight,
-            ...(line.options.className === 'nonbrt' && { color: match ? '#006aff' : feeder.color }),
-          })
+        const opacity = match ? 1 : ids.size ? 0.15 : casing ? 1 : 0.45
+        const width = match ? weight + 3 : weight
+        if (line.options.opacity !== opacity || line.options.weight !== width) {
+          line.setStyle({ opacity, weight: width })
+          casing?.setStyle({ opacity: ids.size && !match ? 0.1 : 0.8, weight: width + 2 })
         }
       }
     }
@@ -168,17 +167,21 @@ export function BusLayer({ map, enabled, reset }: Props) {
         const coords = L.GeoJSON.coordsToLatLngs(geometry.coordinates)
         const options = {
           className: category.key,
-          color: category.key === 'nonbrt' ? feeder.color : color(properties),
+          color: color(properties),
           bubblingMouseEvents: false,
         }
         const hitbox = L.polyline(coords, { ...options, weight: 14, opacity: 0 })
+        const group = L.layerGroup([hitbox])
+        const casing = isLightRouteColor(options.color) ? L.polyline(coords, {
+          color: '#334155', weight: category.weight + 2, opacity: 0.8, interactive: false,
+        }).addTo(group) : undefined
         const line = L.polyline(coords, {
           ...options,
           weight: category.weight,
-          opacity: 0.45,
-        })
-        if (category.key !== 'nonbrt') paths.addLayer(hitbox).addLayer(line)
-        lines.push({ line, hitbox, routes, weight: category.weight })
+          opacity: casing ? 1 : 0.45,
+        }).addTo(group)
+        if (category.key !== 'nonbrt') paths.addLayer(group)
+        lines.push({ line, casing, group, routes, weight: category.weight })
         bind(hitbox, routes)
         bind(line, routes)
       }
@@ -210,11 +213,13 @@ export function BusLayer({ map, enabled, reset }: Props) {
         const stop = members[0].properties.stop_name
         const routes = members.flatMap(member =>
           member.properties.route_ids.flatMap(key => index.get(key) ?? []))
+        const stopColor = color(routes[0])
+        const light = isLightRouteColor(stopColor)
         const marker = L.circleMarker(at, {
           radius: 5,
-          color: color(routes[0]),
+          color: light ? '#334155' : stopColor,
           weight: 2,
-          fillColor: '#fff',
+          fillColor: light ? stopColor : '#fff',
           fillOpacity: 1,
           bubblingMouseEvents: false,
         }).addTo(markers)
@@ -225,8 +230,8 @@ export function BusLayer({ map, enabled, reset }: Props) {
     sync.current = next => {
       for (const [feed, lines] of mounted) {
         if (next.includes(feed)) continue
-        for (const { hitbox, line, routes } of lines) {
-          paths.removeLayer(hitbox).removeLayer(line)
+        for (const { group, routes } of lines) {
+          paths.removeLayer(group)
           for (const route of routes) index.delete(route.route_id)
         }
         mounted.delete(feed)
@@ -291,8 +296,8 @@ export function BusLayer({ map, enabled, reset }: Props) {
       {!selection.routes.length && <div>Rute halte belum diketahui.</div>}
       {selection.routes.map((route) => (
         <div className="bus-route" key={route.route_id}>
-          <ModeIcon line={{ id: 'bus', mode: 'bus', color: color(route) }} />
-          {routeLabel(route)}
+          <RouteBadge code={route.route_short_name || route.route_id} color={color(route)} />
+          {route.route_long_name}
         </div>
       ))}
     </>,
