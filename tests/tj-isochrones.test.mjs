@@ -31,7 +31,7 @@ test('Hanya permintaan zona eksplisit yang mengunduh berkas, kegagalan tidak men
   assert.equal(await index.stopsSha256, digest)
   assert.equal(request.mock.callCount(), 1)
   const keys = productionClusters(index)
-  assert.equal(keys.size, 316)
+  assert.equal(keys.size, 277)
   assert(keys.has('B06942P') && !keys.has('B06781P'))
   const before = index.score(-6.250507, 106.873562)
   for (const bad of [new Response('', { status: 404 }), new Response('<html>'),
@@ -199,7 +199,7 @@ for (const [name, lat, lon, id, total, count] of [
 
 test('Galunggung memakai poligon, Jatibening 2 tetap tanpa zona meski dekat halte lain', () => {
   scores(-6.2567, 106.9417, 'B01729P', 40, 40)
-  assert.equal(zones.skipped.size, 17)
+  assert.equal(zones.skipped.size, 16)
   assert.equal(zones.skipped.has('B01729P'), true)
   assert.deepEqual(zones.nearby(index, [106.9417, -6.2567]).map(h => h.zoneName), ['Jatibening 1'])
   for (const [lon, lat, id, radius] of [

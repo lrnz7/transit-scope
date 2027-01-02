@@ -150,7 +150,7 @@ class TestTj(unittest.TestCase):
     def test_full_selection(self):
         groups, digest = load_stops()
         keys = select_hubs(groups, "full")
-        self.assertEqual(len(set(keys)), 316)
+        self.assertEqual(len(set(keys)), 277)
         self.assertEqual(sum(groups[k][0]["properties"]["facility_verified_brt"] for k in keys), 248)
         self.assertIn("B06942P", keys)
         self.assertNotIn("B06781P", keys)
@@ -169,7 +169,7 @@ class TestTj(unittest.TestCase):
             counts = audit(groups)
         self.assertEqual([counts[k] for k in ("brt", "outside_stops", "outside",
                                                "served_2+", "boardable_2+", "boardable_3+")],
-                         [248, 416, 415, 69, 68, 13])
+                         [248, 280, 279, 30, 29, 8])
 
 
 if __name__ == "__main__":

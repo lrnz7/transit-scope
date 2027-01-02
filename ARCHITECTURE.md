@@ -173,7 +173,7 @@ Skor 85–100 berarti Sangat baik, 70–84 Baik, 45–69 Cukup dan sisanya Terba
 
 GeoJSON TJ belum memuat luas dalam m². Tes Python mengukur tiga ring Mambo di UTM 48S (masing-masing 2.893 m²). Kedua peron berada di luar zona dan skor pada tiap peron tetap 90. Penambahan metadata luas untuk evaluasi kualitas menunggu v8.5.0. Browser tidak menghitung luas metrik atau menerapkan penalti otomatis.
 
-Untuk `tj-isochrones.geojson`, kita mempertahankan snapshot OSM `2026-12-22T21:21:12Z`. Berkas ini memuat 897 zona untuk 299 klaster. Sebanyak 17 klaster lain memakai jarak lurus karena proyeksi ke jaringan jalan tidak aman.
+Untuk `tj-isochrones.geojson`, kita mempertahankan snapshot OSM `2026-12-22T21:21:12Z`. Berkas ini memuat 783 zona untuk 261 klaster. Sebanyak 16 klaster lain memakai jarak lurus karena proyeksi ke jaringan jalan tidak aman.
 
 Skrip memilih klaster dan titik awal dari `tj-stops.geojson`. Fungsi `walk_network.bounds()` memakai koordinat `stations.geojson` untuk menentukan batas indeks OSM. Hasil `bounds()` dan SHA-256 `tj-stops.geojson` identik sebelum dan sesudah pembaruan LRT Jakarta fase 1B. Semua halte terpilih tetap berada dalam cakupan indeks.
 
@@ -182,6 +182,8 @@ Skrip memilih klaster dan titik awal dari `tj-stops.geojson`. Fungsi `walk_netwo
 Sakelar **Zona jalan kaki TJ** di laporan memuat `src/lib/tjIsochrones.ts` secara dinamis. Indeks memeriksa SHA-256 data halte dan anggota setiap klaster. Cakupan meliputi BRT terverifikasi dan klaster dengan minimal dua rute Transjabodetabek yang boleh dinaiki. Rute regional dikenali dari halte yang hanya melayani tier tersebut. Setiap klaster membutuhkan tiga radius atau alasan pengecualian eksplisit. Canvas `tjZones` menggambar maksimal sembilan poligon per pin. Mematikan sakelar atau keluar dari mode TJ membatalkan permintaan dan melepas Canvas. Data yang sudah valid dapat dipakai kembali selama sesi. Poin jarak tetap Euclidean. Hanya keragaman dan transit yang mendapat pemeriksaan tambahan di klaster dengan zona valid.
 
 ### Mode TransJakarta saja
+
+Kedua builder memakai pemetaan `NONBRT_CODES` di `scripts/gtfs_to_geojson.py`. Kunci asli menghubungkan tabel GTFS saat impor. Pada keluaran, S21, S22 dan D21 menjadi 1X, 7X dan 8P. Layer bus memakai kode baru pada ID rute, nama pendek, referensi halte dan awalan ID lintasan yang memuat kode lama. Builder skor memeriksa deskripsi asli sebelum mengelompokkan ketiga rute sebagai `non_brt`. Perubahan kelompok memerlukan seleksi ulang klaster zona serta pembaruan `stops_sha256` dan manifest.
 
 Di tab Transit, `src/main.tsx` membuka Kereta kecuali saat menerima tautan TJ yang valid. Kedua mode membaca koordinat pin yang sama. Mode TJ menyembunyikan penanda, garis, zona jalan kaki dan hotspot rel tanpa mengubah pilihan moda. Tol, Gabungan dan SAW tetap memakai masukan semula. Beralih ke Tol atau Gabungan mengakhiri mode TJ.
 

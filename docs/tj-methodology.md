@@ -16,7 +16,7 @@ Setiap pin memiliki lingkaran **1.200 m**, batas maksimum komponen jarak lurus. 
 
 Di laporan TJ, **Zona jalan kaki TJ** menampilkan zona hingga tiga klaster terdekat dalam 1.200 m dari tiap pin. Zona berwarna hijau untuk satu lokasi dan mengikuti warna pin untuk beberapa lokasi. Matikan **Tampilkan zona semua pin** untuk melihat zona pin aktif saja. Pilihan tampilan ini tidak memengaruhi bonus.
 
-Saat **Zona jalan kaki TJ** aktif dan datanya sesuai, aplikasi memeriksa bonus pada semua 316 klaster yang dipetakan. Selain memenuhi syarat jarak lurus dan izin naik, pin harus berada dalam zona 1.000 m untuk keragaman BRT dan Transjabodetabek, atau 800 m untuk Non-BRT dan transit. Batas zona termasuk. Zona 1.200 m membantu membaca peta. Poin jarak, halte penentu dan urutan terdekat tetap memakai jarak lurus. Jika sakelar mati, zona belum tersedia atau halte berada di luar cakupan, aturan jarak lurus berlaku.
+Saat **Zona jalan kaki TJ** aktif dan datanya sesuai, aplikasi memeriksa bonus pada 261 klaster dengan poligon jalan kaki. Selain memenuhi syarat jarak lurus dan izin naik, pin harus berada dalam zona 1.000 m untuk keragaman BRT dan Transjabodetabek, atau 800 m untuk Non-BRT dan transit. Sebanyak 16 klaster lain memakai jarak lurus karena posisi halte tidak dapat dicocokkan dengan aman ke jaringan jalan. Batas zona termasuk. Zona 1.200 m membantu membaca peta. Poin jarak, halte penentu dan urutan terdekat tetap memakai jarak lurus. Jika sakelar mati, zona belum tersedia atau halte berada di luar cakupan, aturan jarak lurus berlaku.
 
 Di **Lapisan peta**, aktifkan **Titik halte skor TJ** untuk memeriksa sebaran fasilitas. Biru menandai induk BRT terverifikasi, hijau menandai titik lain dan jingga menandai titik yang perlu diperiksa. Sakelar ini hanya mengubah tampilan. Kembali ke **Rel Saja** untuk memulihkan lapisan rel. Tab Tol dan Gabungan tetap memakai perhitungan yang sudah ada, tanpa kontribusi TJ.
 
@@ -28,12 +28,16 @@ Dari 241 rute dalam GTFS TransJakarta bertanggal arsip 20 November 2026, 105 rut
 | --- | ---: | --- |
 | BRT utama | 14 | Koridor 1–14 menjadi acuan fasilitas dan jumlah koridor |
 | BRT lintas atau cabang | 15 | Termasuk 9ST dan L13E. Varian tidak menambah jumlah koridor utama |
-| Non-BRT reguler | 60 | Angkutan Umum Integrasi yang lolos seleksi |
-| Transjabodetabek | 16 | Layanan lintas wilayah yang lolos seleksi |
+| Non-BRT reguler | 63 | Termasuk 1X, 7X dan 8P |
+| Transjabodetabek | 13 | Layanan lintas wilayah yang lolos seleksi |
+
+Jangkau memakai kode baru **1X** (sebelumnya S21), **7X** (S22) dan **8P** (D21). Ketiganya masuk Non-BRT (`nonbrt` di peta dan `non_brt` dalam skor). Geometri lintasan, daftar halte serta izin naik dan turun masih mengikuti arsip GTFS 20 November 2026 sampai kami mengimpor ulang feed resmi terbaru.
+
+Perubahan kelompok menggeser batas bonus dari 1.000 m ke 800 m. Di 39 klaster, jumlah rute Transjabodetabek yang bisa dinaiki kini kurang dari dua. Aplikasi memakai jarak lurus di sana. Sebelumnya 38 klaster itu memiliki poligon dan satu sudah memakai jarak lurus.
 
 Sebanyak 136 rute berada di luar cakupan. Rinciannya meliputi **Mikrotrans (kode rute `JAK`)** sebanyak 98 rute, 3 Bus Wisata, 13 Royaltrans, 14 Rusun, 2 layanan kawasan bandara (SH1 dan SH2), 4 rute khusus akhir pekan (9N, 13E, 7T dan 51ST) dan 2 rute khusus pagi hari kerja (7R dan 7U).
 
-[Laporan build](tj-build-report.md) memuat seluruh kode dan alasan seleksi. [Audit sumber](tj-gtfs-audit.md) memakai 107 kandidat awal. Keputusan akhir mengeluarkan 7R dan 7U, sehingga jumlah titik aktif turun dari 2.845 menjadi 2.843.
+[Laporan build](tj-build-report.md) mencatat kode dan alasan seleksi saat impor awal. [Audit sumber](tj-gtfs-audit.md) memakai 107 kandidat awal. Keputusan akhir mengeluarkan 7R dan 7U, sehingga jumlah titik aktif turun dari 2.845 menjadi 2.843.
 
 ## Dari titik naik ke fasilitas fisik
 
@@ -54,7 +58,7 @@ Status terverifikasi memakai bukti relasi induk pada feed. Pemeriksaan fisik ban
 
 ### Apa yang ditunjukkan selang keberangkatan
 
-Semua 390 trip terpilih mempunyai satu jendela frekuensi dengan `exact_times=0`. Median `headway_secs` per pola perjalanan setelah seleksi akhir adalah 1.200 detik untuk koridor utama, 900 untuk varian, 1.080 untuk Non-BRT dan 1.200 untuk Transjabodetabek. Median Non-BRT berubah setelah 7R dan 7U dikeluarkan.
+Dalam pengelompokan asli sebelum perubahan kode, semua 390 trip terpilih mempunyai satu jendela frekuensi dengan `exact_times=0`. Median `headway_secs` per pola perjalanan setelah seleksi akhir adalah 1.200 detik untuk koridor utama, 900 untuk varian, 1.080 untuk Non-BRT dan 1.200 untuk Transjabodetabek. Median Non-BRT berubah setelah 7R dan 7U dikeluarkan.
 
 Koridor utama dan Transjabodetabek sama-sama memiliki median 20 menit. Angka tersebut tidak mendukung rasio frekuensi 1,00 terhadap 0,60. Beberapa pola dapat melayani peron yang sama. Selang masing-masing pola belum menunjukkan waktu tunggu gabungan, ketepatan operasi atau kapasitas kendaraan. Skor tidak mengubah frekuensi menjadi poin.
 

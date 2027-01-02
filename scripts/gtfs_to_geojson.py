@@ -42,9 +42,20 @@ def feature(kind, coords, props):
 
 
 BRT_CODES = {str(i) for i in range(1, 15)}
+# S21, S22 dan D21 beralih dari Transjabodetabek ke Non-BRT.
+NONBRT_CODES = {"S21": "1X", "S22": "7X", "D21": "8P"}
+
+
+def public_shape_id(sid, route_ids):
+    prefix, sep, suffix = sid.partition("-")
+    if sep and prefix in route_ids and prefix in NONBRT_CODES:
+        return NONBRT_CODES[prefix] + sep + suffix
+    return sid
 
 
 def category(code):
+    if code in NONBRT_CODES.values():
+        return "nonbrt"
     if code in BRT_CODES:
         return "brt"
     if code.startswith(("B", "D", "S", "T", "P")):
@@ -61,6 +72,7 @@ def convert(files, selected, split):
     outputs = {group: {"routes": [], "stops": []} for group in groups}
     routes = {}
     group_of = {}
+    public_ids = set()
     filtered = bool(selected or split)
     for row in rows(files, "routes.txt", "route_id"):
         rid = row["route_id"]
@@ -69,15 +81,20 @@ def convert(files, selected, split):
         if code.startswith("JAK") or rid.strip().upper().startswith("JAK"):
             filtered = True
             continue
+        code = NONBRT_CODES.get(code, code)
         group = category(code) if split else ""
-        if selected and rid not in selected and short not in selected:
+        if selected and selected.isdisjoint((rid, short, code)):
             continue
         if rid in routes:
             raise ValueError(f"route_id duplikat {rid}")
+        public_id = code if NONBRT_CODES.get(rid) == code else rid
+        if public_id in public_ids:
+            raise ValueError(f"route_id publik duplikat {public_id}")
+        public_ids.add(public_id)
         group_of[rid] = group
         routes[rid] = dict(
-            route_id=rid,
-            route_short_name=short,
+            route_id=public_id,
+            route_short_name=NONBRT_CODES.get(short.strip().upper(), short),
             route_long_name=row.get("route_long_name", ""),
             route_color=row.get("route_color", "").lstrip("#"),
         )
@@ -112,7 +129,8 @@ def convert(files, selected, split):
         for group, output in outputs.items():
             ids = sorted(r for r in shape_routes[sid] if group_of[r] == group)
             if ids:
-                props = dict(routes[ids[0]], shape_id=sid, other_routes=[routes[r] for r in ids[1:]])
+                props = dict(routes[ids[0]], shape_id=public_shape_id(sid, ids),
+                             other_routes=[routes[r] for r in ids[1:]])
                 output["routes"].append(feature("LineString", coords, props))
 
     stop_routes = {}
@@ -148,7 +166,8 @@ def convert(files, selected, split):
         for group, output in outputs.items():
             ids = [r for r in props["route_ids"] if group_of[r] == group]
             if ids or not mapped:
-                output["stops"].append(dict(stop, properties=dict(props, route_ids=ids)))
+                codes = sorted(routes[r]["route_id"] for r in ids)
+                output["stops"].append(dict(stop, properties=dict(props, route_ids=codes)))
     return {
         "-".join(filter(None, ("bus", group, name))): data
         for group, output in outputs.items()
