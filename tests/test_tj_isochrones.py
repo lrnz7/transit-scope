@@ -10,7 +10,7 @@ import unittest
 import shapely as sh
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from tj_isochrones import (ATTRIBUTION, HUBS, RADII, accessible, audit, clean_holes, dissolve,
+from tj_isochrones import (ATTRIBUTION, HUBS, RADII, RETAINED, accessible, audit, clean_holes, dissolve,
                            load_stops, platform_zones, polygon, select_hubs, validate, validate_rings)
 from walk_network import METRIC, WGS
 
@@ -150,7 +150,10 @@ class TestTj(unittest.TestCase):
     def test_full_selection(self):
         groups, digest = load_stops()
         keys = select_hubs(groups, "full")
-        self.assertEqual(len(set(keys)), 316)
+        self.assertEqual(len(set(keys)), 315)
+        self.assertEqual(len(RETAINED), 38)
+        self.assertTrue(RETAINED.keys() <= set(keys))
+        self.assertNotIn("B00610P", keys)
         self.assertEqual(sum(groups[k][0]["properties"]["facility_verified_brt"] for k in keys), 248)
         self.assertIn("B06942P", keys)
         self.assertNotIn("B06781P", keys)
@@ -163,13 +166,24 @@ class TestTj(unittest.TestCase):
         del groups["B06942P"]
         self.assertEqual(select_hubs(groups, "full"), [key for key in keys if key != "B06942P"])
 
+    def test_retained_stop_must_match_the_original_platform(self):
+        groups, _ = load_stops()
+        stop = groups["B08052P"][0]
+        stop["geometry"]["coordinates"][0] += 0.000001
+        with self.assertRaisesRegex(ValueError, "B08052P"):
+            select_hubs(groups, "full")
+        stop["geometry"]["coordinates"] = RETAINED["B08052P"]
+        stop["properties"]["stop_id"] = "replacement"
+        with self.assertRaisesRegex(ValueError, "B08052P"):
+            select_hubs(groups, "full")
+
     def test_scope(self):
         groups, _ = load_stops()
         with redirect_stdout(StringIO()):
             counts = audit(groups)
         self.assertEqual([counts[k] for k in ("brt", "outside_stops", "outside",
                                                "served_2+", "boardable_2+", "boardable_3+")],
-                         [248, 416, 415, 69, 68, 13])
+                         [248, 280, 279, 30, 29, 8])
 
 
 if __name__ == "__main__":

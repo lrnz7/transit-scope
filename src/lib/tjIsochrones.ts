@@ -2,7 +2,9 @@ import { closestPlatform } from './tjPlatform.ts'
 import type { Feature, FeatureCollection, MultiPolygon, Polygon, Position } from 'geojson'
 import type { BonusZone, TjIndex } from '../tj-scoring.js'
 import { contains, polygons, validRing } from './isochrones.ts'
+import retainedClusters from '../../scripts/tj-retained-clusters.json' with { type: 'json' }
 
+const retained = new Map(Object.entries(retainedClusters))
 const radii = [800, 1000, 1200] as const
 type Radius = typeof radii[number]
 type Area = Polygon | MultiPolygon
@@ -35,7 +37,13 @@ export function productionClusters(index: TjIndex) {
       throw new Error('Referensi klaster TJ tidak valid')
     if (!verified) {
       const routes = new Set(stops.flatMap(s => s.properties.boardable_routes.filter(r => regional.has(r))))
-      if (routes.size < 2) continue
+      if (routes.size < 2) {
+        const xy = retained.get(id)
+        if (!xy) continue
+        const [stop] = stops
+        if (stops.length !== 1 || stop.properties.stop_id !== id || stop.lon !== xy[0] || stop.lat !== xy[1])
+          throw new Error('Posisi atau anggota klaster TJ berubah: ' + id)
+      }
     }
     expected.set(id, stops.map(s => s.properties.stop_id).sort())
   }

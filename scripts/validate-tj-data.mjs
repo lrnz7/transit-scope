@@ -8,10 +8,10 @@ const main = new Set(Array.from({ length: 14 }, (_, i) => String(i + 1)))
 const approved = new Map()
 for (const [tier, codes] of [
   ['brt', [...main, ...'2A 3F 3H 4D 5C 6A 6B 6V 7F 9A 9C 9ST 10H 13B L13E'.split(' ')]],
-  ['non_brt', `1A 1B 1C 1E 1F 1H 1M 1P 1Q 1R 1W 2B 2P 2Q 3D 3E 4B 4C 4F 4K 5B 5F 5M 5N
-    6C 6D 6H 6K 6M 6N 6Q 6T 6U 6W 7A 7B 7C 7D 7E 7P 7Q 7V 7W 8C 8D 8E 8K 8M 8N
+  ['non_brt', `1A 1B 1C 1E 1F 1H 1M 1P 1Q 1R 1W 1X 2B 2P 2Q 3D 3E 4B 4C 4F 4K 5B 5F 5M 5N
+    6C 6D 6H 6K 6M 6N 6Q 6T 6U 6W 7A 7B 7C 7D 7E 7P 7Q 7V 7W 7X 8C 8D 8E 8K 8M 8N 8P
     9D 9E 9H 11D 11Q 11W 12A 12B 12P 14A 14B`.split(/\s+/)],
-  ['transjabodetabek', 'B11 B21 B25 B41 B51 D11 D21 D41 P11 S11 S21 S22 S61 T11 T12 T31'.split(' ')],
+  ['transjabodetabek', 'B11 B21 B25 B41 B51 D11 D41 P11 S11 S61 T11 T12 T31'.split(' ')],
 ]) {
   for (const code of codes) approved.set(code, tier)
 }

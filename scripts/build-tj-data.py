@@ -13,6 +13,8 @@ from itertools import combinations
 from pathlib import Path
 from zipfile import ZipFile
 
+from gtfs_to_geojson import NONBRT_CODES
+
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "tmp/transjakarta.zip"
 OUTPUT = ROOT / "public/data/tj-stops.geojson"
@@ -88,7 +90,9 @@ def classify(routes):
         desc = route["route_desc"]
         if code not in KNOWN.get(desc, ()) or route["route_short_name"] != code:
             raise ValueError(f"Rute belum diaudit: {code}, {route['route_short_name']}, {desc}")
-        if desc == "BRT":
+        if code in NONBRT_CODES:
+            groups[code] = "non_brt_regular"
+        elif desc == "BRT":
             groups[code] = "brt_main" if code in MAIN else "brt_variant_or_cross"
         elif desc == "Angkutan Umum Integrasi":
             groups[code] = "non_brt_regular"
@@ -159,6 +163,10 @@ def collect_visits(archive, groups, stops):
     return days, boardable, restricted, len(seen)
 
 
+def public_codes(routes):
+    return sorted(NONBRT_CODES.get(r, r) for r in routes)
+
+
 def make_features(stops, groups, days, boardable):
     # Establish facility evidence first so a sibling platform can inherit across routes.
     parents = {stops[s]["parent_station"] for s in days if boardable[s] & MAIN} - {""}
@@ -178,15 +186,15 @@ def make_features(stops, groups, days, boardable):
         props = dict(
             stop_id=sid, stop_name=stop["stop_name"], parent_station=parent,
             cluster_id=parent or sid, location_type=stop["location_type"],
-            is_boardable=bool(allowed), served_routes=sorted(served),
-            boardable_routes=sorted(allowed), dropoff_only_routes=sorted(served.keys() - allowed),
+            is_boardable=bool(allowed), served_routes=public_codes(served),
+            boardable_routes=public_codes(allowed), dropoff_only_routes=public_codes(served.keys() - allowed),
             served_tiers=tiers(served), boardable_tiers=tiers(allowed),
             brt_main_corridors=sorted(allowed & MAIN),
             facility_verified_brt=verified, facility_weight=1.0 if verified else 0.6,
             needs_review=review,
             review_reason="Koridor utama tanpa induk. Verifikasi peron BRT sebelum menaikkan bobot." if review else None,
             estimate_mode="euclidean",
-            weekend_only_routes=sorted(r for r, services in served.items() if services <= WEEKEND),
+            weekend_only_routes=public_codes(r for r, services in served.items() if services <= WEEKEND),
         )
         features.append(dict(type="Feature", properties=props,
                              geometry=dict(type="Point", coordinates=coordinates(stop))))
@@ -285,6 +293,7 @@ def build_report(digest, timestamp, groups, features, restricted, trip_count, tr
         "", "| Rute | ID | Kunjungan tanpa izin naik | Status pasangan |", "| --- | --- | ---: | --- |",
     ]
     for (r, sid), count in sorted(restricted.items()):
+        r = NONBRT_CODES.get(r, r)
         status = "Boleh naik" if r in stops[sid]["boardable_routes"] else "Hanya turun"
         lines.append(f"| {r} | {sid} | {count} | {status} |")
     lines += ["", f"## Titik yang hanya aktif pada HL atau HM ({len(weekend)})", "",
@@ -316,8 +325,8 @@ def build_report(digest, timestamp, groups, features, restricted, trip_count, tr
         lines += ["", "## " + title, "", "| Kelompok | Alasan | Jumlah | Seluruh kode |",
                   "| --- | --- | ---: | --- |"]
         for g in categories:
-            codes = sorted((r for r in groups if groups[r] == g),
-                           key=lambda r: re.sub(r"\d+", lambda m: m[0].zfill(4), r))
+            codes = public_codes(r for r in groups if groups[r] == g)
+            codes.sort(key=lambda r: re.sub(r"\d+", lambda m: m[0].zfill(4), r))
             lines.append(f"| {g} | {reasons[g]} | {len(codes)} | {', '.join(codes)} |")
     return "\n".join(lines) + "\n"
 

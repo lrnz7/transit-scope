@@ -189,3 +189,23 @@ test('Split mencakup koridor 14 dan semua awalan Transjabodetabek', (t) => {
   assert.deepEqual(ids('nonbrt'), ['15', 'K1'])
   assert.deepEqual(ids('transjabo'), ['B1', 'P1', 'S1', 'T1', 'test-b'])
 })
+
+test('ID GTFS lama tetap menghubungkan trip, lintasan dan halte ke kode Non-BRT baru', (t) => {
+  const { input, run, read } = setup(t)
+  writeFileSync(join(input, 'routes.txt'),
+    'route_id,route_short_name,route_long_name,route_color\nD21,D21,UI,FFFF6D\nP11,P11,Bogor,ffff6d\n')
+  writeFileSync(join(input, 'trips.txt'), 'route_id,trip_id,shape_id\nD21,t1,D21-R01_shp\nP11,t3,s2\n')
+  const shapes = join(input, 'shapes.txt')
+  writeFileSync(shapes, readFileSync(shapes, 'utf8').replace(/^s1,/gm, 'D21-R01_shp,'))
+  const result = run(input, '--split-categories', '--routes', '8P,P11')
+  assert.equal(result.status, 0, result.stderr)
+  assert.deepEqual(read('nonbrt-routes')[0].properties, {
+    route_id: '8P', route_short_name: '8P', route_long_name: 'UI', route_color: 'FFFF6D',
+    shape_id: '8P-R01_shp', other_routes: [],
+  })
+  for (const [key, code, ids] of [['nonbrt', '8P', ['a', 'b']], ['transjabo', 'P11', ['b', 'c']]]) {
+    const stops = read(key + '-stops').map(f => f.properties)
+    assert.deepEqual(stops.map(p => p.stop_id), ids)
+    for (const stop of stops) assert.deepEqual(stop.route_ids, [code])
+  }
+})
