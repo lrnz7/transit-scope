@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [9.2.1] - 2027-01-02
+
+### Changed
+- Reklasifikasi rute TransJakarta `S21 → 1X`, `S22 → 7X`, dan `D21 → 8P` dari kategori `transjabo` ke `nonbrt` (`105` rute skor tetap; layer visual Non-BRT `98 → 101`, Transjabodetabek `31 → 28`; `12` lintasan dan `182` titik naik utuh; `0` perubahan koordinat, geometri, maupun izin naik/turun).
+- Dampak skor pada `2.843` halte TJ:
+  - **Euclidean (zona mati):** `−5`: `207`, `0`: `2.636`, `+5`: `0` (`207` berubah).
+  - **Hybrid (zona aktif):** `−5`: `215`, `0`: `2.627`, `+5`: `1` (`216` berubah; kenaikan tunggal `B04671P` Selapa Polri; `9` titik Ciputat kembali ke `36` setelah poligon dipulihkan).
+
+### Fixed
+- Mempertahankan `38` poligon jalan kaki OSM (`scripts/tj-retained-clusters.json` dengan guard `stop_id` + lat/lon) agar cakupan tetap `299` klaster berpoligon / `897` fitur (`315` klaster terpilih, `16` fallback; `B00610P` tetap tanpa poligon).
+
+### Notes
+- Integrasi halte `P11` Rest Area TMII (`B03097P`) belum disertakan pada rilis ini.
+
 ## [9.2.0] - 2027-01-02
 
 Penambahan strip saran pintasan layar utama dan desktop yang bersifat *non-blocking*, tanpa mengubah rumus skor, domain cakupan GIS, dataset produksi, maupun renderer peta.
