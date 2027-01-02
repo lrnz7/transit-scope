@@ -17,9 +17,8 @@ for (const [tier, codes] of [
 }
 const review = new Set(['B08047P', 'B08048P', 'B08301P', 'B08302P'])
 
-// Computed from active stops.txt rows of the 2026-11-20 feed in stop_id order.
 // Float64 bytes distinguish genuine five-decimal source values from lost precision.
-const sourceSignature = '9471219ba6be84e960f030a70273cd527911d29e2f9d92fba127fef960ff40e7'
+const sourceSignature = 'b42d59676061ec3265dc3d37dadee6d4b426210dec563022c1bda5d5ae742644'
 
 function checkRoutes(p) {
   const id = p.stop_id
@@ -90,7 +89,7 @@ export function validateTjData(data) {
   for (const id of review) assert(stops.has(id), id)
   assert.equal(routes.size, 105)
   assert.equal(parents.size, 248)
-  assert.equal(stops.size, 2843)
+  assert.equal(stops.size, 2844)
   assert.equal(signature.digest('hex'), sourceSignature, 'ID, nama, induk, tipe atau presisi koordinat berubah')
   return { stops: stops.size, routes: routes.size, parents: parents.size }
 }

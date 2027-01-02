@@ -169,8 +169,26 @@ test('TJ pickup_type=1 dievaluasi per rute dan ID, bukan per kunjungan tunggal',
   assert.ok(!p.dropoff_only_routes.includes('B51'))
 })
 
+test('Rest Area TMII menampilkan P11 dan hanya menghitung P11 untuk skor', () => {
+  const id = 'B03097P'
+  const visual = JSON.parse(readFileSync(new URL('../public/data/bus-transjabo-stops.geojson', import.meta.url)))
+  const stops = visual.features.filter(f => f.properties.route_ids.includes('P11'))
+  const scored = data.features.filter(f => f.properties.boardable_routes.includes('P11'))
+  assert.equal(stops.length, 20)
+  assert.equal(scored.length, 20)
+  const point = stops.find(f => f.properties.stop_id === id)
+  const { properties, geometry } = byId.get(id)
+  assert.deepEqual(point.properties.route_ids, ['P11'])
+  assert.deepEqual(point.geometry, geometry)
+  assert.deepEqual(geometry.coordinates, [106.8812, -6.29467])
+  assert.deepEqual(properties.boardable_routes, ['P11'])
+  assert.deepEqual(properties.boardable_tiers, ['transjabodetabek'])
+  assert.equal(properties.cluster_id, id)
+  assert.equal(properties.facility_weight, 0.6)
+})
+
 test('TJ mempertahankan tipe kosong, pola akhir pekan dan presisi koordinat Kemanggisan', () => {
-  assert.equal(network.clusters.size, 2523)
+  assert.equal(network.clusters.size, 2524)
   assert.equal(data.features.filter(f => f.properties.location_type === '').length, 19)
   assert.equal(data.features.filter(({properties: p}) => p.weekend_only_routes.length === p.served_routes.length).length, 9)
   assert.deepEqual(byId.get('G00434').geometry.coordinates, [106.797265, -6.189783])
@@ -178,7 +196,7 @@ test('TJ mempertahankan tipe kosong, pola akhir pekan dan presisi koordinat Kema
 })
 
 test('TJ validator menolak kehilangan presisi, rute terlarang, induk salah dan bobot palsu', () => {
-  assert.deepEqual(validateTjData(data), { stops: 2843, routes: 105, parents: 248 })
+  assert.deepEqual(validateTjData(data), { stops: 2844, routes: 105, parents: 248 })
   for (const edit of [
     f => { f.geometry.coordinates[0] = null },
     f => { f.geometry.coordinates = f.geometry.coordinates.map(x => Number(x.toFixed(5))) },

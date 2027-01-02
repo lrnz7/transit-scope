@@ -183,7 +183,7 @@ class TestTj(unittest.TestCase):
             counts = audit(groups)
         self.assertEqual([counts[k] for k in ("brt", "outside_stops", "outside",
                                                "served_2+", "boardable_2+", "boardable_3+")],
-                         [248, 280, 279, 30, 29, 8])
+                         [248, 281, 280, 30, 29, 8])
 
 
 if __name__ == "__main__":

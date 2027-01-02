@@ -137,7 +137,7 @@ async function check(browser, width, height) {
     await button('P11').click()
     await page.locator('.bus-error button').click()
     await summary.waitFor()
-    assert.match(await summary.innerText(), /19 halte/)
+    assert.match(await summary.innerText(), /20 halte/)
     await button('Lapisan peta').click()
     await checked('Koridor utama (1–14)', true)
     await checked('Rute pengumpan', true)

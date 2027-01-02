@@ -43,11 +43,11 @@ Sebanyak 136 rute berada di luar cakupan. Rinciannya meliputi **Mikrotrans (kode
 
 ## Dari titik naik ke fasilitas fisik
 
-Satu `stop_id` mewakili titik pemberhentian. Beberapa peron bisa mempunyai satu induk. Kunci klaster adalah `parent_station` yang sah, atau `stop_id` sendiri jika tidak ada induk. Sebanyak 2.843 titik membentuk 2.523 klaster. Sembilan belas titik tanpa nilai `location_type` tetap masuk karena memiliki kunjungan aktif.
+Satu `stop_id` mewakili titik pemberhentian. Beberapa peron bisa mempunyai satu induk. Kunci klaster adalah `parent_station` yang sah, atau `stop_id` sendiri jika tidak ada induk. Setelah koreksi manual P11 di Rest Area TMII, 2.844 titik membentuk 2.524 klaster. Sembilan belas titik tanpa nilai `location_type` tetap masuk karena memiliki kunjungan aktif.
 
 Setiap titik mempertahankan koordinat aslinya. Dua titik di Kemanggisan Arah Selatan terpisah sekitar 0,60 m dan akan bertabrakan jika dibulatkan menjadi lima desimal. Jarak ke peron diukur dari pin ke titik aslinya. Klaster tidak mengganti posisi peron dengan titik tengah.
 
-**Izin naik diperiksa per rute dan titik.** Nilai `pickup_type` kosong atau 0 mengizinkan naik. Nilai 1 hanya mengizinkan turun dalam model ini. Jika semua kunjungan pasangan rute dan titik melarang naik, rute itu masuk `dropoff_only_routes`. Contohnya 6K di G00282 dan D11 di B06781P. B51 di B06942P tetap bisa digunakan karena pola lain mengizinkan naik. Titik tanpa satu pun rute yang mengizinkan naik tetap disimpan untuk audit dan tidak menyumbang poin. Pada salinan ini seluruh 2.843 titik memiliki sedikitnya satu rute yang bisa dinaiki.
+**Izin naik diperiksa per rute dan titik.** Nilai `pickup_type` kosong atau 0 mengizinkan naik. Nilai 1 hanya mengizinkan turun dalam model ini. Jika semua kunjungan pasangan rute dan titik melarang naik, rute itu masuk `dropoff_only_routes`. Contohnya 6K di G00282 dan D11 di B06781P. B51 di B06942P tetap bisa digunakan karena pola lain mengizinkan naik. Titik tanpa satu pun rute yang mengizinkan naik tetap disimpan untuk audit dan tidak menyumbang poin. Pada salinan ini seluruh 2.844 titik memiliki sedikitnya satu rute yang bisa dinaiki.
 
 ### Alasan bobot 1,00 dan 0,60
 
